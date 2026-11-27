@@ -1,0 +1,4 @@
+.dart_tool/
+# Databases hold password hashes and every hidden rating.
+data/
+data-backup*/

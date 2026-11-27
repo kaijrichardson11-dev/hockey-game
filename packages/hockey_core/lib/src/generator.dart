@@ -1,0 +1,387 @@
+import 'dart:math' as math;
+
+import 'league/contracts.dart';
+import 'lineup.dart';
+import 'models/contract.dart';
+import 'models/player.dart';
+import 'models/ratings.dart';
+import 'models/team.dart';
+import 'rng.dart';
+
+const _firstNames = [
+  'Aaron', 'Anders', 'Anton', 'Austin', 'Blake', 'Brady', 'Caleb', 'Carter',
+  'Cole', 'Connor', 'Dane', 'Dmitri', 'Elias', 'Emil', 'Erik', 'Evan',
+  'Felix', 'Filip', 'Gabe', 'Grant', 'Henrik', 'Hugo', 'Ilya', 'Isaac',
+  'Jace', 'Jakub', 'Jonas', 'Jordan', 'Kasper', 'Kyle', 'Lars', 'Leo',
+  'Liam', 'Luca', 'Lukas', 'Marcus', 'Mason', 'Mats', 'Mikael', 'Milan',
+  'Nate', 'Nico', 'Nolan', 'Oskar', 'Owen', 'Pavel', 'Quinn', 'Rasmus',
+  'Reid', 'Roman', 'Ryan', 'Sami', 'Sean', 'Shane', 'Stefan', 'Tanner',
+  'Teemu', 'Tobias', 'Travis', 'Tyler', 'Viktor', 'Wade', 'Wyatt', 'Zach',
+];
+
+const _lastNames = [
+  'Abbott', 'Ahlgren', 'Aldana', 'Bannister', 'Beaulieu', 'Berglund',
+  'Bishop', 'Boucher', 'Brandt', 'Calloway', 'Carlsson', 'Cermak',
+  'Chartrand', 'Corrigan', 'Dahl', 'Delorme', 'Dostal', 'Drummond',
+  'Ekberg', 'Fairbanks', 'Fiala', 'Fontaine', 'Forsman', 'Gagnon',
+  'Gallant', 'Granlund', 'Hakala', 'Halvorsen', 'Hartley', 'Holm',
+  'Hradek', 'Ivanov', 'Jankowski', 'Kallio', 'Kerrigan', 'Kowalczyk',
+  'Kuznetsov', 'Lachance', 'Laine', 'Larkin', 'Lemieux', 'Lindqvist',
+  'MacAllister', 'Malone', 'Marchetti', 'Mercer', 'Moravec', 'Nyberg',
+  'Okafor', 'Olander', 'Pelletier', 'Petrov', 'Pietila', 'Quesnel',
+  'Rautio', 'Renaud', 'Rosen', 'Salonen', 'Sandberg', 'Sorokin',
+  'Stanhope', 'Strand', 'Sutherland', 'Tanaka', 'Thibault', 'Tremblay',
+  'Ulmer', 'Vachon', 'Varga', 'Vesely', 'Wahlstrom', 'Whitlock',
+  'Yakovlev', 'Zeman', 'Brodeaux', 'Castellan', 'Ostrowski', 'Pemberton',
+];
+
+const _franchises = [
+  ('Aurora Bay', 'Wardens', 'ABW', 0xFF1565C0),
+  ('Black Harbor', 'Krakens', 'BHK', 0xFF00695C),
+  ('Cedar Falls', 'Lumberjacks', 'CFL', 0xFF6D4C41),
+  ('Duluth Point', 'Ice Hawks', 'DPH', 0xFFC62828),
+  ('Eastport', 'Mariners', 'EPM', 0xFF283593),
+  ('Frostburg', 'Yetis', 'FBY', 0xFF0097A7),
+  ('Granite City', 'Rams', 'GCR', 0xFF546E7A),
+  ('Hollow Lake', 'Loons', 'HLL', 0xFF2E7D32),
+  ('Iron Ridge', 'Forge', 'IRF', 0xFFE65100),
+  ('Juniper', 'Foxes', 'JNF', 0xFFD84315),
+  ('Kingsmere', 'Royals', 'KMR', 0xFF6A1B9A),
+  ('Lakehead', 'Voyageurs', 'LHV', 0xFF00838F),
+  ('Northgate', 'Sentinels', 'NGS', 0xFF37474F),
+  ('Port Sterling', 'Comets', 'PSC', 0xFFAD1457),
+  ('Redstone', 'Wolves', 'RSW', 0xFF8E2424),
+  ('Summit', 'Avalanche Kings', 'SAK', 0xFF4527A0),
+  ('Thunder Valley', 'Bison', 'TVB', 0xFF5D4037),
+  ('Union Cross', 'Pilots', 'UCP', 0xFF0277BD),
+  ('Vesper', 'Nighthawks', 'VNH', 0xFF311B92),
+  ('Westbrook', 'Badgers', 'WBB', 0xFF455A64),
+];
+
+/// Former clubs shown in career histories, with how strong each one was.
+const _formerClubs = [
+  ('Moose River Miners', -1.0),
+  ('Quarry Town Flyers', -.7),
+  ('Saltfleet Sailors', -.4),
+  ('Pine Hollow Owls', -.1),
+  ('Brackenridge Bulls', .2),
+  ('Marlow Monarchs', .5),
+  ('Calder Heights Storm', .8),
+  ('Ashford Generals', 1.0),
+];
+
+/// Attributes each role tends to be better or worse at.
+const Map<Role, Map<Attr, double>> _roleProfile = {
+  Role.sharpshooter: {
+    Attr.shotAccuracy: 13, Attr.shotPower: 10, Attr.defPositioning: -7,
+    Attr.strength: -3,
+  },
+  Role.playmaker: {
+    Attr.passAccuracy: 12, Attr.vision: 13, Attr.passPower: 7,
+    Attr.shotPower: -6, Attr.strength: -4,
+  },
+  Role.powerForward: {
+    Attr.strength: 13, Attr.balance: 10, Attr.shotPower: 5, Attr.speed: -5,
+    Attr.agility: -4,
+  },
+  Role.enforcer: {
+    Attr.strength: 16, Attr.balance: 7, Attr.discipline: -18,
+    Attr.shotAccuracy: -10, Attr.passAccuracy: -8, Attr.vision: -7,
+  },
+  Role.speedster: {
+    Attr.speed: 15, Attr.acceleration: 14, Attr.agility: 10,
+    Attr.strength: -9, Attr.defPositioning: -4,
+  },
+  Role.twoWay: {
+    Attr.defPositioning: 6, Attr.interceptions: 5, Attr.endurance: 6,
+    Attr.passAccuracy: 2, Attr.shotAccuracy: 1,
+  },
+  Role.defensiveForward: {
+    Attr.defPositioning: 13, Attr.interceptions: 12, Attr.blocking: 8,
+    Attr.faceoff: 6, Attr.shotAccuracy: -8, Attr.vision: -4,
+  },
+  Role.netFront: {
+    Attr.balance: 12, Attr.strength: 8, Attr.shotAccuracy: 6,
+    Attr.speed: -8, Attr.passPower: -4,
+  },
+  Role.offensiveD: {
+    Attr.passAccuracy: 10, Attr.vision: 8, Attr.shotPower: 9,
+    Attr.speed: 4, Attr.defPositioning: -6, Attr.blocking: -5,
+  },
+  Role.defensiveD: {
+    Attr.defPositioning: 12, Attr.blocking: 13, Attr.interceptions: 7,
+    Attr.strength: 6, Attr.shotAccuracy: -9, Attr.vision: -5,
+  },
+  Role.grinder: {
+    Attr.endurance: 11, Attr.strength: 6, Attr.interceptions: 4,
+    Attr.vision: -6, Attr.shotAccuracy: -5,
+  },
+  Role.puckMover: {
+    Attr.passAccuracy: 9, Attr.passPower: 8, Attr.speed: 7, Attr.agility: 5,
+    Attr.strength: -6, Attr.blocking: -5,
+  },
+  Role.twoWayD: {
+    Attr.defPositioning: 4, Attr.passAccuracy: 3, Attr.endurance: 6,
+    Attr.interceptions: 3,
+  },
+  Role.bruiserD: {
+    Attr.strength: 14, Attr.balance: 8, Attr.blocking: 4,
+    Attr.discipline: -12, Attr.passAccuracy: -6, Attr.vision: -6,
+    Attr.speed: -3,
+  },
+  Role.reflexG: {
+    Attr.reflexes: 9, Attr.goaliePositioning: -5, Attr.reboundControl: -3,
+  },
+  Role.positioningG: {
+    Attr.goaliePositioning: 9, Attr.reflexes: -5, Attr.reboundControl: 3,
+  },
+  Role.hybridG: {Attr.reboundControl: 3},
+};
+
+class GeneratedLeague {
+  GeneratedLeague(this.teams, this.vault);
+  final List<Team> teams;
+  final RatingsVault vault;
+}
+
+/// Builds a league from a secret. Nothing a manager can see (ids, roster order,
+/// shirt numbers) may hint at which players are the talented ones, and every
+/// hidden value comes from its own random stream.
+GeneratedLeague generateLeague(String secret, int teamCount,
+    {int salaryCap = 60000}) {
+  assert(teamCount >= 2 && teamCount <= _franchises.length);
+  Rng stream(String purpose) => Rng.keyed(secret, purpose);
+  final vault = <String, Ratings>{};
+  final usedNames = <String>{};
+  final usedIds = <String>{};
+  final teams = <Team>[];
+
+  for (var t = 0; t < teamCount; t++) {
+    final f = _franchises[t];
+    final quality = stream('quality:$t').gaussian(0, 1.6);
+    final roster = <Player>[];
+
+    void add(Position position, Role? fixedRole, double tier) {
+      roster.add(_createPlayer(
+        secret: secret,
+        identity: stream('identity:$t:${roster.length}'),
+        position: position,
+        fixedRole: fixedRole,
+        level: 62 + tier + quality,
+        age: (identity) => identity.gaussian(26, 4.5).round().clamp(18, 38),
+        nameIsFree: (first, last) =>
+            !roster.any((p) => p.lastName == last) &&
+            usedNames.add('$first $last'),
+        idIsFree: usedIds.add,
+        vault: vault,
+      ));
+    }
+
+    const forwardPositions = [Position.c, Position.lw, Position.rw];
+    for (var i = 0; i < 14; i++) {
+      final tier = i < 3
+          ? 7.0
+          : i < 6
+              ? 3.0
+              : i < 9
+                  ? -1.0
+                  : -5.0;
+      // The first nine cover every forward role; the rest are random.
+      final role = i < Role.forwards.length
+          ? Role.forwards[(i + t * 3) % Role.forwards.length]
+          : null;
+      add(forwardPositions[i % 3], role, tier);
+    }
+    for (var i = 0; i < 8; i++) {
+      final tier = i < 2
+          ? 5.0
+          : i < 4
+              ? 1.0
+              : -4.0;
+      // Every club has every kind of defenseman, in a different order.
+      add(Position.d, Role.defense[(i + t * 2) % Role.defense.length], tier);
+    }
+    for (var i = 0; i < 3; i++) {
+      add(Position.g, null, const [5.0, -1.0, -7.0][i]);
+    }
+
+    // Creation order runs from best tier to worst, so it must not survive.
+    roster.sort((a, b) => a.lastName.compareTo(b.lastName));
+    final numbers = List.generate(97, (i) => i + 2);
+    stream('numbers:$t').shuffle(numbers);
+    for (var i = 0; i < roster.length; i++) {
+      roster[i].number = numbers[i];
+    }
+
+    final team = Team(
+      id: 't$t',
+      city: f.$1,
+      nickname: f.$2,
+      abbreviation: f.$3,
+      color: f.$4,
+      roster: roster,
+    );
+    team.plan = autoPlan(team);
+    assignStartingContracts(secret, team, salaryCap);
+    teams.add(team);
+  }
+  return GeneratedLeague(teams, vault);
+}
+
+/// [level] is the ability the player's attributes are scattered around.
+Player _createPlayer({
+  required String secret,
+  required Rng identity,
+  required Position position,
+  required Role? fixedRole,
+  required double level,
+  required int Function(Rng identity) age,
+  required bool Function(String first, String last) nameIsFree,
+  required bool Function(String id) idIsFree,
+  required RatingsVault vault,
+}) {
+  String first, last;
+  do {
+    first = identity.pick(_firstNames);
+    last = identity.pick(_lastNames);
+  } while (!nameIsFree(first, last));
+  String id;
+  do {
+    id = 'p${identity.nextInt(1 << 30).toRadixString(36)}';
+  } while (!idIsFree(id));
+  final Role role = fixedRole ??
+      identity.pick<Role>(
+          position == Position.g ? Role.goalies : Role.forwards);
+  final years = age(identity);
+
+  final traitRng = Rng.keyed(secret, 'traits:$id');
+  final traits = <Trait>{};
+  final traitCount = traitRng.chance(.55) ? (traitRng.chance(.2) ? 2 : 1) : 0;
+  while (traits.length < traitCount) {
+    traits.add(traitRng.pick(Trait.values));
+  }
+  final player = Player(
+    id: id,
+    firstName: first,
+    lastName: last,
+    age: years,
+    number: 0,
+    position: position,
+    role: role,
+    traits: traits,
+  );
+  final hidden = Rng.keyed(secret, 'ratings:$id');
+  final base = level + hidden.gaussian(0, 5);
+  final profile = _roleProfile[role]!;
+  final values = [
+    for (final a in Attr.values)
+      (base + (profile[a] ?? 0) + hidden.gaussian(0, 6)).clamp(25.0, 98.0)
+  ];
+  final ratings = Ratings(values, potential: 0);
+  final overall = ratings.overall(position);
+  final headroom = math.max(0, 27 - years) * hidden.nextDouble() * 2.2;
+  vault[id] =
+      Ratings(values, potential: (overall + headroom).clamp(25.0, 99.0));
+  player.overall = ratings.overallFor(position);
+  _generateHistory(Rng.keyed(secret, 'history:$id'), player, ratings);
+  return player;
+}
+
+/// A young replacement from outside the league's rosters, on a cheap two
+/// season contract. [key] must be different for every call-up.
+Player generateCallUp({
+  required String secret,
+  required String key,
+  required Position position,
+  required Team team,
+  required Iterable<Team> teams,
+  required RatingsVault vault,
+}) {
+  final names = {
+    for (final t in teams)
+      for (final p in t.roster) p.name
+  };
+  final player = _createPlayer(
+    secret: secret,
+    identity: Rng.keyed(secret, 'callup:$key'),
+    position: position,
+    // Defensemen need a defense role; the others are picked as usual.
+    fixedRole: position == Position.d
+        ? Rng.keyed(secret, 'callup-role:$key').pick(Role.defense)
+        : null,
+    level: 55,
+    age: (identity) => identity.range(18, 21),
+    nameIsFree: (first, last) =>
+        !names.contains('$first $last') &&
+        !team.roster.any((p) => p.lastName == last),
+    idIsFree: (id) => !vault.containsKey(id),
+    vault: vault,
+  )..contract = Contract(minSalary, 2);
+  final taken = {for (final p in team.roster) p.number};
+  player.number = [for (var n = 2; n < 99; n++) n]
+      .firstWhere((n) => !taken.contains(n));
+  return player;
+}
+
+void _generateHistory(Rng rng, Player p, Ratings r) {
+  final seasons = math.min(3, p.age - 18);
+  var club = rng.pick(_formerClubs);
+  for (var back = seasons; back >= 1; back--) {
+    if (rng.chance(.25)) club = rng.pick(_formerClubs);
+    final s = StatLine();
+    // Ability this long ago, and how much the coach there actually used them.
+    final youth = p.age - back < 24 ? back * 2.0 : 0.0;
+    final usage = (1 + rng.gaussian(0, .28)).clamp(.45, 1.5);
+    final strength = club.$2;
+
+    if (p.position == Position.g) {
+      s.gp = (14 * usage + rng.range(-3, 3)).round().clamp(2, 28);
+      s.shotsAgainst = (s.gp * (29 - strength * 3.5 + rng.gaussian(0, 1))).round();
+      final sv = (.903 +
+              (r.goaltending - youth - 64) * .0012 +
+              strength * .004 +
+              rng.gaussian(0, .008))
+          .clamp(.85, .94);
+      s.goalsAgainst = (s.shotsAgainst * (1 - sv)).round();
+      s.toiSeconds = s.gp * 3480;
+      final winRate = (.5 + strength * .18 + (sv - .903) * 6).clamp(.1, .85);
+      s.wins = (s.gp * winRate).round();
+      s.otLosses = rng.range(0, math.min(3, s.gp - s.wins));
+      s.losses = s.gp - s.wins - s.otLosses;
+      s.shutouts = rng.chance(sv > .915 ? .7 : .2) ? rng.range(1, 2) : 0;
+    } else {
+      s.gp = rng.range(20, 30);
+      final isD = p.position == Position.d;
+      final team = 1 + strength * .18;
+      final shotRate = (isD ? 1.5 : 2.3) *
+          usage *
+          team *
+          math.exp((r.shooting - youth - 64) / 70);
+      s.shots = math.max(1, (s.gp * shotRate + rng.gaussian(0, 5)).round());
+      final pct = ((isD ? .055 : .105) *
+              math.exp((r.shooting - youth - 64) / 38) *
+              (1 + rng.gaussian(0, .22)))
+          .clamp(.01, .24);
+      s.goals = (s.shots * pct).round();
+      final assistRate = (isD ? .36 : .42) *
+          usage *
+          team *
+          math.exp((r.playmaking - youth - 64) / 28);
+      s.assists =
+          math.max(0, (s.gp * assistRate + rng.gaussian(0, 2.5)).round());
+      s.plusMinus = (strength * 11 +
+              (r.defending - youth - 64) * .3 +
+              rng.gaussian(0, 5))
+          .round();
+      final temper = math.max(.1, (78 - r[Attr.discipline]) / 20);
+      s.pim = math.max(0, (s.gp * .45 * temper + rng.gaussian(0, 3)).round());
+      s.hits = math.max(
+          0, (s.gp * 1.6 * math.exp((r.physical - 64) / 25)).round());
+      s.blocks = math.max(
+          0, (s.gp * (isD ? 1.4 : .5) * math.exp((r[Attr.blocking] - 64) / 30)).round());
+      s.toiSeconds = (s.gp * (isD ? 1200 : 900) * usage).round();
+    }
+    p.history.add(SeasonRecord(
+        back == 1 ? 'Last season' : '$back seasons ago', club.$1, s));
+  }
+}

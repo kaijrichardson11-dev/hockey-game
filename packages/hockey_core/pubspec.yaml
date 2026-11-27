@@ -1,0 +1,14 @@
+name: hockey_core
+description: Pure Dart core for Hockey Dynasty. engine.dart runs on the server; hockey_core.dart is safe for the app.
+version: 0.2.0
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  crypto: ^3.0.0
+
+dev_dependencies:
+  lints: any
+  test: any

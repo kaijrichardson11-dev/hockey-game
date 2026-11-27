@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hockey-server",
+      "runtimeExecutable": "powershell.exe",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Set-Location server; & C:\\Users\\kai\\flutter\\bin\\dart.bat run bin/server.dart --port 8080"
+      ],
+      "port": 8080
+    }
+  ]
+}
