@@ -36,6 +36,19 @@ internet. Hosting it publicly needs HTTPS in front of it first.
 To start the world over, stop the server and delete `server/data`. That also
 deletes all accounts.
 
+## Test it on Render
+
+The `Dockerfile` builds the app and server for a Render web service that uses
+the Docker runtime. Render provides HTTPS and the port.
+
+**Use a free service for testing only.** It sleeps when idle and cannot keep
+files, so accounts and league progress are lost when it sleeps, restarts or
+redeploys.
+
+The server reads each visitor's address from `True-Client-IP` so that players
+do not share sign-in limits. Do not reuse that setting on another host unless
+its proxy always overwrites the header.
+
 ## How it plays
 
 - **Choosing a franchise:** each new manager is offered three random clubs that

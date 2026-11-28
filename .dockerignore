@@ -1,0 +1,10 @@
+.git
+.claude
+.dart_tool
+**/.dart_tool
+build
+**/build
+**/data
+**/data-backup*
+.idea
+windows/flutter/ephemeral

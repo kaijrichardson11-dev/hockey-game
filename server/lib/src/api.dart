@@ -20,6 +20,7 @@ class ApiConfig {
     this.passwordIterations = 210000,
     this.failedLoginsPer5Min = 10,
     this.registrationsPerHour = 10,
+    this.clientAddressHeader,
   });
 
   /// Lets any manager move the world clock. For local testing only.
@@ -27,6 +28,11 @@ class ApiConfig {
   final int passwordIterations;
   final int failedLoginsPer5Min;
   final int registrationsPerHour;
+
+  /// Behind a hosting proxy every connection comes from the proxy, so rate
+  /// limits read the visitor's address from this header instead. Name one only
+  /// if the proxy always overwrites it: otherwise visitors can fake it.
+  final String? clientAddressHeader;
 }
 
 class ApiError implements Exception {
@@ -235,6 +241,11 @@ class Api {
   }
 
   String _address(Request request) {
+    final name = config.clientAddressHeader;
+    if (name != null) {
+      final forwarded = request.headers[name]?.trim();
+      if (forwarded != null && forwarded.isNotEmpty) return forwarded;
+    }
     final info = request.context['shelf.io.connection_info'];
     return info is HttpConnectionInfo ? info.remoteAddress.address : 'local';
   }

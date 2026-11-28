@@ -2,6 +2,8 @@
 //   dart run bin/server.dart [--dev] [--port 8080] [--host 127.0.0.1]
 //                            [--data <folder>] [--web <folder>]
 //                            [--round-minutes 1080]  (new worlds only)
+//                            [--client-ip-header <name>]  (behind a proxy)
+// A compiled server cannot find the project folder: give it --data and --web.
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
@@ -18,15 +20,22 @@ Future<void> main(List<String> args) async {
     return at >= 0 && at + 1 < args.length ? args[at + 1] : null;
   }
 
-  final library = await Isolate.resolvePackageUri(
-      Uri.parse('package:hockey_server/hockey_server.dart'));
-  final root = File.fromUri(library!).parent.parent;
-  final dataDir = Directory(option('data') ?? '${root.path}/data')
+  // Only looked up when needed, as it works only when run from source.
+  Future<Directory> serverFolder() async {
+    final library = await Isolate.resolvePackageUri(
+        Uri.parse('package:hockey_server/hockey_server.dart'));
+    return File.fromUri(library!).parent.parent;
+  }
+
+  final dataDir = Directory(
+      option('data') ?? '${(await serverFolder()).path}/data')
     ..createSync(recursive: true);
-  final webDir = Directory(option('web') ?? '${root.parent.path}/build/web');
+  final webDir = Directory(
+      option('web') ?? '${(await serverFolder()).parent.path}/build/web');
   final host = option('host') ?? '127.0.0.1';
   final port = int.parse(option('port') ?? '8080');
   final dev = args.contains('--dev');
+  final clientIpHeader = option('client-ip-header')?.toLowerCase();
 
   // Two servers on one database would overwrite each other's world.
   final lock = File('${dataDir.path}/server.lock').openSync(mode: FileMode.write);
@@ -46,7 +55,8 @@ Future<void> main(List<String> args) async {
   final world = WorldService.open(db,
       config: LeagueConfig(roundIntervalMinutes: roundMinutes),
       log: stdout.writeln);
-  final api = Api(world, config: ApiConfig(devMode: dev));
+  final api = Api(world,
+      config: ApiConfig(devMode: dev, clientAddressHeader: clientIpHeader));
 
   final Handler? files = webDir.existsSync()
       ? createStaticHandler(webDir.path, defaultDocument: 'index.html')
@@ -101,7 +111,11 @@ Future<void> main(List<String> args) async {
   if (dev) {
     stdout.writeln('DEVELOPMENT MODE: any manager can move the world clock.');
   }
-  if (host != '127.0.0.1' && host != 'localhost' && host != '::1') {
+  // A client address header means an HTTPS proxy is in front.
+  if (clientIpHeader == null &&
+      host != '127.0.0.1' &&
+      host != 'localhost' &&
+      host != '::1') {
     stdout.writeln('WARNING: other machines can connect, and this server has '
         'no encryption. Passwords cross the network in plain text. Use it only '
         'on a network you trust, and never expose it to the internet.');

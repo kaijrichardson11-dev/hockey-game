@@ -38,6 +38,7 @@ class Harness {
     FakeClock? clock,
     bool dev = false,
     int failedLogins = 10,
+    String? clientAddressHeader,
   }) async {
     final time = clock ?? FakeClock();
     final world = WorldService.open(db ?? Database.memory(),
@@ -51,7 +52,8 @@ class Harness {
             devMode: dev,
             passwordIterations: 100,
             failedLoginsPer5Min: failedLogins,
-            registrationsPerHour: 100));
+            registrationsPerHour: 100,
+            clientAddressHeader: clientAddressHeader));
     return Harness._(world, await io.serve(api.handle, '127.0.0.1', 0));
   }
 
@@ -63,10 +65,15 @@ class Harness {
   }
 
   Future<Reply> send(String method, String path,
-      {String? token, Object? json, String? raw, String? contentType}) async {
+      {String? token,
+      Object? json,
+      String? raw,
+      String? contentType,
+      Map<String, String>? headers}) async {
     final request = http.Request(
         method, Uri.parse('http://127.0.0.1:${server.port}/$path'));
     if (token != null) request.headers['authorization'] = 'Bearer $token';
+    if (headers != null) request.headers.addAll(headers);
     if (json != null || raw != null) {
       request.bodyBytes = utf8.encode(raw ?? jsonEncode(json));
       request.headers['content-type'] = contentType ?? 'application/json';
@@ -169,6 +176,30 @@ void main() {
         expect((await login('alice', 'wrong password $i')).status, 401);
       }
       expect((await login('alice', 'hunter2hunter')).status, 429);
+    });
+
+    test('behind a proxy, each visitor is throttled separately', () async {
+      for (final (header, otherVisitor) in [
+        ('true-client-ip', 200),
+        // With no header named, a visitor cannot dodge the limit by sending one.
+        (null, 429),
+      ]) {
+        final proxied = await Harness.start(
+            failedLogins: 3, clientAddressHeader: header);
+        addTearDown(proxied.stop);
+        await proxied.register('alice');
+        Future<Reply> from(String address, String password) => proxied.send(
+            'POST', 'api/login',
+            json: {'username': 'alice', 'password': password},
+            headers: {'True-Client-IP': address});
+
+        for (var i = 0; i < 3; i++) {
+          expect((await from('203.0.113.1', 'wrong password $i')).status, 401);
+        }
+        expect((await from('203.0.113.1', 'hunter2hunter')).status, 429);
+        expect(
+            (await from('203.0.113.2', 'hunter2hunter')).status, otherVisitor);
+      }
     });
 
     test('an unknown name fails like a wrong password', () async {
