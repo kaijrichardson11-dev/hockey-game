@@ -1,0 +1,3 @@
+lines_fit_only: goal diff change -0.161 ± 0.076 per game (GF +0.083, GA +0.244), win change -1.48 ± 1.37 points
+  base: n=7680, GF 2.81, GA 2.96, GD -0.152 ± 0.067, win 47.4%, save 90.8%
+  lines_fit_only: n=7680, GF 2.89, GA 3.20, GD -0.314 ± 0.070, win 45.9%, save 90.6%

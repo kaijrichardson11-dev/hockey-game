@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game_controller.dart';
 import '../widgets/common.dart';
+import '../widgets/role_icon.dart';
+import '../widgets/links.dart';
 import '../widgets/fit_rating.dart';
 import '../widgets/start_button.dart';
 import '../widgets/tactics_editor.dart';
+import '../widgets/team_name.dart';
 import 'lines_editor.dart';
 import 'match_screen.dart';
 import 'player_screen.dart';
@@ -55,13 +58,14 @@ class PlanScreen extends StatelessWidget {
     const automation =
         Panel(title: 'Rest and rotation', child: AutomationEditor());
     final scouting = _Scouting(opponent: opponent);
+    final matchup = _Matchup(opponent: opponent);
 
     return Scaffold(
       appBar: AppBar(title: Text('Game plan: ${round.label}')),
       body: LayoutBuilder(builder: (context, box) {
         if (box.maxWidth < _twoColumns) {
           return PageList(
-              children: [header, lines, tactics, automation, scouting]);
+              children: [header, lines, tactics, automation, matchup, scouting]);
         }
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -78,7 +82,7 @@ class PlanScreen extends StatelessWidget {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [lines, scouting],
+                          children: [lines, matchup, scouting],
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -184,7 +188,7 @@ class _Header extends StatelessWidget {
           child: Column(children: [
             TeamBadge(t, size: 56),
             const SizedBox(height: 6),
-            Text(t.name,
+            TeamName(t,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium),
             Text('$where  •  ${_standing(league, t)}',
@@ -224,26 +228,35 @@ class _LinesSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final league = GameScope.of(context).league!;
+    final game = GameScope.of(context);
+    final league = game.league!;
     final team = league.userTeam;
     final plan = team.plan;
+    // What plays the next game: lines set for it alone, or else the usual ones.
+    final shown = team.tonight ?? plan;
     final theme = Theme.of(context);
     final round = league.currentRound?.index ?? 0;
 
-    Widget row(String name, List<String> ids) {
+    Widget row(String name, List<String> ids, LineSlot slot) {
       final players = [for (final id in ids) team.player(id)];
-      final fit = synergyFor(players.map((p) => p.role),
-          teamPlayers: players
-              .where((p) => p.traits.contains(Trait.teamPlayer))
-              .length);
+      final fit = fitFor(players, slot);
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
           SizedBox(width: 52, child: Text(name)),
           Expanded(
-            child: Text(
-              players.map((p) => '${p.lastName} ${p.role.code}').join('  ·  '),
-              style: theme.textTheme.bodySmall,
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final p in players)
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    RoleIcon(p.role, size: 18),
+                    const SizedBox(width: 3),
+                    Text(p.lastName, style: theme.textTheme.bodySmall),
+                  ]),
+              ],
             ),
           ),
           const SizedBox(width: 8),
@@ -256,9 +269,9 @@ class _LinesSummary extends StatelessWidget {
     }
 
     final dressed = [
-      ...plan.forwardLines.expand((l) => l),
-      ...plan.defensePairs.expand((l) => l),
-      plan.goalies.first,
+      ...shown.forwardLines.expand((l) => l),
+      ...shown.defensePairs.expand((l) => l),
+      shown.goalies.first,
     ].map(team.player);
     final rest = plan.automation.restBelowCondition;
     final warnings = <String>[
@@ -267,21 +280,29 @@ class _LinesSummary extends StatelessWidget {
           '${p.name} is injured. A replacement will play.'
         else if (p.position != Position.g && rest > 0 && p.condition < rest)
           '${p.name} is tired and will be rested.'
-        else if (p.condition < 70)
+        else if (p.condition < tiredBelow)
           '${p.name} is tired.',
     ];
-    final starter = team.player(plan.goalies.first);
+    final starter = team.player(shown.goalies.first);
 
     return Panel(
-      title: 'Your lines',
+      title: team.tonight == null ? 'Your lines' : 'Lines for this game',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < plan.forwardLines.length; i++)
-            row('Line ${i + 1}', plan.forwardLines[i]),
-          for (var i = 0; i < plan.defensePairs.length; i++)
-            row('Pair ${i + 1}', plan.defensePairs[i]),
-          Text('Goalie: ${starter.name} (${starter.role.label})'),
+          for (var i = 0; i < shown.forwardLines.length; i++)
+            row('Line ${i + 1}', shown.forwardLines[i], LineSlot.forwards(i)),
+          for (var i = 0; i < shown.defensePairs.length; i++)
+            row('Pair ${i + 1}', shown.defensePairs[i], LineSlot.pair(i)),
+
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('Goalie: ${starter.name}'),
+              ConditionBar(starter.condition, width: 60),
+            ],
+          ),
           for (final warning in [
             if (GameScope.of(context).emptySlots > 0)
               'Your line changes have empty spots and are not saved. The last '
@@ -290,19 +311,45 @@ class _LinesSummary extends StatelessWidget {
           ])
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('•  $warning',
-                  style: TextStyle(color: theme.colorScheme.error)),
+              child: Prompt(warning, link: 'lines', urgent: true),
             ),
           const SizedBox(height: 10),
-          FilledButton.icon(
-            onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                        appBar: AppBar(title: const Text('Lines')),
-                        body: const LinesEditor()))),
-            icon: const Icon(Icons.edit),
-            label: const Text('Edit lines'),
-          ),
+          if (team.tonight != null) ...[
+            Text(
+              'These lines are for this game only. Your usual lines play '
+              'again after it.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 6),
+            OutlinedButton.icon(
+              onPressed: () => reportOrder(context, game.submitTonight(null)),
+              icon: const Icon(Icons.undo),
+              label: const Text('Use the usual lines'),
+            ),
+            const SizedBox(height: 8),
+          ],
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                          appBar: AppBar(title: const Text('Lines')),
+                          body: const LinesEditor()))),
+              icon: const Icon(Icons.edit),
+              label: const Text('Edit lines'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                          appBar: AppBar(title: const Text('Lines for this game')),
+                          body: const LinesEditor(tonight: true)))),
+              icon: const Icon(Icons.swap_horiz),
+              label: Text(team.tonight == null
+                  ? 'Change lines for this game'
+                  : 'Change them again'),
+            ),
+          ]),
           const SizedBox(height: 8),
           Text(
             home
@@ -367,7 +414,7 @@ class _Scouting extends StatelessWidget {
             rows: [
               for (final p in threats)
                 [
-                  p.name, RoleChip(p.role), p.overall, stats(p).gp, stats(p).goals,
+                  p.name, RoleIcon(p.role), RatingTag(p), stats(p).gp, stats(p).goals,
                   stats(p).assists, stats(p).points,
                 ]
             ],
@@ -379,15 +426,18 @@ class _Scouting extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               StatTable(
-                leftColumns: 2,
-                columns: const ['Player', 'Style', 'OVR', 'GP', 'SV%'],
+                leftColumns: 1,
+                columns: const ['Player', 'OVR', 'GP', 'SV%'],
                 onTap: (i) => openPlayer(context, goalies[i].id, opponent.id),
                 rows: [
                   for (final p in goalies)
                     [
-                      p.name,
-                      RoleChip(p.role),
-                      p.overall,
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        Text(p.name),
+                        const SizedBox(width: 6),
+                        RoleIcon(p.role, size: 18),
+                      ]),
+                      RatingTag(p),
                       stats(p).gp,
                       stats(p).shotsAgainst == 0
                           ? '-'
@@ -402,6 +452,96 @@ class _Scouting extends StatelessWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Both clubs side by side: their numbers, what they lean on and what is going
+/// on there.
+class _Matchup extends StatelessWidget {
+  const _Matchup({required this.opponent});
+  final Team opponent;
+
+  @override
+  Widget build(BuildContext context) {
+    final league = GameScope.of(context).league!;
+    final theme = Theme.of(context);
+    final clubs = [league.userTeam, opponent];
+    final profiles = [for (final t in clubs) teamProfile(league, t)];
+
+    Widget cell(String text, {bool bold = false, TextStyle? style}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Text(text,
+              textAlign: TextAlign.center,
+              style: style ??
+                  TextStyle(fontWeight: bold ? FontWeight.bold : null)),
+        );
+    Widget value(TeamStat stat) => cell(
+        stat.rank == null
+            ? stat.value
+            : '${stat.value}  (${ordinal(stat.rank!)})',
+        bold: (stat.rank ?? 99) <= 4);
+
+    Widget about(int i) => Panel(
+          title: i == 0 ? 'Your club' : 'Opponent',
+          trailing: TeamName(clubs[i],
+              style: theme.textTheme.titleMedium,
+              overflow: TextOverflow.ellipsis),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (heading, lines) in [
+                ('What they focus on', profiles[i].focus),
+                ('Storylines', profiles[i].stories),
+              ]) ...[
+                Text(i == 0
+                    ? heading.replaceFirst('they focus', 'you focus')
+                    : heading, style: theme.textTheme.labelLarge),
+                for (final line in lines)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text('•  $line'),
+                  ),
+                const SizedBox(height: 8),
+              ],
+            ],
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Panel(
+          title: 'Team stats',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Table(
+                columnWidths: const {1: FlexColumnWidth(1.3)},
+                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                children: [
+                  TableRow(children: [
+                    Center(child: TeamBadge(clubs[0], size: 24)),
+                    const SizedBox(),
+                    Center(child: TeamBadge(clubs[1], size: 24)),
+                  ]),
+                  for (var r = 0; r < profiles[0].stats.length; r++)
+                    TableRow(children: [
+                      value(profiles[0].stats[r]),
+                      cell(profiles[0].stats[r].label,
+                          style: theme.textTheme.bodySmall),
+                      value(profiles[1].stats[r]),
+                    ]),
+                ],
+              ),
+              Text('Where each ranks in the league is in brackets.',
+                  style: theme.textTheme.bodySmall),
+            ],
+          ),
+        ),
+        about(1),
+        about(0),
       ],
     );
   }

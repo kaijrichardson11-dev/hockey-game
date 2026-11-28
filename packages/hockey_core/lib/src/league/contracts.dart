@@ -9,12 +9,13 @@ import '../models/player.dart';
 import '../models/team.dart';
 import '../rng.dart';
 import '../rules.dart';
+import '../scale.dart';
 
 int _toStep(num salary) => (salary / salaryStep).round() * salaryStep;
 
 /// The going rate for a player of this overall and age.
 int marketSalary(int overall, int age) {
-  final talent = math.max(0, overall - 50) / 35;
+  final talent = math.max(0.0, narrowOverall(overall.toDouble()) - 50) / 35;
   final prime = age <= 22
       ? .8
       : age <= 24
@@ -24,7 +25,7 @@ int marketSalary(int overall, int age) {
               : age <= 34
                   ? .88
                   : .72;
-  return _toStep(minSalary + 9500 * talent * talent * prime);
+  return _toStep(minSalary + 11500 * talent * talent * prime);
 }
 
 /// The contract length a player of this age is looking for.
@@ -36,15 +37,26 @@ int preferredYears(int age) => age <= 23
             ? 2
             : 1;
 
-/// What [player] asks for when their contract is up in [season]. It stays the
-/// same all season.
+/// What [player] asks for when their contract is up in [season]. It follows
+/// their ability and morale: an unhappy player wants more to stay.
 ContractTerms askingTerms(
     String secret, int season, Player player, int salaryCap) {
   final rng = Rng.keyed(secret, 'asking:$season:${player.id}');
   var salary = marketSalary(player.overall, player.age) *
+      1.08 *
       (1 + rng.gaussian(0, .08).clamp(-.18, .18));
   if (player.traits.contains(Trait.superstar)) salary *= 1.15;
   if (player.traits.contains(Trait.teamPlayer)) salary *= .93;
+  salary *= 1 + (startingMorale - player.morale) * .003;
+  // Nobody who has held their level expects to stand still, unless they are
+  // pleased with the club, in which case they will take less.
+  final now = player.contract.salary;
+  if (player.age <= 31 &&
+      player.change >= 0 &&
+      now > minSalary &&
+      player.morale < pleasedFrom) {
+    salary = math.max(salary, now * 1.1);
+  }
   return ContractTerms(
       _toStep(salary).clamp(minSalary, maxSalary(salaryCap)),
       preferredYears(player.age));
@@ -53,13 +65,16 @@ ContractTerms askingTerms(
 /// How far each season more or less than wanted lowers an offer's appeal.
 const _perWrongYear = .05;
 
-/// The least appeal [player] will sign for: a little under the asking price,
-/// and different from player to player.
+/// The least appeal [player] will sign for. It is close to what they hope for,
+/// differs from player to player, and rises each time they are insulted.
+/// Nobody is told it: it has to be found.
 double lowestAppeal(String secret, int season, Player player) {
   final rng = Rng.keyed(secret, 'floor:$season:${player.id}');
-  // At the minimum salary there is nothing left to bargain over.
-  return math.max(minSalary.toDouble(),
-      player.asking!.salary * (.89 + rng.nextDouble() * .09));
+  final floor = player.asking!.salary *
+      (.945 + rng.nextDouble() * .055) *
+      (1 + .04 * player.contract.insults);
+  // Nobody can be paid less than the minimum.
+  return math.max(minSalary.toDouble(), floor);
 }
 
 /// How good [offer] looks to [player]: the money, less for the wrong length.
@@ -69,42 +84,82 @@ double offerAppeal(Player player, ContractTerms offer) {
 }
 
 /// What a computer club bids for a free agent when it can spend [room], or
-/// null if it cannot get close to the asking price.
+/// null if it cannot get close to the asking price. A club with a lot of room
+/// to fill pays more.
 ContractTerms? computerBid(String secret, int season, String teamId,
-    Player player, int room, int salaryCap) {
+    Player player, int room, int salaryCap,
+    {bool flush = false}) {
   final asking = player.asking!;
   final rng = Rng.keyed(secret, 'bid:$season:$teamId:${player.id}');
-  final wanted = _toStep(asking.salary * (.95 + rng.nextDouble() * .12))
+  final wanted = _toStep(asking.salary *
+          (.97 + rng.nextDouble() * .13) *
+          (flush ? 1.08 : 1))
       .clamp(minSalary, maxSalary(salaryCap));
   final most = room ~/ salaryStep * salaryStep;
   if (wanted <= most) return ContractTerms(wanted, asking.years);
-  if (most < minSalary || most < asking.salary * .95) return null;
+  if (most < minSalary || most < asking.salary * .97) return null;
   return ContractTerms(most, asking.years);
 }
 
+/// How many wasted offers [player] will sit through this season: 3 to 5, and
+/// never told.
+int patience(String secret, int season, Player player) =>
+    3 + Rng.keyed(secret, 'patience:$season:${player.id}').nextInt(3);
+
+/// An offer below this share of what a player would take insults them.
+const _insulting = .75;
+
+/// What an offer does to talks: the reply, how much patience it uses and
+/// whether it was an insult.
+class OfferResult {
+  const OfferResult(this.reply, this.cost, this.insult);
+  final ContractReply reply;
+  final int cost;
+  final bool insult;
+}
+
 /// [player]'s answer. [player.asking] must be set.
-ContractReply answerOffer(
+OfferResult answerOffer(
     String secret, int season, Player player, ContractTerms offer) {
   final floor = lowestAppeal(secret, season, player);
   final appeal = offerAppeal(player, offer);
-  final left = maxRejections - player.contract.rejections;
-
   if (appeal >= floor) {
-    return ContractReply(
-        true, '${player.name} accepts the offer.', left);
+    return OfferResult(
+        ContractReply(true, '${player.name} accepts the offer.'), 0, false);
   }
-  final after = left - 1;
-  final lengthHurt = offer.salary >= floor;
-  final reply = lengthHurt
-      ? 'The money is fine, but ${player.name} wants a different length.'
-      : appeal >= floor * .9
-          ? '${player.name} says it is close, but not enough.'
-          : '${player.name} calls that far too low.';
-  return ContractReply(
-      false,
-      after == 0 ? '$reply Talks are over for this season.' : reply,
-      after);
+  final ratio = appeal / floor;
+  final insult = ratio < _insulting;
+  final cost = insult ? 2 : 1;
+  final left = patience(secret, season, player) -
+      player.contract.rejections -
+      cost;
+  final name = player.name;
+  final String said;
+  if (offer.salary >= floor) {
+    said = offer.years < player.asking!.years
+        ? 'The money works, but $name wants a longer deal.'
+        : 'The money works, but $name wants a shorter deal.';
+  } else if (insult) {
+    said = '$name is insulted, and now wants more.';
+  } else if (ratio >= .96) {
+    said = '$name says you are very close.';
+  } else if (ratio >= .9) {
+    said = '$name says you are not far off.';
+  } else {
+    said = '$name says you are well short.';
+  }
+  final end = left <= 0
+      ? ' Talks are over for this season.'
+      : left == 1
+          ? ' Their patience is nearly gone.'
+          : '';
+  return OfferResult(
+      ContractReply(false, '$said$end', talksOver: left <= 0), cost, insult);
 }
+
+/// What automatic re-signing pays a manager's player: well over their price.
+int autoSalary(int asking, int salaryCap) =>
+    _toStep(asking * 1.15).clamp(minSalary, maxSalary(salaryCap));
 
 /// The contract a player starts a new world with.
 Contract startingContract(String secret, Player player) {
@@ -130,6 +185,20 @@ void assignStartingContracts(String secret, Team team, int salaryCap) {
     p.contract = startingContract(secret, p);
   }
   final limit = salaryCap * .97;
+  // A club starts close to the cap, so that money matters from the first day.
+  final least = salaryCap * .9;
+  if (payroll(team) < least) {
+    final floor = team.roster.length * minSalary;
+    final scale = (least - floor) / (payroll(team) - floor);
+    for (final p in team.roster) {
+      final c = p.contract;
+      final grown = minSalary + (c.salary - minSalary) * scale;
+      p.contract = Contract(
+          ((grown / salaryStep).floor() * salaryStep)
+              .clamp(minSalary, maxSalary(salaryCap)),
+          c.years);
+    }
+  }
   final total = payroll(team);
   if (total <= limit) return;
   // Shrink what is paid above the minimum, in proportion.

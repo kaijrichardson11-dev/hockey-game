@@ -86,7 +86,7 @@ GamePlan aggressive(League league) {
     ..tactics.pressure = 5
     ..tactics.offense = OffenseSystem.rush
     ..tactics.shadowLine = 2;
-  GamePlan.assign(plan.forwardLines, 0, 0, plan.forwardLines[3][2]);
+  GamePlan.assign(plan.forwardLines, 0, 0, plan.forwardLines[2][2]);
   return plan;
 }
 
@@ -201,8 +201,13 @@ void main() {
     expect(league.currentRoundIndex, 1);
     for (final f in league.rounds.first.games) {
       final r = f.result!;
-      expect(r.elapsed, inInclusiveRange(3600, 3900));
-      expect(r.clockFor(periodSeconds), '0:20');
+      if (r.shootout.isEmpty) {
+        expect(r.elapsed, inInclusiveRange(3600, 3900));
+        expect(r.clockFor(periodSeconds), '0:20');
+      } else {
+        // A game that needed a shootout runs on past the overtime.
+        expect(r.elapsed, greaterThan(3600));
+      }
     }
   });
 
@@ -214,7 +219,7 @@ void main() {
       expect(++guard, lessThan(60));
     }
     for (final t in league.teams) {
-      expect(t.record.gp, 30);
+      expect(t.record.gp, 15);
     }
     expect(league.champions, hasLength(1));
     expect(league.series, hasLength(7));
@@ -222,7 +227,7 @@ void main() {
     // The season is over once re-signing and then free agency have closed.
     final days = (league.nextSeasonStartMs + league.config.roundInterval) /
         (24 * hour);
-    expect(days, inInclusiveRange(26, 33));
+    expect(days, inInclusiveRange(15, 23));
 
     league.advanceTo(league.nextSeasonStartMs + 1000);
     expect(league.phase, SeasonPhase.freeAgency);
@@ -265,7 +270,8 @@ void main() {
     final broken = <void Function(GamePlan)>[
       (p) => p.forwardLines[0][0] = p.forwardLines[0][1],
       (p) => p.forwardLines.removeLast(),
-      (p) => p.penaltyKill[0].add(p.penaltyKill[0][0]),
+      (p) => p.roles[TeamRole.captain] = p.goalies[0],
+      (p) => p.roles[TeamRole.assistant1] = p.roles[TeamRole.captain]!,
       (p) => p.goalies[0] = league.team('t1').plan.goalies[0],
       (p) => p.tactics.pressure = 99,
       (p) => p.tactics.physicality = 0,
@@ -294,7 +300,8 @@ void main() {
     // Every possible assignment of roles, as if lines were filled at random.
     for (final (forwards, defense, most, tens) in [
       (3, 0, .20, .03),
-      (0, 2, .20, .10),
+      // With so few roles, the best pair is 2 of the 25 ways to fill one.
+      (0, 2, .20, .13),
       (3, 2, .20, .02),
     ]) {
       var total = 0, high = 0, top = 0;
@@ -341,9 +348,10 @@ void main() {
     }
   });
 
-  test('overalls survive a checkpoint and reach every manager', () {
+  test('overalls survive a checkpoint', () {
     final league = newLeague('ovr');
-    final state = jsonDecode(jsonEncode(league.toState())) as Map<String, dynamic>;
+    final state =
+        jsonDecode(jsonEncode(league.toState())) as Map<String, dynamic>;
     // As in a world saved before overalls were stored.
     for (final t in state['teams'] as List) {
       for (final p in (t as Map)['roster'] as List) {
@@ -353,10 +361,8 @@ void main() {
     final restored = League.fromState(state,
         secret: league.secret,
         resultFor: (season, id) => throw StateError('no games yet'));
-    final view = LeagueView.fromJson(jsonDecode(
-        jsonEncode(publicLeague(restored, 't0', const {})))
-        as Map<String, dynamic>);
-    for (final team in view.teams) {
+    // What managers are sent is covered by the scouting tests.
+    for (final team in restored.teams) {
       for (final p in team.roster) {
         expect(p.overall, league.team(team.id).player(p.id).overall);
         expect(p.overall, greaterThan(0));
@@ -440,41 +446,41 @@ void main() {
 
   const skaters = [...Role.forwards, ...Role.defense];
 
-  test('every skater role affects every other one', () {
+  test('roles pair up within forwards and within defense, never across', () {
     expect(Role.forwards, hasLength(9));
-    expect(Role.defense, hasLength(5));
+    expect(Role.defense, hasLength(6));
     final seen = <Set<Role>>[];
     for (final c in roleCombos) {
       expect(c.a, isNot(c.b));
       expect(c.value, isNot(0), reason: c.title);
       expect(c.why, isNotEmpty);
+      expect(Role.forwards.contains(c.a), Role.forwards.contains(c.b),
+          reason: c.title);
       expect(seen.any((s) => s.containsAll([c.a, c.b])), isFalse,
           reason: 'listed twice: ${c.a.label} and ${c.b.label}');
       seen.add({c.a, c.b});
     }
-    for (var i = 0; i < skaters.length; i++) {
-      for (var j = i + 1; j < skaters.length; j++) {
-        final pair = [skaters[i], skaters[j]];
-        // The interaction reaches the engine's score, not just the text.
-        expect(synergyScore(pair), isNot(0), reason: '$pair');
-        expect(synergyFor(pair).notes, hasLength(1), reason: '$pair');
+    expect(roleCombos, hasLength(9 * 8 ~/ 2 + 6 * 5 ~/ 2));
+    for (final group in [Role.forwards, Role.defense]) {
+      for (final role in group) {
+        for (final other in group) {
+          if (other == role) continue;
+          // The interaction reaches the engine's score, not just the text.
+          expect(synergyScore([role, other]), isNot(0));
+          expect(synergyFor([role, other]).notes, hasLength(1));
+        }
+        expect(combosFor(role), hasLength(group.length - 1));
+        expect(combosFor(role).any((c) => c.helps), isTrue,
+            reason: role.label);
+        expect(combosFor(role).any((c) => !c.helps), isTrue,
+            reason: role.label);
       }
     }
-    expect(roleCombos, hasLength(14 * 13 ~/ 2));
-    for (final role in skaters) {
-      expect(combosFor(role), hasLength(13));
-      expect(combosFor(role).any((c) => c.helps), isTrue, reason: role.label);
-      expect(combosFor(role).any((c) => !c.helps), isTrue, reason: role.label);
-    }
-  });
-
-  test('every goalie style affects every kind of defenseman', () {
-    for (final goalie in Role.goalies) {
+    for (final f in Role.forwards) {
       for (final d in Role.defense) {
-        expect(goalieFitScore(goalie, [d]), isNot(0));
+        expect(synergyScore([f, d]), 0);
       }
     }
-    expect(goalieFits, hasLength(3 * 5));
   });
 
   test('line ratings run from 1 to 10 for lines and pairs', () {
@@ -586,7 +592,7 @@ void main() {
         league.claim(id);
       }
       var guard = 0;
-      while (league.phase != SeasonPhase.offseason) {
+      while (!league.phase.betweenSeasons) {
         for (final id in league.playingManagers()) {
           if (!league.ready.contains(id) && !league.currentRound!.opened) {
             play(league, id);
@@ -603,7 +609,19 @@ void main() {
       // Played back to back, nothing waited for a deadline.
       expect(league.worldMs, lessThan(3 * hour));
 
-      // Between seasons every manager has to be ready, for each step.
+      // Between seasons every manager has to be ready, for each step. The
+      // draft comes first, and each manager picks in turn.
+      expect(league.phase, SeasonPhase.draft);
+      for (final id in threeClubs) {
+        expect(league.draft!.started, isFalse);
+        play(league, id);
+      }
+      while (league.phase == SeasonPhase.draft) {
+        final turn = league.draft!.onClock!;
+        expect(threeClubs, contains(turn));
+        league.pick(turn, league.available.first.id);
+        league.advanceTo(league.worldMs);
+      }
       for (final step in [SeasonPhase.freeAgency, SeasonPhase.regular]) {
         expect(league.playingManagers(), threeClubs.toSet());
         final from = league.phase;

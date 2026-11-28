@@ -1,0 +1,3 @@
+lines_random: goal diff change -1.434 ± 0.075 per game (GF -0.850, GA +0.584), win change -18.19 ± 1.35 points
+  base: n=7680, GF 2.81, GA 2.96, GD -0.152 ± 0.067, win 47.4%, save 90.8%
+  lines_random: n=7680, GF 1.96, GA 3.54, GD -1.586 ± 0.065, win 29.2%, save 90.6%

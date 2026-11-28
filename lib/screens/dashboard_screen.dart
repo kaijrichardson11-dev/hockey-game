@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game_controller.dart';
 import '../widgets/common.dart';
+import '../widgets/links.dart';
 import '../widgets/start_button.dart';
+import '../widgets/team_name.dart';
 import 'match_screen.dart';
 import 'plan_screen.dart';
 
@@ -27,8 +29,26 @@ class DashboardScreen extends StatelessWidget {
         league.phase.betweenSeasons ? const <Player>[] : team.roster;
     final injured = squad.where((p) => p.returnRound > round).toList();
     final tired = squad
-        .where((p) => p.returnRound <= round && p.condition < 70)
+        .where((p) => p.returnRound <= round && p.condition < tiredBelow)
         .toList();
+
+    final offers =
+        league.tradeOffers.where((o) => o.toId == team.id).length;
+    final openJobs = StaffRole.values.length - team.operations.staff.length;
+    // Morale matters only while there is still a deal to make.
+    final unhappy = league.phase == SeasonPhase.freeAgency ||
+            league.phase == SeasonPhase.finalCuts
+        ? const <Player>[]
+        : [
+            for (final p in team.roster)
+              if (p.contract.unsigned && p.morale < 50) p
+          ];
+    final attention = injured.isNotEmpty ||
+        unhappy.isNotEmpty ||
+        tired.isNotEmpty ||
+        _unsigned(league) > 0 ||
+        offers > 0 ||
+        openJobs > 0;
 
     return PageList(children: [
       Panel(
@@ -39,7 +59,7 @@ class DashboardScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(team.name,
+                TeamName(team,
                     style: Theme.of(context).textTheme.headlineSmall),
                 Text('Season ${league.season}  •  ${league.phase.label}'),
                 Text('${record.wins}-${record.losses}-${record.otLosses}, '
@@ -102,14 +122,70 @@ class DashboardScreen extends StatelessWidget {
             ],
           ),
         )
+      else if (league.phase == SeasonPhase.draft)
+        Panel(
+          title: 'Draft day',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(children: [
+                ClubNameText(league.champions.last.teamName),
+                const Text(' won the title.'),
+              ]),
+              const SizedBox(height: 4),
+              if (!league.drafting) ...[
+                Prompt(
+                    'Left alone, the draft starts in '
+                    '${formatWait(league.nextSeasonStartMs - league.worldMs)}.',
+                    link: 'draft'),
+                const SizedBox(height: 8),
+                const StartButton(label: 'Start the draft'),
+              ] else
+                Prompt(
+                  league.draft!.onClock == team.id
+                      ? 'You are on the clock. Make your pick within '
+                          '${formatWait(league.nextSeasonStartMs - league.worldMs)}.'
+                      : 'The draft is under way.',
+                  link: 'draft',
+                  urgent: league.draft!.onClock == team.id,
+                ),
+            ],
+          ),
+        )
+      else if (league.phase == SeasonPhase.finalCuts)
+        Panel(
+          title: 'Final cuts',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Prompt(
+                payroll(team) > league.config.salaryCap
+                    ? 'You are ${formatMoney(payroll(team) - league.config.salaryCap)} '
+                        'over the salary cap. Cut or trade to get under.'
+                    : 'You are under the salary cap.',
+                link: 'contracts',
+                urgent: payroll(team) > league.config.salaryCap,
+              ),
+              Text('At the deadline, in '
+                  '${formatWait(league.nextSeasonStartMs - league.worldMs)}, '
+                  'any club still over has players cut for it.'),
+              if (payroll(team) <= league.config.salaryCap) ...[
+                const SizedBox(height: 8),
+                StartButton(label: 'Start season ${league.season + 1}'),
+              ],
+            ],
+          ),
+        )
       else if (league.phase == SeasonPhase.freeAgency)
         Panel(
           title: 'Free agency',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Free agents on the market: ${league.freeAgents.length}. '
-                  'Your bids: ${league.bids.length}. Bid in Management.'),
+              Prompt(
+                  'Free agents on the market: ${league.freeAgents.length}. '
+                  'Your bids: ${league.bids.length}.',
+                  link: 'freeAgency'),
               const SizedBox(height: 4),
               Text('Left alone, bidding closes and season '
                   '${league.season + 1} gets ready in '
@@ -127,18 +203,20 @@ class DashboardScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${league.champions.last.teamName} won the title. '
-                  'Re-sign your players in Management. Left alone, free agency '
-                  'opens in '
-                  '${formatWait(league.nextSeasonStartMs - league.worldMs)}.'),
+              Wrap(children: [
+                ClubNameText(league.champions.last.teamName),
+                Text(' won the title. Re-sign your players in Management. Left '
+                    'alone, free agency opens in '
+                    '${formatWait(league.nextSeasonStartMs - league.worldMs)}.'),
+              ]),
               if (_leaving(team).isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text(
+                  child: Prompt(
                     'Last chance: ${_leaving(team).map((p) => p.shortName).join(', ')} '
-                    'will leave when free agency opens. See Management.',
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.error),
+                    'will leave when free agency opens.',
+                    link: 'contracts',
+                    urgent: true,
                   ),
                 ),
               if (team.plan.automation.autoResign &&
@@ -169,21 +247,71 @@ class DashboardScreen extends StatelessWidget {
             ],
           ),
         ),
-      if (injured.isNotEmpty || tired.isNotEmpty || _unsigned(league) > 0)
+      if (attention)
         Panel(
           title: 'Needs attention',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (offers > 0)
+                Prompt('Trade offers waiting for you: $offers.',
+                    link: 'trades'),
+              if (openJobs > 0)
+                Prompt('Open jobs on your staff: $openJobs.', link: 'staff'),
+              if (unhappy.isNotEmpty)
+                Prompt(
+                    'Unhappy and unsigned: ${[
+                      for (final p in unhappy)
+                        '${p.shortName}${p.refusesToResign ? ' (wants out)' : ''}'
+                    ].join(', ')}.',
+                    link: 'contracts'),
               if (_unsigned(league) > 0)
-                Text('Unsigned after this season: ${unsignedPlayers(team)} '
-                    'player${unsignedPlayers(team) == 1 ? '' : 's'}. '
-                    'See Management.'),
+                Prompt(
+                    'Unsigned after this season: ${unsignedPlayers(team)} '
+                    'player${unsignedPlayers(team) == 1 ? '' : 's'}.',
+                    link: 'contracts'),
               for (final p in injured)
-                Text('${p.name} is injured. Games to miss: '
-                    '${p.returnRound - round}.'),
-              if (tired.isNotEmpty)
-                Text('Tired: ${tired.map((p) => p.shortName).join(', ')}.'),
+                Prompt(
+                    '${p.name} is injured. Games to miss: '
+                    '${p.returnRound - round}.',
+                    link: 'lines'),
+              for (final p in tired)
+                Row(children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text('${p.shortName} is tired'),
+                        ConditionBar(p.condition, width: 60),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => openLink(context, 'lines'),
+                    child: Text(linkLabel('lines')),
+                  ),
+                ]),
+            ],
+          ),
+        ),
+      if (league.reviews.firstOrNull case final review?)
+        Panel(
+          title: 'Last game: ${review.title}',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(review.headline),
+              for (final line in [
+                ...review.stories.take(1),
+                ...review.good.take(1),
+                ...review.improve.take(1),
+              ])
+                Text('•  $line', style: Theme.of(context).textTheme.bodySmall),
+              TextButton(
+                onPressed: () => openLink(context, 'game:${review.fixtureId}'),
+                child: Text(linkLabel('game')),
+              ),
             ],
           ),
         ),
@@ -203,27 +331,12 @@ class DashboardScreen extends StatelessWidget {
               ),
           ]),
         ),
-      Panel(
-        title: 'Inbox',
-        child: league.news.isEmpty
-            ? const Text('Nothing new.')
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final item in league.news.take(15))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                          '${formatWorldTime(item.timeMs)}  —  ${item.text}'),
-                    ),
-                ],
-              ),
-      ),
     ]);
   }
 
   /// Players who can still be re-signed. Nobody can during free agency.
-  int _unsigned(LeagueView league) => league.phase == SeasonPhase.freeAgency
+  int _unsigned(LeagueView league) => league.phase == SeasonPhase.freeAgency ||
+          league.phase == SeasonPhase.finalCuts
       ? 0
       : unsignedPlayers(league.userTeam);
 
@@ -232,7 +345,9 @@ class DashboardScreen extends StatelessWidget {
   List<Player> _leaving(Team team) => [
         for (final p in team.roster)
           if (p.contract.unsigned &&
-              (p.contract.letGo || !team.plan.automation.autoResign))
+              (p.contract.letGo ||
+                  p.refusesToResign ||
+                  !team.plan.automation.autoResign))
             p
       ];
 

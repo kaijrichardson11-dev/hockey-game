@@ -36,11 +36,13 @@ void checkLegal(League league) {
   for (final team in league.teams) {
     expect(payroll(team), lessThanOrEqualTo(league.config.salaryCap),
         reason: team.name);
-    expect(team.roster, hasLength(25), reason: team.name);
-    expect(team.roster.where((p) => p.position.isForward), hasLength(14));
-    expect(team.roster.where((p) => p.position == Position.d), hasLength(8));
-    expect(team.roster.where((p) => p.position == Position.g), hasLength(3));
-    expect({for (final p in team.roster) p.number}, hasLength(25));
+    expect(team.roster, hasLength(rosterSize), reason: team.name);
+    expect(team.roster.where((p) => p.position.isForward),
+        hasLength(rosterForwards));
+    expect(team.roster.where((p) => p.position == Position.d), hasLength(rosterDefense));
+    expect(team.roster.where((p) => p.position == Position.g),
+        hasLength(rosterGoalies));
+    expect({for (final p in team.roster) p.number}, hasLength(rosterSize));
     expect(validatePlan(team, team.plan), isNull, reason: team.name);
   }
   final ids = [
@@ -60,16 +62,31 @@ void main() {
       for (final p in team.roster)
         if (p.contract.unsigned) p.id
     ];
+    final ages = {for (final p in team.roster) p.id: p.age};
     openFreeAgency(league);
 
     expect(league.season, 1);
     expect(league.currentRound, isNull);
     final free = {for (final p in league.freeAgents) p.id};
-    expect(free.containsAll(leaving), isTrue);
+    final rostered = {
+      for (final t in league.teams)
+        for (final p in t.roster) p.id,
+    };
+    for (final id in leaving) {
+      if (free.contains(id)) continue;
+      // Anyone else who was unsigned has retired: only players of retiring age
+      // can, and they are no longer in the league at all.
+      expect(rostered.contains(id), isFalse, reason: id);
+      expect(ages[id], greaterThanOrEqualTo(32), reason: 'retired at $id');
+    }
     for (final p in league.freeAgents) {
       expect(p.asking, isNotNull);
-      expect(p.history.last.seasonLabel, 'Season 1', reason: p.name);
     }
+    // Whoever played this season has it on record already.
+    expect(
+        league.freeAgents.where((p) => p.history
+            .any((h) => h.seasonLabel == 'Season 1')),
+        isNotEmpty);
     final overalls = [for (final p in league.freeAgents) p.overall];
     expect(overalls, [...overalls]..sort((a, b) => b.compareTo(a)));
     checkLegal(league);
@@ -143,7 +160,9 @@ void main() {
       for (final (id, terms) in highFirst ? orders : orders.reversed) {
         league.placeBid(id, player.id, terms);
       }
-      startNextSeason(league);
+      // Look as bidding closes: a club over the cap may then have to cut.
+      league.advanceTo(league.nextSeasonStartMs);
+
       expect(clubOf(league, player.id)?.id, 't1');
       expect(
           league.newsFor('t0').any((n) =>
@@ -196,7 +215,7 @@ void main() {
       league.placeBid('t0', p.id, ContractTerms(most, 2));
       expect(
           payrollWithBids(team, bidList(league.freeAgents, bidsOf(league))),
-          lessThanOrEqualTo(cap));
+          lessThanOrEqualTo(capCeiling(cap)));
     }
     startNextSeason(league);
     checkLegal(league);
@@ -271,7 +290,7 @@ void main() {
     expect(view('t0').bids, isEmpty);
     expect(view('t1').bids, {player.id: const ContractTerms(775, 4)});
     for (final p in view('t0').freeAgents) {
-      expect(p.asking, isNotNull);
+      expect(p.asking, isNull);
       expect(p.traits, isEmpty, reason: 'personality stays private');
     }
     final wire = jsonEncode(publicLeague(league, 't0', const {}));
@@ -327,7 +346,7 @@ void main() {
     expect(seen(restore()), seen(league));
 
     // Both worlds settle the market the same way.
-    restored.advanceTo(restored.nextSeasonStartMs);
+    startNextSeason(restored);
     startNextSeason(league);
     String rosters(League l) => jsonEncode([
           for (final t in l.teams)

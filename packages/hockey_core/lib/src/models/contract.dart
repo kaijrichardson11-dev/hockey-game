@@ -6,9 +6,6 @@ const minSalary = 750;
 
 const maxContractYears = 5;
 
-/// How many offers a player will turn down before ending talks for the season.
-const maxRejections = 3;
-
 /// Salaries move in steps of this size.
 const salaryStep = 25;
 
@@ -38,8 +35,19 @@ class Contract {
   /// A new deal already signed, which starts next season.
   ContractTerms? extension;
 
-  /// Offers turned down this season. Private to the club.
+  // How talks have gone this season. All private to the club.
+
+  /// Patience used up. How much a player has is never told.
   int rejections = 0;
+
+  /// Insulting offers, each of which raised the price.
+  int insults = 0;
+
+  /// The player will not listen to any more offers.
+  bool talksOver = false;
+
+  /// Offers already turned down, oldest first.
+  final List<ContractTerms> turnedDown = [];
 
   /// The manager has decided not to keep this player. Private to the club.
   bool letGo = false;
@@ -52,11 +60,22 @@ class Contract {
 
 /// How a player answered an offer.
 class ContractReply {
-  const ContractReply(this.accepted, this.message, this.offersLeft);
+  const ContractReply(this.accepted, this.message, {this.talksOver = false});
   final bool accepted;
   final String message;
-  final int offersLeft;
+  final bool talksOver;
 }
+
+/// Salary still counted against the cap for a player who was cut: one amount a
+/// season, starting with the current one.
+class DeadCap {
+  DeadCap(this.name, this.amounts);
+  final String name;
+  final List<int> amounts;
+}
+
+/// What cutting someone on this salary leaves on the cap, each season.
+int deadShare(int salary) => (salary / 2 / salaryStep).round() * salaryStep;
 
 String formatMoney(int thousands) {
   final sign = thousands < 0 ? '-' : '';

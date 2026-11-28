@@ -1,0 +1,823 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Hockey Dynasty Art Styles</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700;800;900&family=Libre+Franklin:wght@400;600;700;800&display=swap">
+<style>
+/* Plan: one token set per palette drives every color. The shell uses Inter Tight with IBM Plex Mono labels.
+   Each previewed style brings its own display face, icon weight and surface rules. Layout: sticky palette bar,
+   palette chooser, three boards with notes beside each mock, then the catalog of ten. */
+:root{
+  --body:"Inter Tight",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --display:var(--body);
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --bg:#06142A;--bg-2:#081C38;--ink:#E4EEFA;--ink-2:#96A2B1;--line:#0A2140;
+  --accent:#2170D5;--accent-2:#2170D5;--on-accent:#E4EEFA;--on-accent-2:#E4EEFA;
+  --paper:#E4EEFA;--paper-ink:#06142A;--ph:#0A203E;--ph-ink:#8B98A7;--edge:#040C19;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:2px solid var(--accent-2);outline-offset:3px}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.ic{display:inline-block;width:1em;height:1em;fill:currentColor;flex:none}
+
+/* Placeholder art: every stand-in is hatched and tagged so it cannot pass for final art. */
+.ph{position:relative;overflow:hidden;background:var(--ph);color:var(--ph-ink);display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;min-height:140px}
+.ph-hatch{position:absolute;inset:0;width:100%;height:100%}
+.ph-tag{position:absolute;top:10px;left:10px;z-index:1;background:var(--accent-2);color:var(--on-accent-2);font:800 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;padding:6px 8px}
+.ph-note{position:relative;z-index:1;margin:0;max-width:34ch;padding:8px 10px;background:var(--bg);color:var(--ink);font:500 12.5px/1.45 var(--mono)}
+
+/* Shell */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:center;gap:10px;font:800 13px/1 var(--body);letter-spacing:.12em;text-transform:uppercase}
+.brand .ic{font-size:22px;color:var(--accent)}
+
+.wrap{max-width:1180px;margin:0 auto;padding-block:0 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero{padding-block:52px 12px;display:grid;gap:22px;max-width:880px}
+.eyebrow{margin:0;font:600 12px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.hero h1{margin:0;font:800 clamp(40px,7.2vw,80px)/.96 var(--body);letter-spacing:-.035em;text-wrap:balance}
+.lede{margin:0;font:400 17px/1.55 var(--body);color:var(--ink-2);max-width:64ch}
+.notice{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;padding:16px 18px;background:var(--accent-2);color:var(--on-accent-2)}
+.notice .ic{font-size:26px;margin-top:1px}
+.notice strong{display:block;font:800 13px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.notice p{margin:0;font:500 15px/1.45 var(--body)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 20px;font:500 12px/1.4 var(--mono);color:var(--ink-2);letter-spacing:.05em;text-transform:uppercase}
+.facts span{display:inline-flex;align-items:center;gap:8px}
+.facts .ic{font-size:16px;color:var(--accent)}
+
+.sec{padding-top:72px}
+.sec-head{display:grid;gap:10px;margin-bottom:26px;max-width:70ch}
+.sec-head h2{margin:0;font:800 32px/1.1 var(--body);letter-spacing:-.02em}
+.sec-head p{margin:0;color:var(--ink-2)}
+
+
+/* Boards */
+.board{padding-top:84px;display:grid;gap:0}
+.board:first-of-type{padding-top:40px}
+.board-head{display:grid;gap:14px;max-width:74ch;margin-bottom:28px}
+.board-head h2{margin:0;font:800 clamp(34px,4.6vw,52px)/1.02 var(--body);letter-spacing:-.025em;text-wrap:balance}
+.board-meta{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--line);font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.chip-hit{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.board-body{display:grid;gap:30px;grid-template-columns:minmax(0,270px) minmax(0,1fr);align-items:start}
+.notes h3{margin:0 0 12px;font:700 11px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.notes section + section{margin-top:28px}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.ticks li{position:relative;padding-left:22px;font-size:14px;line-height:1.5}
+.ticks li::before{content:"";position:absolute;left:0;top:.62em;width:10px;height:2px;background:var(--accent)}
+.rules{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;margin:0;font-size:14px;line-height:1.45}
+.rules dt{font-weight:700;color:var(--ink-2)}
+.rules dd{margin:0}
+.mock{min-width:0}
+@media (max-width:860px){.board-body{grid-template-columns:minmax(0,1fr)}}
+
+/* Style 01: Broadcast Night */
+.s-bc{--display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif}
+.s-bc .board-head h2{font-family:var(--display);font-weight:900;text-transform:uppercase;font-size:clamp(44px,6vw,68px);line-height:.92;letter-spacing:.005em}
+.bc{background:var(--bg);border-top:6px solid var(--accent);box-shadow:0 0 0 1px var(--line);container-type:inline-size}
+.bc-stage{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--bg-2)}
+.bc-stage .ph{position:absolute;inset:0;min-height:0}
+.bc-strap{position:absolute;top:9%;right:7%;display:inline-flex;align-items:center;gap:12px;padding:10px 22px 10px 16px;background:var(--accent);color:var(--on-accent);font:800 clamp(15px,2.3vw,24px)/1 var(--display);letter-spacing:.06em;text-transform:uppercase;transform:skewX(-12deg)}
+.bc-strap > *{transform:skewX(12deg)}
+.bc-strap .ic{font-size:1.2em}
+.bc-bug{position:absolute;left:4%;bottom:7%;display:flex;align-items:stretch;height:8.4cqw;min-height:44px;max-height:72px;font-family:var(--display);text-transform:uppercase;line-height:1}
+.bc-bug > div{display:flex;align-items:center;gap:1cqw;padding:0 1.6cqw}
+.bc-team{background:var(--paper);color:var(--paper-ink);font-weight:900;font-size:2.7cqw;letter-spacing:.01em;white-space:nowrap}
+.bc-score{background:var(--paper);color:var(--paper-ink);font-weight:900;font-size:4.8cqw;min-width:1.4em;justify-content:center;font-variant-numeric:tabular-nums}
+.bc-clock{background:var(--accent);color:var(--on-accent);font-weight:800;font-size:3cqw;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bc-team .abbr{display:none}
+.bc-clock small{font-size:.5em;letter-spacing:.08em}
+.bc-live{background:var(--accent-2);color:var(--on-accent-2);font:800 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;padding:0 12px}
+.crest{display:inline-grid;place-items:center;min-width:46px;height:1.9em;background:var(--ph);color:var(--ph-ink);font:700 8px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;outline:1px dashed var(--ph-ink);outline-offset:-4px}
+.bc-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.bc-panel{background:var(--bg-2);padding:18px 18px 16px;min-width:0;border-right:2px solid var(--bg)}
+.bc-panel:last-child{border-right:0}
+.bc-panel header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:14px}
+.bc-panel h4{margin:0;font:900 22px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.bc-panel header small{font:700 11px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+.bc-roster{list-style:none;margin:0;padding:0}
+.bc-roster li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;column-gap:10px;row-gap:2px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.bc-roster li:first-child{border-top:0;padding-top:0}
+.bc-roster .ic{grid-column:1;grid-row:1 / span 2;font-size:20px;color:var(--accent)}
+.bc-roster b{grid-column:2;grid-row:1;font:800 16px/1.1 var(--body);text-transform:uppercase;letter-spacing:.01em}
+.bc-roster small{grid-column:2;grid-row:2;font:500 12px/1.3 var(--body);color:var(--ink-2)}
+.bc-roster em{grid-column:3;grid-row:1 / span 2;font:900 24px/1 var(--display);font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bc-cond{display:grid;gap:16px}
+.row-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px;font:700 14px/1.1 var(--body)}
+.row-top em{font:900 20px/1 var(--display);font-style:normal;font-variant-numeric:tabular-nums}
+.meter{position:relative;height:12px;background:var(--bg)}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--accent)}
+.meter.low i{background:var(--accent-2)}
+.meter::after{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;width:2px;background:var(--ink)}
+.bc-scores{list-style:none;margin:0;padding:0}
+.bc-scores li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);font:800 19px/1 var(--display);text-transform:uppercase}
+.bc-scores li:first-child{border-top:0;padding-top:0}
+.bc-scores b{font:900 32px/1 var(--display);font-variant-numeric:tabular-nums}
+.bc-scores em{font:700 12px/1 var(--body);font-style:normal;letter-spacing:.1em;color:var(--ink-2);text-align:right}
+.bc-ticker{display:flex;flex-wrap:wrap;gap:6px 28px;padding:11px 18px;background:var(--accent-2);color:var(--on-accent-2);font:800 13px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase}
+.bc-ticker span{white-space:nowrap}
+@container (max-width:700px){.bc-cols{grid-template-columns:minmax(0,1fr)}.bc-panel{border-right:0;border-bottom:2px solid var(--bg)}}
+@media (max-width:560px){
+  .bc-bug{left:3%;bottom:4%;height:auto;min-height:0}
+  .bc-bug > div{padding:0 7px;gap:6px}
+  .bc-team{font-size:13px}
+  .bc-team .full{display:none}
+  .bc-team .abbr{display:inline}
+  .bc-team .crest{min-width:28px}
+  .bc-score{font-size:22px;min-width:0}
+  .bc-clock{font-size:14px}
+  .bc-bug > .bc-live{display:none}
+  .bc-strap{top:24%;right:3%;font-size:13px;padding:8px 14px 8px 12px}
+  .bc-stage .ph{place-content:start center;padding-top:76px}
+}
+
+/* Style 02: Front Office Blueprint */
+.s-bp{--body:"IBM Plex Sans Condensed",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+.s-bp .board-head h2{font-family:var(--mono);font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:clamp(28px,3.6vw,40px);line-height:1.1}
+.bp{background:var(--bg-2);padding:14px;border:1px solid var(--line);min-width:0;color:var(--ink)}
+.bp-sheet{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);background:var(--bg);border:2px solid var(--ink);min-width:0}
+.bp-sheet::before{content:"";position:absolute;inset:6px;border:1px solid var(--ink);pointer-events:none;z-index:2}
+.bp-sheet > *:not(.bp-grid){position:relative;z-index:1}
+.bp-grid{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.bp-dim{grid-column:1/-1;position:relative;padding:26px 30px 4px}
+.bp-dim-svg{display:block;width:100%;height:28px;overflow:visible}
+.bp-dim-svg path{fill:none;stroke:var(--ink);stroke-width:1.25;vector-effect:non-scaling-stroke}
+.bp-dim-svg .arrow{fill:var(--ink);stroke:none}
+.bp-dim-label{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--bg);padding:0 12px;font:500 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.bp-bar{grid-column:1/-1;display:grid;grid-template-columns:903fr 97fr;margin:12px 30px 0;height:40px;border:1px solid var(--ink)}
+.bp-used{background:var(--line)}
+.bp-free{border-left:1px dashed var(--ink)}
+.bp-legend{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin:10px 30px 22px;font:500 11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.bp-plan{min-height:300px;margin:0 0 0 30px;margin-bottom:22px;background:transparent;border:1px dashed var(--ink);color:var(--ink)}
+.bp-plan .ph-tag{background:var(--accent);color:var(--on-accent)}
+.bp-plan .ph-hatch{color:var(--ph-ink)}
+.bp-list{margin:0 30px 22px 0;display:grid;align-content:start}
+.bp-row{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1.25fr);gap:6px 14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.bp-row:first-child{padding-top:0}
+.bp-row:last-child{border-bottom:0}
+.bp-row > .ic{font-size:22px;color:var(--ink)}
+.bp-name{font:600 16px/1.2 var(--body);min-width:0}
+.bp-name small{display:block;margin-top:4px;font:400 11px/1.35 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.rng{display:flex;align-items:center;gap:12px;min-width:0}
+.rng-track{position:relative;flex:1;height:22px;min-width:0}
+.rng-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--ink-2)}
+.rng-track.unk::before{background:none;border-top:1.5px dashed var(--ink-2);height:0}
+.rng-band{position:absolute;top:3px;bottom:3px;border:1.5px solid var(--accent);background:var(--bg-2)}
+.rng-band::after{content:"";position:absolute;left:50%;top:-1px;bottom:-1px;width:1.5px;background:var(--accent)}
+.rng-val{min-width:58px;text-align:right;font:500 13px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.bp-trend{display:inline-flex;align-items:center;gap:6px;color:var(--accent)}
+.bp-title{grid-column:1/-1;display:grid;grid-template-columns:2.2fr 1fr 1.7fr .7fr;border-top:2px solid var(--ink);margin:0 0 0 0}
+.bp-title div{padding:11px 16px;border-left:1px solid var(--ink)}
+.bp-title div:first-child{border-left:0}
+.bp-title small{display:block;margin-bottom:6px;font:500 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.bp-title b{font:600 14px/1.2 var(--mono)}
+@media (max-width:860px){.bp-sheet{grid-template-columns:minmax(0,1fr)}.bp-plan{margin:0 30px 22px}.bp-list{margin:0 30px 22px}}
+@media (max-width:560px){
+  .bp-dim,.bp-bar,.bp-legend,.bp-plan,.bp-list{margin-left:18px;margin-right:18px}
+  .bp-row{grid-template-columns:24px minmax(0,1fr)}
+  .rng{grid-column:2}
+  .bp-title{grid-template-columns:1fr 1fr}
+  .bp-title div:nth-child(3){border-left:0}
+  .bp-title div:nth-child(n+3){border-top:1px solid var(--ink)}
+}
+
+/* Style 03: Varsity Patch */
+.s-vp{--display:"Alfa Slab One",Georgia,serif;--body:"Libre Franklin",system-ui,sans-serif}
+.s-vp .board-head h2{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(34px,4.6vw,50px);line-height:1.02;letter-spacing:.01em}
+.vp{position:relative;display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);background:var(--bg-2);overflow:hidden;min-width:0}
+.vp-felt{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.vp > *:not(.vp-felt){position:relative;z-index:1}
+.vp-jacket{padding:26px 22px}
+.vp-jacket .ph{aspect-ratio:3/4;min-height:0;height:auto}
+.vp-main{display:grid;gap:26px;align-content:start;padding:26px 28px 30px;min-width:0}
+.vp-top{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.vp-word{display:inline-block;background:var(--accent);color:var(--on-accent);font:400 clamp(36px,5.8vw,60px)/1 var(--display);letter-spacing:.02em;padding:18px 26px 20px;border-radius:20px;outline:2px dashed var(--on-accent);outline-offset:-11px;text-transform:uppercase}
+.vp-sub{margin:12px 0 0;font:700 12px/1.2 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.vp-crest{width:124px;height:124px;flex:none;border-radius:50%;padding:12px;background:var(--paper);color:var(--ph-ink);min-height:0}
+.vp-crest .ph-hatch{color:var(--ph-ink)}
+.vp-crest .ph-tag{top:14px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:9px;padding:5px 6px}
+.vp-crest .ph-note{font-size:10px;padding:4px 6px;max-width:15ch;background:var(--paper);color:var(--paper-ink)}
+.vp-patches{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:14px}
+.patch{display:grid;gap:10px;align-content:start;padding:16px 14px 14px;background:var(--paper);color:var(--paper-ink);border-radius:16px;outline:2px dashed var(--accent);outline-offset:-8px;min-width:0}
+.patch-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.patch-no{font:400 42px/.9 var(--display);color:var(--paper-ink)}
+.patch-top .ic{font-size:26px;color:var(--paper-ink)}
+.patch b{font:800 15px/1.1 var(--body);letter-spacing:.04em;text-transform:uppercase}
+.patch small{font:600 12px/1.35 var(--body)}
+.fit{justify-self:start;display:inline-flex;align-items:center;background:var(--accent-2);color:var(--on-accent-2);border-radius:999px;padding:6px 10px;font:800 11px/1 var(--body);letter-spacing:.08em;text-transform:uppercase}
+.vp-actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:13px 20px;border-radius:999px;font:800 14px/1 var(--body);letter-spacing:.03em;border:0}
+.btn .ic{font-size:18px}
+.btn-solid{background:var(--accent-2);color:var(--on-accent-2)}
+.btn-stitch{background:transparent;color:var(--ink);outline:2px dashed var(--accent-2);outline-offset:-6px}
+.vp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px dashed var(--ink-2)}
+.vp-stat{display:grid;gap:6px;padding:16px 14px 0 0;min-width:0}
+.vp-stat .ic{font-size:22px;color:var(--accent-2)}
+.vp-stat b{font:400 clamp(24px,2.8vw,32px)/1 var(--display);white-space:nowrap;color:var(--ink)}
+.vp-stat span{font:700 11.5px/1.25 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+@media (max-width:720px){
+  .vp{grid-template-columns:minmax(0,1fr)}
+  .vp-jacket{padding:22px 22px 0}
+  .vp-jacket .ph{aspect-ratio:16/9}
+  .vp-main{padding:22px 20px 26px}
+  .vp-stats{grid-template-columns:minmax(0,1fr)}
+  .vp-stat{padding:12px 0 0}
+}
+
+/* Notes beside each board */
+.board-meta .chip:first-child{color:var(--ink)}
+
+/* Catalog */
+.cat-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.cat{display:grid;gap:10px;align-content:start;padding:18px;background:var(--bg-2);border:1px solid var(--line);min-width:0}
+.cat-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.cat-top .ic{font-size:30px;color:var(--accent)}
+.cat-no{font:600 12px/1 var(--mono);color:var(--ink-2);letter-spacing:.08em}
+.cat h3{margin:0;font:800 19px/1.15 var(--body);letter-spacing:-.01em}
+.cat p{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.cat .chip{justify-self:start}
+.cat-more{background:transparent;border:1px dashed var(--ink-2)}
+
+/* Team colors */
+.teamchip{font:600 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.teamchip b{font-weight:600;color:var(--ink)}
+.team-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.team{display:grid;gap:10px;align-content:start;padding:14px;text-align:left;background:var(--bg-2);border:1px solid var(--line);min-width:0;color:var(--ink)}
+.team[aria-pressed="true"]{outline:2px solid var(--accent-2);outline-offset:3px}
+.team-name{font:800 16px/1.1 var(--body)}
+.team-sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:38px}
+.team-sw i{display:block;border:1px solid var(--line)}
+.team-hex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.team-hex em{display:grid;gap:4px;font:500 10.5px/1.2 var(--mono);font-style:normal;color:var(--ink-2);overflow-wrap:anywhere;min-width:0}
+.team-hex b{font:700 9.5px/1 var(--body);letter-spacing:.12em;text-transform:uppercase}
+
+/* Button styles */
+.spec-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.spec{display:grid;gap:12px;align-content:start;padding:18px;background:var(--bg-2);border:1px solid var(--line);min-width:0}
+.spec h3{margin:0;font:800 18px/1.15 var(--body)}
+.src{margin:0;font:500 12.5px/1.5 var(--body);color:var(--ink-2)}
+.src a{color:var(--ink)}
+.spec-stage{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;padding:22px 16px;background:var(--bg);min-height:120px}
+.fig{margin:0;display:grid;gap:9px;justify-items:start}
+.fig figcaption{font:500 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;font:800 14px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;padding:15px 24px;white-space:nowrap;cursor:pointer}
+.b-skew{background:var(--accent);color:var(--on-accent);transform:skewX(-3deg);box-shadow:inset 0 -5px 0 var(--edge)}
+.b-skew > span{transform:skewX(3deg)}
+.b-skew:active,.b-skew.is-pressed{transform:skewX(-3deg) translateY(3px);box-shadow:inset 0 -2px 0 var(--edge)}
+.b-cham{background:var(--accent);color:var(--on-accent);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);box-shadow:inset 0 3px 0 var(--accent-2),inset 0 -5px 0 var(--edge)}
+.b-cham:active,.b-cham.is-pressed{transform:translateY(3px);box-shadow:inset 0 3px 0 var(--accent-2),inset 0 -2px 0 var(--edge)}
+.b-strap{background:var(--paper);color:var(--paper-ink);border-left:8px solid var(--accent);box-shadow:inset 0 -5px 0 var(--edge);clip-path:polygon(0 0,100% 0,100% 62%,calc(100% - 16px) 100%,0 100%)}
+.b-strap:active,.b-strap.is-pressed{background:var(--accent);color:var(--on-accent);border-left-color:var(--edge);box-shadow:inset 0 -2px 0 var(--edge)}
+.btn-stitch.is-pressed{background:var(--accent);color:var(--on-accent);outline-color:var(--accent)}
+.b-round{background:var(--accent);color:var(--on-accent);border:3px solid var(--edge);border-radius:22px;padding:14px 26px;font:800 15px/1 var(--body);letter-spacing:.2px;white-space:nowrap;cursor:pointer}
+.b-round:active,.b-round.is-pressed{transform:translateY(3px);border-bottom-width:1px;background:var(--accent-2);color:var(--on-accent-2)}
+.refs{display:grid;gap:10px;margin-top:26px}
+.refs h3{margin:0;font:700 11px/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.refs ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}
+.refs a{color:var(--ink)}
+
+.team-ui{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.team-ui span{display:grid;gap:5px;min-width:0}
+.team-ui i{display:block;height:26px;border:1px solid var(--line)}
+.team-ui b{font:700 9.5px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+
+.foot{margin-top:80px;padding-top:20px;border-top:1px solid var(--line);font:500 12px/1.65 var(--mono);color:var(--ink-2);letter-spacing:.02em}
+</style>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="ph-hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="12" fill="none" style="stroke:var(--ph-ink)" stroke-width="3" opacity=".5"/>
+    </pattern>
+    <pattern id="bp-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0.5 0V24M0 0.5H24" fill="none" style="stroke:var(--line)" stroke-width="1"/>
+    </pattern>
+    <pattern id="felt" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="2.5" cy="2.5" r=".9" style="fill:var(--line)"/>
+    </pattern>
+  </defs>
+<symbol id="bold-crosshair" viewBox="0 0 256 256"><path d="M232,116h-4.72A100.21,100.21,0,0,0,140,28.72V24a12,12,0,0,0-24,0v4.72A100.21,100.21,0,0,0,28.72,116H24a12,12,0,0,0,0,24h4.72A100.21,100.21,0,0,0,116,227.28V232a12,12,0,0,0,24,0v-4.72A100.21,100.21,0,0,0,227.28,140H232a12,12,0,0,0,0-24Zm-92,87v-3a12,12,0,0,0-24,0v3a76.15,76.15,0,0,1-63-63h3a12,12,0,0,0,0-24H53a76.15,76.15,0,0,1,63-63v3a12,12,0,0,0,24,0V53a76.15,76.15,0,0,1,63,63h-3a12,12,0,0,0,0,24h3A76.15,76.15,0,0,1,140,203ZM128,84a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,84Zm0,64a20,20,0,1,1,20-20A20,20,0,0,1,128,148Z"/></symbol>
+<symbol id="bold-handshake" viewBox="0 0 256 256"><path d="M253.88,108.11l-25.53-51a20,20,0,0,0-26.83-9L178.34,59.7,131.7,44.58a12.14,12.14,0,0,0-7.4,0L77.66,59.7,54.48,48.11a20,20,0,0,0-26.83,9L2.12,108.11a20,20,0,0,0,9,26.83l26.67,13.34,51.18,37.41A12.15,12.15,0,0,0,93,187.62l62,16a12.27,12.27,0,0,0,3,.38,12,12,0,0,0,8.48-3.52l52.62-52.62,25.83-12.92a20,20,0,0,0,8.95-26.83Zm-58.12,29.15-27.52-26a12,12,0,0,0-16.76.26c-9.66,9.74-25.06,16.81-40.81,9.55l38.19-37h22.72l25.81,51.63ZM47.32,71.37,60.59,78l-22,43.9-13.27-6.63Zm107,107.3L101.23,165l-42-30.66L85.17,82.5,128,68.61l1.69.55L90,107.68l-.13.12a20,20,0,0,0,3.4,31c20.95,13.39,46,12.07,66.33-2.73l19.2,18.15Zm63-56.77-22-43.9,13.27-6.63,21.95,43.9ZM118.55,219a12,12,0,0,1-14.62,8.62l-26.6-6.87a12,12,0,0,1-4.08-1.93L48.92,201a12,12,0,0,1,14.16-19.37l22.47,16.42,24.38,6.29A12,12,0,0,1,118.55,219Z"/></symbol>
+<symbol id="bold-medal" viewBox="0 0 256 256"><path d="M220,96A92,92,0,1,0,68,165.69V240a12,12,0,0,0,17.37,10.73L128,229.42l42.64,21.31A12,12,0,0,0,188,240V165.69A91.86,91.86,0,0,0,220,96ZM60,96a68,68,0,1,1,68,68A68.07,68.07,0,0,1,60,96ZM164,220.59l-30.64-15.32a12,12,0,0,0-10.74,0L92,220.58V180.66a92,92,0,0,0,72,0ZM128,148A52,52,0,1,0,76,96,52.06,52.06,0,0,0,128,148Zm0-80a28,28,0,1,1-28,28A28,28,0,0,1,128,68Z"/></symbol>
+<symbol id="bold-share-network" viewBox="0 0 256 256"><path d="M176,156a43.78,43.78,0,0,0-29.09,11L106.1,140.8a44.07,44.07,0,0,0,0-25.6L146.91,89a43.83,43.83,0,1,0-13-20.17L93.09,95a44,44,0,1,0,0,65.94L133.9,187.2A44,44,0,1,0,176,156Zm0-120a20,20,0,1,1-20,20A20,20,0,0,1,176,36ZM64,148a20,20,0,1,1,20-20A20,20,0,0,1,64,148Zm112,72a20,20,0,1,1,20-20A20,20,0,0,1,176,220Z"/></symbol>
+<symbol id="bold-shield" viewBox="0 0 256 256"><path d="M208,36H48A20,20,0,0,0,28,56v56c0,54.29,26.32,87.22,48.4,105.29,23.71,19.39,47.44,26,48.44,26.29a12.1,12.1,0,0,0,6.32,0c1-.28,24.73-6.9,48.44-26.29,22.08-18.07,48.4-51,48.4-105.29V56A20,20,0,0,0,208,36Zm-4,76c0,35.71-13.09,64.69-38.91,86.15A126.28,126.28,0,0,1,128,219.38a126.14,126.14,0,0,1-37.09-21.23C65.09,176.69,52,147.71,52,112V60H204Z"/></symbol>
+<symbol id="bold-shield-check" viewBox="0 0 256 256"><path d="M208,36H48A20,20,0,0,0,28,56v56c0,54.29,26.32,87.22,48.4,105.29,23.71,19.39,47.44,26,48.44,26.29a12.1,12.1,0,0,0,6.32,0c1-.28,24.73-6.9,48.44-26.29,22.08-18.07,48.4-51,48.4-105.29V56A20,20,0,0,0,208,36Zm-4,76c0,35.71-13.09,64.69-38.91,86.15A126.28,126.28,0,0,1,128,219.38a126.14,126.14,0,0,1-37.09-21.23C65.09,176.69,52,147.71,52,112V60H204ZM79.51,144.49a12,12,0,1,1,17-17L112,143l47.51-47.52a12,12,0,0,1,17,17l-56,56a12,12,0,0,1-17,0Z"/></symbol>
+<symbol id="bold-star" viewBox="0 0 256 256"><path d="M243,96a20.33,20.33,0,0,0-17.74-14l-56.59-4.57L146.83,24.62a20.36,20.36,0,0,0-37.66,0L87.35,77.44,30.76,82A20.45,20.45,0,0,0,19.1,117.88l43.18,37.24-13.2,55.7A20.37,20.37,0,0,0,79.57,233L128,203.19,176.43,233a20.39,20.39,0,0,0,30.49-22.15l-13.2-55.7,43.18-37.24A20.43,20.43,0,0,0,243,96ZM172.53,141.7a12,12,0,0,0-3.84,11.86L181.58,208l-47.29-29.08a12,12,0,0,0-12.58,0L74.42,208l12.89-54.4a12,12,0,0,0-3.84-11.86L41.2,105.24l55.4-4.47a12,12,0,0,0,10.13-7.38L128,41.89l21.27,51.5a12,12,0,0,0,10.13,7.38l55.4,4.47Z"/></symbol>
+<symbol id="bold-timer" viewBox="0 0 256 256"><path d="M128,44a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,44Zm0,168a72,72,0,1,1,72-72A72.08,72.08,0,0,1,128,212ZM164.49,99.51a12,12,0,0,1,0,17l-28,28a12,12,0,0,1-17-17l28-28A12,12,0,0,1,164.49,99.51ZM92,16A12,12,0,0,1,104,4h48a12,12,0,0,1,0,24H104A12,12,0,0,1,92,16Z"/></symbol>
+<symbol id="bold-trophy" viewBox="0 0 256 256"><path d="M232,60H212V48a12,12,0,0,0-12-12H56A12,12,0,0,0,44,48V60H24A20,20,0,0,0,4,80V96a44.05,44.05,0,0,0,44,44h.77A84.18,84.18,0,0,0,116,195.15V212H96a12,12,0,0,0,0,24h64a12,12,0,0,0,0-24H140V195.11c30.94-4.51,56.53-26.2,67-55.11h1a44.05,44.05,0,0,0,44-44V80A20,20,0,0,0,232,60ZM28,96V84H44v28c0,1.21,0,2.41.09,3.61A20,20,0,0,1,28,96Zm160,15.1c0,33.33-26.71,60.65-59.54,60.9A60,60,0,0,1,68,112V60H188ZM228,96a20,20,0,0,1-16.12,19.62c.08-1.5.12-3,.12-4.52V84h16Z"/></symbol>
+<symbol id="fill-crosshair" viewBox="0 0 256 256"><path d="M232,120h-8.34A96.14,96.14,0,0,0,136,32.34V24a8,8,0,0,0-16,0v8.34A96.14,96.14,0,0,0,32.34,120H24a8,8,0,0,0,0,16h8.34A96.14,96.14,0,0,0,120,223.66V232a8,8,0,0,0,16,0v-8.34A96.14,96.14,0,0,0,223.66,136H232a8,8,0,0,0,0-16Zm-32,16h7.6A80.15,80.15,0,0,1,136,207.6V200a8,8,0,0,0-16,0v7.6A80.15,80.15,0,0,1,48.4,136H56a8,8,0,0,0,0-16H48.4A80.15,80.15,0,0,1,120,48.4V56a8,8,0,0,0,16,0V48.4A80.15,80.15,0,0,1,207.6,120H200a8,8,0,0,0,0,16Zm-32-8a40,40,0,1,1-40-40A40,40,0,0,1,168,128Z"/></symbol>
+<symbol id="fill-hockey" viewBox="0 0 256 256"><path d="M149.9,122.82l68-80a8,8,0,0,1,12.2,10.36l-68,80a8,8,0,1,1-12.2-10.36ZM240,168v32a16,16,0,0,1-16,16H171.7a16,16,0,0,1-12.19-5.64L25.9,53.18h0A8,8,0,0,1,38.1,42.82L130.9,152H224A16,16,0,0,1,240,168Zm-16,0H208v32h16ZM115.3,183.06a4,4,0,0,1,0,5.18L96.49,210.36A16,16,0,0,1,84.3,216H32a16,16,0,0,1-16-16V168a16,16,0,0,1,16-16H87.05a4,4,0,0,1,3,1.41ZM48,168H32v32H48Z"/></symbol>
+<symbol id="fill-lightning" viewBox="0 0 256 256"><path d="M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z"/></symbol>
+<symbol id="fill-share-network" viewBox="0 0 256 256"><path d="M212,200a36,36,0,1,1-69.85-12.25l-53-34.05a36,36,0,1,1,0-51.4l53-34a36.09,36.09,0,1,1,8.67,13.45l-53,34.05a36,36,0,0,1,0,24.5l53,34.05A36,36,0,0,1,212,200Z"/></symbol>
+<symbol id="fill-timer" viewBox="0 0 256 256"><path d="M128,40a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,40Zm45.66,61.66-40,40a8,8,0,0,1-11.32-11.32l40-40a8,8,0,0,1,11.32,11.32ZM96,16a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,16Z"/></symbol>
+<symbol id="regular-cards" viewBox="0 0 256 256"><path d="M184,72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V88A16,16,0,0,0,184,72Zm0,128H40V88H184V200ZM232,56V176a8,8,0,0,1-16,0V56H64a8,8,0,0,1,0-16H216A16,16,0,0,1,232,56Z"/></symbol>
+<symbol id="regular-check-circle" viewBox="0 0 256 256"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></symbol>
+<symbol id="regular-diamond" viewBox="0 0 256 256"><path d="M235.33,116.72,139.28,20.66a16,16,0,0,0-22.56,0l-96,96.06a16,16,0,0,0,0,22.56l96.05,96.06h0a16,16,0,0,0,22.56,0l96.05-96.06a16,16,0,0,0,0-22.56ZM128,224h0L32,128,128,32,224,128Z"/></symbol>
+<symbol id="regular-game-controller" viewBox="0 0 256 256"><path d="M176,112H152a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16ZM104,96H96V88a8,8,0,0,0-16,0v8H72a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0v-8h8a8,8,0,0,0,0-16ZM241.48,200.65a36,36,0,0,1-54.94,4.81c-.12-.12-.24-.24-.35-.37L146.48,160h-37L69.81,205.09l-.35.37A36.08,36.08,0,0,1,44,216,36,36,0,0,1,8.56,173.75a.68.68,0,0,1,0-.14L24.93,89.52A59.88,59.88,0,0,1,83.89,40H172a60.08,60.08,0,0,1,59,49.25c0,.06,0,.12,0,.18l16.37,84.17a.68.68,0,0,1,0,.14A35.74,35.74,0,0,1,241.48,200.65ZM172,144a44,44,0,0,0,0-88H83.89A43.9,43.9,0,0,0,40.68,92.37l0,.13L24.3,176.59A20,20,0,0,0,58,194.3l41.92-47.59a8,8,0,0,1,6-2.71Zm59.7,32.59-8.74-45A60,60,0,0,1,172,160h-4.2L198,194.31a20.09,20.09,0,0,0,17.46,5.39,20,20,0,0,0,16.23-23.11Z"/></symbol>
+<symbol id="regular-monitor-play" viewBox="0 0 256 256"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Zm-3.56-110.66-48-32A8,8,0,0,0,104,88v64a8,8,0,0,0,12.44,6.66l48-32a8,8,0,0,0,0-13.32ZM120,137.05V103l25.58,17Z"/></symbol>
+<symbol id="regular-newspaper" viewBox="0 0 256 256"><path d="M88,112a8,8,0,0,1,8-8h80a8,8,0,0,1,0,16H96A8,8,0,0,1,88,112Zm8,40h80a8,8,0,0,0,0-16H96a8,8,0,0,0,0,16ZM232,64V184a24,24,0,0,1-24,24H32A24,24,0,0,1,8,184.11V88a8,8,0,0,1,16,0v96a8,8,0,0,0,16,0V64A16,16,0,0,1,56,48H216A16,16,0,0,1,232,64Zm-16,0H56V184a23.84,23.84,0,0,1-1.37,8H208a8,8,0,0,0,8-8Z"/></symbol>
+<symbol id="regular-notebook" viewBox="0 0 256 256"><path d="M184,112a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h64A8,8,0,0,1,184,112Zm-8,24H112a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm48-88V208a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32H208A16,16,0,0,1,224,48ZM48,208H72V48H48Zm160,0V48H88V208H208Z"/></symbol>
+<symbol id="regular-paint-roller" viewBox="0 0 256 256"><path d="M232,88H216V64a16,16,0,0,0-16-16H48A16,16,0,0,0,32,64V88H16a8,8,0,0,0,0,16H32v24a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V104h16v50L131.6,182.65A16.07,16.07,0,0,0,120,198v34a8,8,0,0,0,16,0V198l100.4-28.68A16.07,16.07,0,0,0,248,154V104A16,16,0,0,0,232,88Zm-32,40H48V64H200v64Z"/></symbol>
+<symbol id="regular-ruler" viewBox="0 0 256 256"><path d="M235.32,73.37,182.63,20.69a16,16,0,0,0-22.63,0L20.68,160a16,16,0,0,0,0,22.63l52.69,52.68a16,16,0,0,0,22.63,0L235.32,96A16,16,0,0,0,235.32,73.37ZM84.68,224,32,171.31l32-32,26.34,26.35a8,8,0,0,0,11.32-11.32L75.31,128,96,107.31l26.34,26.35a8,8,0,0,0,11.32-11.32L107.31,96,128,75.31l26.34,26.35a8,8,0,0,0,11.32-11.32L139.31,64l32-32L224,84.69Z"/></symbol>
+<symbol id="regular-sparkle" viewBox="0 0 256 256"><path d="M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z"/></symbol>
+<symbol id="regular-t-shirt" viewBox="0 0 256 256"><path d="M247.59,61.22,195.83,33A8,8,0,0,0,192,32H160a8,8,0,0,0-8,8,24,24,0,0,1-48,0,8,8,0,0,0-8-8H64a8,8,0,0,0-3.84,1L8.41,61.22A15.76,15.76,0,0,0,1.82,82.48l19.27,36.81A16.37,16.37,0,0,0,35.67,128H56v80a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V128h20.34a16.37,16.37,0,0,0,14.58-8.71l19.27-36.81A15.76,15.76,0,0,0,247.59,61.22ZM35.67,112a.62.62,0,0,1-.41-.13L16.09,75.26,56,53.48V112ZM184,208H72V48h16.8a40,40,0,0,0,78.38,0H184Zm36.75-96.14a.55.55,0,0,1-.41.14H200V53.48l39.92,21.78Z"/></symbol>
+<symbol id="regular-table" viewBox="0 0 256 256"><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM40,112H80v32H40Zm56,0H216v32H96ZM216,64V96H40V64ZM40,160H80v32H40Zm176,32H96V160H216v32Z"/></symbol>
+<symbol id="regular-warning" viewBox="0 0 256 256"><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/></symbol>
+<symbol id="thin-binoculars" viewBox="0 0 256 256"><path d="M231.22,148.09,189.6,53.41a3.94,3.94,0,0,0-.83-1.22,28,28,0,0,0-39.6,0A4,4,0,0,0,148,55V84H108V55a4,4,0,0,0-1.17-2.83,28,28,0,0,0-39.6,0,3.94,3.94,0,0,0-.83,1.22L24.78,148.09A44,44,0,1,0,108,168V92h40v76a44,44,0,1,0,83.22-19.91ZM64,204a36,36,0,1,1,36-36A36,36,0,0,1,64,204Zm0-80a43.78,43.78,0,0,0-22.66,6.3L73.4,57.35a20,20,0,0,1,26.6-.59v86A44,44,0,0,0,64,124Zm92-67.23a20,20,0,0,1,26.6.59l32.06,72.94A43.92,43.92,0,0,0,156,142.74ZM192,204a36,36,0,1,1,36-36A36,36,0,0,1,192,204Z"/></symbol>
+<symbol id="thin-crosshair" viewBox="0 0 256 256"><path d="M232,124H219.91A92.13,92.13,0,0,0,132,36.09V24a4,4,0,0,0-8,0V36.09A92.13,92.13,0,0,0,36.09,124H24a4,4,0,0,0,0,8H36.09A92.13,92.13,0,0,0,124,219.91V232a4,4,0,0,0,8,0V219.91A92.13,92.13,0,0,0,219.91,132H232a4,4,0,0,0,0-8ZM132,211.9V200a4,4,0,0,0-8,0v11.9A84.11,84.11,0,0,1,44.1,132H56a4,4,0,0,0,0-8H44.1A84.11,84.11,0,0,1,124,44.1V56a4,4,0,0,0,8,0V44.1A84.11,84.11,0,0,1,211.9,124H200a4,4,0,0,0,0,8h11.9A84.11,84.11,0,0,1,132,211.9ZM128,92a36,36,0,1,0,36,36A36,36,0,0,0,128,92Zm0,64a28,28,0,1,1,28-28A28,28,0,0,1,128,156Z"/></symbol>
+<symbol id="thin-trend-up" viewBox="0 0 256 256"><path d="M236,56v64a4,4,0,0,1-8,0V65.66l-89.17,89.17a4,4,0,0,1-5.66,0L96,117.66,26.83,186.83a4,4,0,0,1-5.66-5.66l72-72a4,4,0,0,1,5.66,0L136,146.34,222.34,60H168a4,4,0,0,1,0-8h64A4,4,0,0,1,236,56Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><svg class="ic" aria-hidden="true" focusable="false"><use href="#fill-hockey"/></svg>Hockey Dynasty · Art styles</div>
+    <a class="teamchip" href="#team-h">Playing as <b id="team-name">Wardens</b></a>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="hero" aria-labelledby="hero-h">
+  <p class="eyebrow">Hockey Dynasty · Art direction · Round 1</p>
+  <h1 id="hero-h">Ten directions for a hockey dynasty.</h1>
+  <p class="lede">Three are drawn out below with placeholder art. Choose your club and every board, button and panel takes its palette. The catalog lists all ten, each built from the game's own parts: roles, scouting ranges, the $60M cap, the draft and the one-minute match.</p>
+  <div class="notice" role="note">
+    <svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-warning"/></svg>
+    <div>
+      <strong>Placeholder art</strong>
+      <p>Every box with diagonal hatching is a stand-in and must be replaced before anything ships. Nothing in this preview is final art.</p>
+    </div>
+  </div>
+  <div class="facts">
+    <span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-check-circle"/></svg>Flat color only</span>
+    <span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-check-circle"/></svg>No gradients</span>
+    <span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-check-circle"/></svg>No emoji</span>
+    <span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-check-circle"/></svg>Icons found online, not drawn</span>
+  </div>
+</section>
+
+
+<section class="sec" aria-labelledby="team-h">
+  <div class="sec-head">
+    <h2 id="team-h">Team palettes</h2>
+    <p>Each club is its own palette, built from three colors taken from its logo. Its shadow becomes the ground, its standard lifts the panels, and its highlight carries the ink and accents. Pick a club to recolor the whole preview.</p>
+  </div>
+  <div class="team-grid" id="teams"></div>
+</section>
+
+<section class="sec" aria-labelledby="prev-h">
+  <div class="sec-head">
+    <h2 id="prev-h">Three styles, drawn out</h2>
+    <p>Each board shows the real screens in that style: the match, the roster and the cap. The art slots are placeholders.</p>
+  </div>
+
+  <!-- 01 Broadcast Night -->
+  <article class="board s-bc" aria-labelledby="bc-h">
+    <header class="board-head">
+      <div class="board-meta"><span class="chip">Style 01 of 10</span><span class="chip chip-hit">Chosen direction</span></div>
+      <h2 id="bc-h">Broadcast Night</h2>
+      <p class="lede">Arena television. A score bug, lower thirds and a ticker sit over every screen, so a one-minute game plays like a broadcast segment.</p>
+    </header>
+    <div class="board-body">
+      <div class="notes">
+        <section>
+          <h3>Why it fits</h3>
+          <ul class="ticks">
+            <li>A game is three 20-second periods. The period clock lives in the score bug, large enough to read from the couch.</li>
+            <li>Power plays and the live score get lower thirds, the way a broadcast shows them.</li>
+            <li>Ratings show as ranges, with a question mark for a player no scout has watched yet.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Rules</h3>
+          <dl class="rules">
+            <dt>Display</dt><dd>Big Shoulders Display, 800 to 900, all caps</dd>
+            <dt>Body</dt><dd>Inter Tight, 400 and 600</dd>
+            <dt>Icons</dt><dd>Phosphor Fill, solid</dd>
+            <dt>Shape</dt><dd>Square corners, skewed lower thirds, no soft shadows</dd>
+          </dl>
+        </section>
+      </div>
+
+      <div class="mock bc">
+        <div class="bc-stage">
+          <div class="ph">
+            <svg class="ph-hatch" aria-hidden="true" focusable="false"><rect width="100%" height="100%" fill="url(#ph-hatch)"/></svg>
+            <span class="ph-tag">Placeholder art</span>
+            <p class="ph-note">Key art: arena broadcast still, 1600 × 900, home team on the ice</p>
+          </div>
+          <div class="bc-strap"><svg class="ic" aria-hidden="true" focusable="false"><use href="#fill-timer"/></svg><span>Power play · <span data-you>Wardens</span> · 0:41</span></div>
+          <div class="bc-bug">
+            <div class="bc-team"><span class="crest">Crest</span><span class="full" data-you>Wardens</span><span class="abbr" data-you-abbr>WRD</span></div>
+            <div class="bc-score">2</div>
+            <div class="bc-clock"><small>P2</small>0:14</div>
+            <div class="bc-score">1</div>
+            <div class="bc-team"><span class="full" data-opp>Krakens</span><span class="abbr" data-opp-abbr>KRK</span><span class="crest">Crest</span></div>
+            <div class="bc-live">Live</div>
+          </div>
+        </div>
+        <div class="bc-cols">
+          <section class="bc-panel">
+            <header><h4>Line 1 · Scores</h4><small>Fit 8</small></header>
+            <ol class="bc-roster">
+              <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#fill-crosshair"/></svg><b>Ostrowski</b><small>Sharpshooter · LW</small><em>68–74</em></li>
+              <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#fill-share-network"/></svg><b>Halvorsen</b><small>Playmaker · C</small><em>70–76</em></li>
+              <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#fill-lightning"/></svg><b>Brandt</b><small>Speedster · RW</small><em>?</em></li>
+            </ol>
+          </section>
+          <section class="bc-panel">
+            <header><h4>Condition</h4><small>Tired under 50%</small></header>
+            <div class="bc-cond">
+              <div><div class="row-top"><span>Halvorsen</span><em>78%</em></div><div class="meter"><i style="width:78%"></i></div></div>
+              <div><div class="row-top"><span>Ostrowski</span><em>61%</em></div><div class="meter"><i style="width:61%"></i></div></div>
+              <div><div class="row-top"><span>Brandt</span><em>46%</em></div><div class="meter low"><i style="width:46%"></i></div></div>
+            </div>
+          </section>
+          <section class="bc-panel">
+            <header><h4>Around the league</h4><small>Scores</small></header>
+            <ul class="bc-scores">
+              <li><span>Krakens</span><b>3</b><em>Final</em></li>
+              <li><span>Loons</span><b>2</b><em>P3 · 4:10</em></li>
+              <li><span>Yetis</span><b>0</b><em>Starts 7:30</em></li>
+            </ul>
+          </section>
+        </div>
+        <div class="bc-ticker">
+          <span>Live · Wardens 2, Krakens 1</span>
+          <span>Shootout · Ice Hawks 2, Foxes 2</span>
+          <span>Final · Mariners 4, Yetis 2</span>
+          <span>Tomorrow · Forge at Royals</span>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- 02 Front Office Blueprint -->
+  <article class="board s-bp" aria-labelledby="bp-h">
+    <header class="board-head">
+      <div class="board-meta"><span class="chip">Style 02 of 10</span><span class="chip chip-hit">In preview</span></div>
+      <h2 id="bp-h">Front Office Blueprint</h2>
+      <p class="lede">A drafting sheet for the front office. The cap is a dimension line, a scouted rating is a measured band, and every sheet has a title block, so the screens read like drawings, not spreadsheets.</p>
+    </header>
+    <div class="board-body">
+      <div class="notes">
+        <section>
+          <h3>Why it fits</h3>
+          <ul class="ticks">
+            <li>Cap room is measured against the $60M line, so the space left is easy to see at a glance.</li>
+            <li>A scouted overall is a band that narrows as scouts watch the player. A rival nobody has watched gets a question mark.</li>
+            <li>Each screen carries a title block, so every sheet says which job it is for.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Rules</h3>
+          <dl class="rules">
+            <dt>Labels</dt><dd>IBM Plex Mono, uppercase</dd>
+            <dt>Text</dt><dd>IBM Plex Sans Condensed, 400 to 600</dd>
+            <dt>Icons</dt><dd>Phosphor Thin, drafted strokes</dd>
+            <dt>Shape</dt><dd>Hairline frames, dashed lines for unknowns, no solid fills</dd>
+          </dl>
+        </section>
+      </div>
+
+      <div class="mock bp">
+        <div class="bp-sheet">
+          <svg class="bp-grid" aria-hidden="true" focusable="false"><rect width="100%" height="100%" fill="url(#bp-grid)"/></svg>
+          <div class="bp-dim">
+            <span class="bp-dim-label">Salary cap · $60.0M</span>
+            <svg class="bp-dim-svg" viewBox="0 0 1000 28" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d="M0 14H1000M0.5 3V25M999.5 3V25"/>
+              <path class="arrow" d="M0 14L18 8.5V19.5ZM1000 14L982 8.5V19.5Z"/>
+            </svg>
+          </div>
+          <div class="bp-bar" role="img" aria-label="Committed $54.2M, room $5.8M">
+            <div class="bp-used"></div>
+            <div class="bp-free"></div>
+          </div>
+          <div class="bp-legend"><span>Committed $54.2M</span><span>Room $5.8M</span><span>Payroll 90.3%</span></div>
+
+          <div class="ph bp-plan">
+            <svg class="ph-hatch" aria-hidden="true" focusable="false"><rect width="100%" height="100%" fill="url(#ph-hatch)"/></svg>
+            <span class="ph-tag">Placeholder art</span>
+            <p class="ph-note">Plan view of the rink, blueprint line art at 1:100</p>
+          </div>
+
+          <div class="bp-list">
+            <div class="bp-row">
+              <svg class="ic" aria-hidden="true" focusable="false"><use href="#thin-crosshair"/></svg>
+              <div class="bp-name">Ostrowski<small>LW · Sharpshooter · Line 1</small></div>
+              <div class="rng"><div class="rng-track"><span class="rng-band" style="left:56%;width:12%"></span></div><span class="rng-val">68–74</span></div>
+            </div>
+            <div class="bp-row">
+              <svg class="ic" aria-hidden="true" focusable="false"><use href="#thin-binoculars"/></svg>
+              <div class="bp-name">Brandt<small>RW · Speedster · Rival</small></div>
+              <div class="rng"><div class="rng-track unk"></div><span class="rng-val">?</span></div>
+            </div>
+            <div class="bp-row">
+              <svg class="ic" aria-hidden="true" focusable="false"><use href="#thin-trend-up"/></svg>
+              <div class="bp-name">Halvorsen<small>C · Free agent · Improving</small></div>
+              <div class="rng"><div class="rng-track"><span class="rng-band" style="left:60%;width:12%"></span></div><span class="rng-val">70–76</span></div>
+            </div>
+          </div>
+
+          <div class="bp-title">
+            <div><small>Project</small><b>Hockey Dynasty</b></div>
+            <div><small>Sheet</small><b>CAP-01</b></div>
+            <div><small>Scale</small><b>1 : 1 · season</b></div>
+            <div><small>Rev</small><b>A</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- 03 Varsity Patch -->
+  <article class="board s-vp" aria-labelledby="vp-h">
+    <header class="board-head">
+      <div class="board-meta"><span class="chip">Style 03 of 10</span><span class="chip chip-hit">In preview</span></div>
+      <h2 id="vp-h">Varsity Patch</h2>
+      <p class="lede">Stitched felt and chenille, the jacket the club hands out. Each player is a patch with a shirt number, and the crest and wordmark carry the brand.</p>
+    </header>
+    <div class="board-body">
+      <div class="notes">
+        <section>
+          <h3>Why it fits</h3>
+          <ul class="ticks">
+            <li>The roster is one patch per player. Goalies get a patch with no fit badge, because goalies have no styles.</li>
+            <li>The crest and wordmark sit on the front, so the club's identity is part of every screen.</li>
+            <li>Season badges, such as games played and playoff round, look like the team's own letters.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Rules</h3>
+          <dl class="rules">
+            <dt>Display</dt><dd>Alfa Slab One, for wordmarks and numbers</dd>
+            <dt>Body</dt><dd>Libre Franklin, 400 to 800</dd>
+            <dt>Icons</dt><dd>Phosphor Bold, heavy strokes</dd>
+            <dt>Shape</dt><dd>Rounded patches with dashed stitching</dd>
+          </dl>
+        </section>
+      </div>
+
+      <div class="mock vp">
+        <svg class="vp-felt" aria-hidden="true" focusable="false"><rect width="100%" height="100%" fill="url(#felt)"/></svg>
+        <div class="vp-jacket">
+          <div class="ph">
+            <svg class="ph-hatch" aria-hidden="true" focusable="false"><rect width="100%" height="100%" fill="url(#ph-hatch)"/></svg>
+            <span class="ph-tag">Placeholder art</span>
+            <p class="ph-note">Jacket back: felt, chenille and patches, 1200 × 1600</p>
+          </div>
+        </div>
+        <div class="vp-main">
+          <div class="vp-top">
+            <div>
+              <span class="vp-word" data-you>Wardens</span>
+              <p class="vp-sub">Franchise · Varsity jacket</p>
+            </div>
+            <div class="vp-crest ph">
+              <svg class="ph-hatch" aria-hidden="true" focusable="false"><rect width="100%" height="100%" fill="url(#ph-hatch)"/></svg>
+              <span class="ph-tag">Crest</span>
+              <p class="ph-note">Club crest, 400 × 400</p>
+            </div>
+          </div>
+
+          <div class="vp-patches">
+            <article class="patch">
+              <div class="patch-top"><span class="patch-no">19</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#bold-crosshair"/></svg></div>
+              <b>Ostrowski</b>
+              <small>Sharpshooter · LW</small>
+              <span class="fit">Fit 8</span>
+            </article>
+            <article class="patch">
+              <div class="patch-top"><span class="patch-no">27</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#bold-share-network"/></svg></div>
+              <b>Halvorsen</b>
+              <small>Playmaker · C</small>
+              <span class="fit">Fit 7</span>
+            </article>
+            <article class="patch">
+              <div class="patch-top"><span class="patch-no">6</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#bold-shield"/></svg></div>
+              <b>Voss</b>
+              <small>Defensive D</small>
+              <span class="fit">Fit 6</span>
+            </article>
+            <article class="patch">
+              <div class="patch-top"><span class="patch-no">31</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#bold-shield-check"/></svg></div>
+              <b>Lindqvist</b>
+              <small>Goalie · no styles</small>
+              <span class="fit">Starter</span>
+            </article>
+          </div>
+
+          <div class="vp-actions">
+            <button type="button" class="btn btn-solid"><svg class="ic" aria-hidden="true" focusable="false"><use href="#bold-timer"/></svg>Start game</button>
+            <button type="button" class="btn btn-stitch"><svg class="ic" aria-hidden="true" focusable="false"><use href="#bold-handshake"/></svg>Trade</button>
+            <button type="button" class="btn btn-stitch">Re-sign</button>
+          </div>
+
+          <div class="vp-stats">
+            <div class="vp-stat"><svg class="ic" aria-hidden="true" focusable="false"><use href="#bold-trophy"/></svg><b>15</b><span>Games this season</span></div>
+            <div class="vp-stat"><svg class="ic" aria-hidden="true" focusable="false"><use href="#bold-medal"/></svg><b>Round 1</b><span>Best of three</span></div>
+            <div class="vp-stat"><svg class="ic" aria-hidden="true" focusable="false"><use href="#bold-star"/></svg><b>8</b><span>Wins so far</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="sec" aria-labelledby="btn-h">
+  <div class="sec-head">
+    <h2 id="btn-h">Button styles</h2>
+    <p>Four shapes, each traced to a reference. Each takes the club's palette: the accent fills it, and its edge is the club's depth color.</p>
+  </div>
+  <div class="spec-grid">
+    <article class="spec">
+      <h3>Rounded and chunky <span class="chip chip-hit">Chosen</span></h3>
+      <p class="src">Soft-square corners, a thick edge in the club's shadow, and no drop shadow. The fill is the club's highlight, and it is the app's button style.</p>
+      <div class="spec-stage">
+        <figure class="fig"><button type="button" class="b-round"><span>Plan this game</span></button><figcaption>Default</figcaption></figure>
+        <figure class="fig"><button type="button" class="b-round is-pressed"><span>Plan this game</span></button><figcaption>Pressed</figcaption></figure>
+      </div>
+    </article>
+    <article class="spec">
+      <h3>Skewed menu</h3>
+      <p class="src">Idea from the <a href="https://coherent-labs.com/blog/uitutorials/skewed-menu">Coherent Labs skewed menu tutorial</a>: a 3 degree skew with the label counter-skewed.</p>
+      <div class="spec-stage">
+        <figure class="fig"><button type="button" class="b b-skew"><span>Start game</span></button><figcaption>Default</figcaption></figure>
+        <figure class="fig"><button type="button" class="b b-skew is-pressed"><span>Start game</span></button><figcaption>Pressed</figcaption></figure>
+      </div>
+    </article>
+    <article class="spec">
+      <h3>Chamfered HUD</h3>
+      <p class="src">Cut corners, from the <a href="https://www.framer.com/marketplace/components/chamfered-button/">chamfered button</a> idea, which cites gaming interfaces as its inspiration.</p>
+      <div class="spec-stage">
+        <figure class="fig"><button type="button" class="b b-cham"><span>Make offer</span></button><figcaption>Default</figcaption></figure>
+        <figure class="fig"><button type="button" class="b b-cham is-pressed"><span>Make offer</span></button><figcaption>Pressed</figcaption></figure>
+      </div>
+    </article>
+    <article class="spec">
+      <h3>Notched strap</h3>
+      <p class="src">Sports-media direction from the <a href="https://trends.daisyui.com/trend/sports-brutalism/">sports brutalism trend</a>: bold type, hard contrast and visible structure.</p>
+      <div class="spec-stage">
+        <figure class="fig"><button type="button" class="b b-strap"><span>Shootout</span></button><figcaption>Default</figcaption></figure>
+        <figure class="fig"><button type="button" class="b b-strap is-pressed"><span>Shootout</span></button><figcaption>Pressed</figcaption></figure>
+      </div>
+    </article>
+    <article class="spec">
+      <h3>Stitched pill</h3>
+      <p class="src">The varsity jacket button from the Varsity Patch board above.</p>
+      <div class="spec-stage">
+        <figure class="fig"><button type="button" class="btn btn-stitch"><span>Trade</span></button><figcaption>Default</figcaption></figure>
+        <figure class="fig"><button type="button" class="btn btn-stitch is-pressed"><span>Trade</span></button><figcaption>Pressed</figcaption></figure>
+      </div>
+    </article>
+  </div>
+  <div class="refs">
+    <h3>Game UI references</h3>
+    <ul>
+      <li><a href="https://80.lv/articles/ui-artist-created-a-database-of-games-menus">Game UI Database: a free collection of game menus, by Edd Coates</a></li>
+      <li><a href="https://www.footballmanager.com/node/1099">Football Manager 27: club colours in the top navigation bar</a></li>
+      <li><a href="https://footballmanager.com/fm26/features/fm26s-reimagined-user-interface">Football Manager 26: tiles that open into cards</a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="cat-h">
+  <div class="sec-head">
+    <h2 id="cat-h">All ten directions</h2>
+    <p>Each one is built from this game's parts: roles, scouting ranges, the cap, the draft, the broadcast and the one-minute match.</p>
+  </div>
+  <div class="cat-grid">
+    <article class="cat"><div class="cat-top"><span class="cat-no">01</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-monitor-play"/></svg></div><h3>Broadcast Night</h3><p>TV arena graphics: a score bug with the period clock, lower thirds and a ticker.</p><span class="chip chip-hit">In preview</span></article>
+    <article class="cat"><div class="cat-top"><span class="cat-no">02</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-ruler"/></svg></div><h3>Front Office Blueprint</h3><p>Drafting sheets. Cap room is a dimension line, and a scouted rating is a measured band.</p><span class="chip chip-hit">In preview</span></article>
+    <article class="cat"><div class="cat-top"><span class="cat-no">03</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-t-shirt"/></svg></div><h3>Varsity Patch</h3><p>Stitched felt and chenille. Each player is a patch, and the crest and jacket carry the brand.</p><span class="chip chip-hit">In preview</span></article>
+    <article class="cat"><div class="cat-top"><span class="cat-no">04</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-cards"/></svg></div><h3>Trading Card Gallery</h3><p>Player cards with a rating shield, a set number on every card and a role stamp.</p><span class="chip">Not previewed</span></article>
+    <article class="cat"><div class="cat-top"><span class="cat-no">05</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-paint-roller"/></svg></div><h3>Riso Game-Day</h3><p>Two-ink riso posters for playoff nights, with halftone dots and off-register printing.</p><span class="chip">Not previewed</span></article>
+    <article class="cat"><div class="cat-top"><span class="cat-no">06</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-newspaper"/></svg></div><h3>Gazette Broadsheet</h3><p>A weekly newspaper for the newsletter, trade rumors and classified free agents.</p><span class="chip">Not previewed</span></article>
+    <article class="cat"><div class="cat-top"><span class="cat-no">07</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-notebook"/></svg></div><h3>Scouting Notebook</h3><p>Graphite sketches and margin notes. Unknown ratings are a scout's question marks.</p><span class="chip">Not previewed</span></article>
+    <article class="cat"><div class="cat-top"><span class="cat-no">08</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-diamond"/></svg></div><h3>Deco Owner's Suite</h3><p>Gold on black Art Deco for the owner's box, the budget and the cap ledger.</p><span class="chip">Not previewed</span></article>
+    <article class="cat"><div class="cat-top"><span class="cat-no">09</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-game-controller"/></svg></div><h3>Pixel Arcade</h3><p>16-bit sprites and pixel crests. A one-minute game plays like a quick arcade round.</p><span class="chip">Not previewed</span></article>
+    <article class="cat"><div class="cat-top"><span class="cat-no">10</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-table"/></svg></div><h3>Swiss Ledger</h3><p>A strict grid with huge numerals. Contracts and the payroll read as timetables.</p><span class="chip">Not previewed</span></article>
+    <article class="cat cat-more"><div class="cat-top"><span class="cat-no">+</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#regular-sparkle"/></svg></div><h3>Want more?</h3><p>Ask in the next step and ten more directions come in this same format.</p></article>
+  </div>
+</section>
+
+<footer class="foot">
+  Icons: Phosphor Icons, MIT License, found online and used unchanged. Fonts: Google Fonts, SIL Open Font License. No direction uses gradients or emoji.
+</footer>
+
+</main>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var TEAMS = [
+    {id:'wardens',name:'Wardens',hi:'#2170D5',std:'#0D2B52',sh:'#06142A'},
+    {id:'krakens',name:'Krakens',hi:'#1AC6B0',std:'#07352F',sh:'#031B1A'},
+    {id:'lumber',name:'Lumberjacks',hi:'#AA7366',std:'#4E342E',sh:'#271717'},
+    {id:'icehawks',name:'Ice Hawks',hi:'#E56161',std:'#9E1B1B',sh:'#510C1B'},
+    {id:'mariners',name:'Mariners',hi:'#4E5ADB',std:'#1A237E',sh:'#0C1140'},
+    {id:'yetis',name:'Yetis',hi:'#1CD5F3',std:'#00697A',sh:'#00303D'},
+    {id:'rams',name:'Rams',hi:'#7595A5',std:'#37474F',sh:'#1B2328'},
+    {id:'loons',name:'Loons',hi:'#6ECC73',std:'#2E7D32',sh:'#163F20'},
+    {id:'forge',name:'Forge',hi:'#F69455',std:'#BF4A00',sh:'#600D00'},
+    {id:'foxes',name:'Foxes',hi:'#A26256',std:'#3E2723',sh:'#1F1112'},
+    {id:'royals',name:'Royals',hi:'#904AE6',std:'#4A148C',sh:'#210848'},
+    {id:'voyageurs',name:'Voyageurs',hi:'#0DE6EF',std:'#006064',sh:'#002C32'},
+    {id:'sentinels',name:'Sentinels',hi:'#608496',std:'#263238',sh:'#13191C'},
+    {id:'comets',name:'Comets',hi:'#EB3C99',std:'#880E4F',sh:'#460532'},
+    {id:'wolves',name:'Wolves',hi:'#D84040',std:'#6E1717',sh:'#380A14'},
+    {id:'avalanche',name:'Avalanche Kings',hi:'#735AE1',std:'#311B92',sh:'#150C4A'}
+  ];
+  var grid = document.getElementById('teams');
+  var nameOut = document.getElementById('team-name');
+  var current = TEAMS[0];
+
+  function lum(hex){
+    var c = [1, 3, 5].map(function(i){
+      var v = parseInt(hex.substr(i, 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(a, b){
+    var la = lum(a), lb = lum(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  // Blend two hex colours: t = 0 gives a, t = 1 gives b.
+  function mix(a, b, t){
+    var out = '#';
+    [1, 3, 5].forEach(function(i){
+      var x = parseInt(a.substr(i, 2), 16), y = parseInt(b.substr(i, 2), 16);
+      out += Math.round(x + (y - x) * t).toString(16).padStart(2, '0');
+    });
+    return out.toUpperCase();
+  }
+  // Every UI colour comes from the club's three colours. These are the same
+  // rules the app uses (lib/theme/club_look.dart).
+  function palette(t){
+    var ground = t.sh;
+    var ink = mix(t.hi, '#FFFFFF', 0.88);
+    var accent = contrast(t.std, ground) >= 2 ? t.std : t.hi;
+    function on(fill){
+      return contrast(ink, fill) >= contrast(ground, fill) ? ink : ground;
+    }
+    return {
+      '--bg': ground,
+      '--bg-2': mix(ground, t.std, 0.35),
+      '--ink': ink,
+      '--ink-2': mix(ink, ground, 0.35),
+      '--line': mix(t.std, ground, 0.45),
+      '--accent': accent,
+      '--accent-2': t.hi,
+      '--on-accent': on(accent),
+      '--on-accent-2': on(t.hi),
+      '--paper': ink,
+      '--paper-ink': ground,
+      '--ph': mix(ground, t.std, 0.5),
+      '--ph-ink': mix(ink, ground, 0.4),
+      '--edge': mix(t.sh, '#000000', 0.4)
+    };
+  }
+  function applyTeam(t){
+    var p = palette(t), s = root.style;
+    Object.keys(p).forEach(function(k){ s.setProperty(k, p[k]); });
+    current = t;
+    nameOut.textContent = t.name;
+    var opp = TEAMS[(TEAMS.indexOf(t) + 1) % TEAMS.length];
+    var short = function(n){ return n.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase(); };
+    document.querySelectorAll('[data-you]').forEach(function(el){ el.textContent = t.name; });
+    document.querySelectorAll('[data-you-abbr]').forEach(function(el){ el.textContent = short(t.name); });
+    document.querySelectorAll('[data-opp]').forEach(function(el){ el.textContent = opp.name; });
+    document.querySelectorAll('[data-opp-abbr]').forEach(function(el){ el.textContent = short(opp.name); });
+    Array.prototype.forEach.call(grid.children, function(el){
+      el.setAttribute('aria-pressed', el.getAttribute('data-team') === t.id ? 'true' : 'false');
+    });
+  }
+  TEAMS.forEach(function(t){
+    var p = palette(t);
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'team';
+    b.setAttribute('data-team', t.id);
+    b.setAttribute('aria-pressed', 'false');
+    b.innerHTML =
+      '<span class="team-name">' + t.name + '</span>' +
+      '<span class="team-sw"><i style="background:' + t.hi + '"></i><i style="background:' + t.std + '"></i><i style="background:' + t.sh + '"></i></span>' +
+      '<span class="team-hex"><em><b>High</b>' + t.hi + '</em><em><b>Standard</b>' + t.std + '</em><em><b>Shadow</b>' + t.sh + '</em></span>' +
+      '<span class="team-ui">' +
+        '<span><i style="background:' + p['--bg'] + '"></i><b>Ground</b></span>' +
+        '<span><i style="background:' + p['--bg-2'] + '"></i><b>Panel</b></span>' +
+        '<span><i style="background:' + p['--ink'] + '"></i><b>Ink</b></span>' +
+        '<span><i style="background:' + p['--accent'] + '"></i><b>Accent</b></span>' +
+      '</span>';
+    b.addEventListener('click', function(){ applyTeam(t); });
+    grid.appendChild(b);
+  });
+  applyTeam(current);
+})();
+</script>

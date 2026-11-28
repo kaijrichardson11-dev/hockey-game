@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'debug_log.dart';
+
 /// Where the server is. The web app is served by the server itself, so by
 /// default it talks to wherever it was loaded from. Override with
 /// `--dart-define=SERVER_URL=http://host:port`.
@@ -25,11 +27,13 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient(this.baseUrl, {http.Client? client})
-      : _http = client ?? http.Client();
+  ApiClient(this.baseUrl, {http.Client? client, DebugLog? log})
+      : _http = client ?? http.Client(),
+        _log = log ?? appLog;
 
   final String baseUrl;
   final http.Client _http;
+  final DebugLog _log;
   String? token;
 
   Future<Map<String, dynamic>> get(String path) => _send('GET', path);
@@ -48,6 +52,7 @@ class ApiClient {
       request.headers['content-type'] = 'application/json';
       request.bodyBytes = utf8.encode(jsonEncode(body));
     }
+    final clock = Stopwatch()..start();
     final http.Response response;
     final Map<String, dynamic> data;
     try {
@@ -57,12 +62,27 @@ class ApiClient {
       data = jsonDecode(utf8.decode(response.bodyBytes))
           as Map<String, dynamic>;
     } catch (_) {
+      _record(method, path, 0, clock, 'Cannot reach the server.');
       throw ApiException(0, 'Cannot reach the server.');
     }
     if (response.statusCode != 200) {
-      throw ApiException(response.statusCode,
-          data['error'] as String? ?? 'The server refused that request.');
+      final message = data['error'] as String? ?? 'The server refused that request.';
+      _record(method, path, response.statusCode, clock, message);
+      throw ApiException(response.statusCode, message);
     }
+    _record(method, path, 200, clock, null);
     return data;
+  }
+
+  /// Logs a call by its method, path and timing. Bodies are never logged, so
+  /// passwords stay out. Routine successful polls are left out to keep the
+  /// log readable.
+  void _record(String method, String path, int status, Stopwatch clock,
+      String? problem) {
+    final route = path.split('?').first;
+    if (problem == null && route == 'sync') return;
+    _log.add(LogEntry(LogKind.request,
+        '$method $route${problem == null ? '' : ' - $problem'}',
+        status: status, ms: clock.elapsedMilliseconds));
   }
 }

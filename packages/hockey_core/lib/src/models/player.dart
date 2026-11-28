@@ -1,4 +1,5 @@
 import 'contract.dart';
+import 'scouting.dart';
 
 enum Position {
   c('C', 'Center'),
@@ -15,27 +16,26 @@ enum Position {
 }
 
 enum Role {
-  sharpshooter('Sharpshooter', 'SNP', 'Excellent shooting and finishing.'),
-  playmaker('Playmaker', 'PLY', 'Creates chances through passing and vision.'),
-  powerForward('Power Forward', 'PWF', 'Uses strength to create space.'),
-  enforcer('Enforcer', 'ENF', 'Disrupts opponents and protects teammates.'),
-  speedster('Speedster', 'SPD', 'Creates chances with pace.'),
-  twoWay('Two-Way Forward', '2WY', 'Contributes at both ends.'),
-  defensiveForward('Defensive Forward', 'DFW', 'Backchecks and wins pucks.'),
-  netFront('Net-Front Specialist', 'NET', 'Screens goalies, finds rebounds.'),
-  grinder('Grinder', 'GRD', 'Outworks opponents for loose pucks.'),
-  offensiveD('Offensive Defenseman', 'OFD', 'Joins attacks from the blue line.'),
-  defensiveD('Defensive Defenseman', 'DFD', 'Positioning and shot blocking.'),
-  puckMover('Puck-Moving Defenseman', 'PMD', 'Starts attacks with quick exits.'),
-  twoWayD('Two-Way Defenseman', '2WD', 'Reliable at both ends.'),
-  bruiserD('Bruiser Defenseman', 'BRD', 'Punishes anyone who comes near.'),
-  reflexG('Reflex Goalie', 'RFX', 'Relies on quick reactions.'),
-  positioningG('Positioning Goalie', 'POS', 'Relies on angles and reads.'),
-  hybridG('Hybrid Goalie', 'HYB', 'Mixes reflexes and positioning.');
+  sharpshooter('Sharpshooter', 'Excellent shooting and finishing.'),
+  playmaker('Playmaker', 'Creates chances through passing and vision.'),
+  powerForward('Power Forward', 'Uses strength to create space.'),
+  enforcer('Enforcer', 'Disrupts opponents and protects teammates.'),
+  speedster('Speedster', 'Creates chances with pace.'),
+  twoWay('Two-Way Forward', 'Contributes at both ends.'),
+  defensiveForward('Defensive Forward', 'Backchecks and wins pucks.'),
+  netFront('Net-Front Specialist', 'Screens goalies, finds rebounds.'),
+  grinder('Grinder', 'Outworks opponents for loose pucks.'),
+  offensiveD('Offensive Defenseman', 'Joins attacks from the blue line.'),
+  defensiveD('Defensive Defenseman', 'Positioning and shot blocking.'),
+  puckMover('Puck-Moving Defenseman', 'Starts attacks with quick exits.'),
+  twoWayD('Two-Way Defenseman', 'Defends well and joins the rush when it is on.'),
+  // Also called a bruiser: the same job as the Enforcer up front.
+  bruiserD('Enforcer Defenseman', 'Also called a bruiser. Hits anyone who comes near.'),
+  ironManD('Iron Man Defenseman', 'Plays heavy minutes and barely tires.'),
+  goalie('Goalie', 'Stops pucks.');
 
-  const Role(this.label, this.code, this.description);
+  const Role(this.label, this.description);
   final String label;
-  final String code;
   final String description;
 
   static const forwards = [
@@ -55,23 +55,51 @@ enum Role {
     puckMover,
     twoWayD,
     bruiserD,
+    ironManD,
   ];
-  static const goalies = [reflexG, positioningG, hybridG];
+  /// Goalies have no styles: there is just the one.
+  static const goalies = [goalie];
 }
 
+/// Personality. Only a player's own club is told.
 enum Trait {
-  leader('Leader'),
-  clutch('Clutch'),
-  consistent('Consistent'),
-  hothead('Hothead'),
-  workhorse('Workhorse'),
-  injuryProne('Injury-prone'),
-  teamPlayer('Team Player'),
-  superstar('Superstar');
+  leader('Leader', 'Lifts the team in games and stays a little happier.'),
+  clutch('Clutch', 'Better in playoffs and tight third periods.'),
+  consistent('Consistent', 'Has fewer good and bad nights.'),
+  hothead('Hothead', 'Takes more penalties and sours faster.'),
+  workhorse('Workhorse', 'Improves faster and declines more slowly.'),
+  injuryProne('Injury-prone', 'Gets hurt more often.'),
+  teamPlayer('Team Player',
+      'Helps line fit, asks for less and shrugs off setbacks.'),
+  superstar('Superstar', 'Asks for more and hates sitting out.');
 
-  const Trait(this.label);
+  const Trait(this.label, this.description);
   final String label;
+  final String description;
 }
+
+/// How content a player is. It changes what they want to re-sign, and nothing
+/// that happens on the ice.
+const startingMorale = 60.0;
+
+/// Below this, a player will not talk about a new deal.
+const refusesBelow = 25;
+
+/// At or above this, a player is pleased with the club and asks for less.
+const pleasedFrom = 75;
+
+/// Below this, a player is so unhappy that they ask to be traded. It takes
+/// until morale is back above [tradeRequestCleared] for the request to lapse.
+const tradeRequestBelow = 15;
+const tradeRequestCleared = 35;
+
+String moraleLabel(double morale) => morale >= 75
+    ? 'Happy'
+    : morale >= 50
+        ? 'Content'
+        : morale >= refusesBelow
+            ? 'Unhappy'
+            : 'Wants out';
 
 /// Public, box-score statistics. Everything here is observable by any manager.
 class StatLine {
@@ -154,8 +182,14 @@ class Player {
   final String lastName;
   int age;
   int number;
-  final Position position;
-  final Role role;
+  /// Fixed, except when an old world turns a forward into a defenseman.
+  Position position;
+  /// Fixed, except when an old world is given a role added since.
+  Role role;
+
+  /// A rare second skill: someone who does two jobs. Their lines get more from
+  /// them. Null for almost everyone.
+  Role? secondRole;
   final Set<Trait> traits;
 
   final List<SeasonRecord> history = [];
@@ -168,11 +202,50 @@ class Player {
   /// Salaries and terms are public, like real hockey.
   Contract contract = Contract(minSalary, 1);
 
-  /// What this player wants in a new deal. Only their own club is told.
+  /// What this player is hoping for. Server only: it is never sent to anyone,
+  /// who have to find a price by making offers.
   ContractTerms? asking;
 
-  /// Overall ability from 1 to 99. The attributes behind it are never shown.
+  /// What a free agent earned before. Public.
+  int previousSalary = 0;
+
+  /// Overall ability from 1 to 99, which only the server knows. In what a
+  /// manager is sent, it is the middle of their scouts' estimate, or zero for
+  /// someone nobody has watched.
   int overall = 0;
+
+  /// How a manager's scouts see this player. In the app it is whatever was
+  /// sent. On the server, [assess] works it out for a manager's own players;
+  /// computer clubs have none.
+  ScoutReport? Function()? assess;
+  ScoutReport? sentReport;
+  ScoutReport? get report => assess?.call() ?? sentReport;
+
+  /// What the club that holds this player goes by when putting them in order,
+  /// so that nothing gives away more than its scouts know.
+  int get rank => report?.mid ?? overall;
+
+  /// Overall when this season began, or when the player arrived since.
+  int startOverall = 0;
+
+  /// Overall as each earlier season began, as (season, overall).
+  final List<(int, int)> ratingHistory = [];
+
+  /// How far the overall has moved this season.
+  int get change => overall - startOverall;
+
+  /// 0 to 100. Private to the club, like the two counts below.
+  double morale = startingMorale;
+
+  /// So unhappy that they have asked to be traded. Private to the club.
+  bool wantsTrade = false;
+
+  /// Games this season the player was healthy for, and how many of those they
+  /// dressed for.
+  int healthyGames = 0;
+  int dressedGames = 0;
+
+  bool get refusesToResign => morale < refusesBelow;
 
   /// First league round (0 based) in which the player can play again.
   int returnRound = 0;
@@ -186,9 +259,9 @@ class Player {
 
   String get conditionLabel => condition >= 90
       ? 'Fresh'
-      : condition >= 75
+      : condition >= 50
           ? 'Good'
-          : condition >= 60
+          : condition >= 35
               ? 'Tired'
               : 'Exhausted';
 }

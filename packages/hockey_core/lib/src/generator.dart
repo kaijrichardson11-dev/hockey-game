@@ -3,10 +3,13 @@ import 'dart:math' as math;
 import 'league/contracts.dart';
 import 'lineup.dart';
 import 'models/contract.dart';
+import 'models/operations.dart';
 import 'models/player.dart';
 import 'models/ratings.dart';
+import 'models/scouting.dart';
 import 'models/team.dart';
 import 'rng.dart';
+import 'rules.dart' show rosterDefense, rosterForwards, rosterGoalies;
 
 const _firstNames = [
   'Aaron', 'Anders', 'Anton', 'Austin', 'Blake', 'Brady', 'Caleb', 'Carter',
@@ -70,6 +73,9 @@ const _formerClubs = [
   ('Ashford Generals', 1.0),
 ];
 
+/// The share of skaters with a second skill.
+const dualSkillRate = .04;
+
 /// Attributes each role tends to be better or worse at.
 const Map<Role, Map<Attr, double>> _roleProfile = {
   Role.sharpshooter: {
@@ -120,23 +126,105 @@ const Map<Role, Map<Attr, double>> _roleProfile = {
     Attr.passAccuracy: 9, Attr.passPower: 8, Attr.speed: 7, Attr.agility: 5,
     Attr.strength: -6, Attr.blocking: -5,
   },
-  Role.twoWayD: {
-    Attr.defPositioning: 4, Attr.passAccuracy: 3, Attr.endurance: 6,
-    Attr.interceptions: 3,
+  Role.ironManD: {
+    Attr.endurance: 20, Attr.balance: 5, Attr.defPositioning: 3,
+    Attr.speed: -3, Attr.shotPower: -4,
   },
   Role.bruiserD: {
-    Attr.strength: 14, Attr.balance: 8, Attr.blocking: 4,
-    Attr.discipline: -12, Attr.passAccuracy: -6, Attr.vision: -6,
-    Attr.speed: -3,
+    Attr.strength: 14, Attr.balance: 8, Attr.blocking: 7,
+    Attr.defPositioning: 4, Attr.discipline: -7, Attr.passAccuracy: -3,
+    Attr.vision: -3, Attr.speed: -2,
   },
-  Role.reflexG: {
-    Attr.reflexes: 9, Attr.goaliePositioning: -5, Attr.reboundControl: -3,
+  Role.twoWayD: {
+    Attr.defPositioning: 8, Attr.interceptions: 6, Attr.endurance: 6,
+    Attr.passAccuracy: 4, Attr.shotPower: 3, Attr.blocking: 2,
   },
-  Role.positioningG: {
-    Attr.goaliePositioning: 9, Attr.reflexes: -5, Attr.reboundControl: 3,
-  },
-  Role.hybridG: {Attr.reboundControl: 3},
+  Role.goalie: {},
 };
+
+/// A season's draft class: sixteen young players in each minor league.
+List<Prospect> generateDraftClass({
+  required String secret,
+  required int season,
+  required Iterable<Team> teams,
+  required RatingsVault vault,
+}) {
+  final names = {
+    for (final t in teams)
+      for (final p in [...t.roster, ...t.prospects]) p.name
+  };
+  final result = <Prospect>[];
+  for (var league = 0; league < minorLeagues.length; league++) {
+    for (var i = 0; i < _classPositions.length; i++) {
+      final key = 'class:$season:$league:$i';
+      final position = _classPositions[i];
+      final spread = Rng.keyed(secret, '$key:level');
+      final player = _createPlayer(
+        secret: secret,
+        identity: Rng.keyed(secret, key),
+        position: position,
+        fixedRole: position == Position.d
+            ? Rng.keyed(secret, '$key:role').pick(Role.defense)
+            : null,
+        // Most are well short of the pros; a few are nearly ready.
+        level: 50 + spread.gaussian(0, 4.5),
+        age: (identity) => identity.range(17, 19),
+        nameIsFree: (first, last) => names.add('$first $last'),
+        idIsFree: (id) => !vault.containsKey(id),
+        vault: vault,
+      )..history.clear();
+      player.number = spread.range(2, 98);
+      result.add(Prospect(
+          player, league, minorLeagues[league].clubs[i % 4]));
+    }
+  }
+  return result;
+}
+
+const _classPositions = [
+  Position.c, Position.lw, Position.rw, Position.c, Position.lw, //
+  Position.rw, Position.c, Position.lw, Position.rw, Position.d,
+  Position.d, Position.d, Position.d, Position.d, Position.g, Position.g,
+];
+
+/// The scouts one club could hire in [year].
+List<Scout> scoutCandidates(String secret, int year, String teamId) {
+  final rng = Rng.keyed(secret, 'scouts:$year:$teamId');
+  final used = <String>{};
+  String name() {
+    while (true) {
+      final full = '${rng.pick(_firstNames)} ${rng.pick(_lastNames)}';
+      if (used.add(full)) return full;
+    }
+  }
+
+  const spread = [(1, 2), (1, 3), (2, 3), (2, 4), (2, 4), (3, 4), (3, 5), (4, 5)];
+  assert(spread.length == scoutsOffered);
+  return [
+    for (final (i, (low, high)) in spread.indexed)
+      Scout('s$year:$i', name(), rng.range(low, high))
+  ];
+}
+
+/// The people one club could hire in [year]: three for each job, at a spread
+/// of ratings. Every club has its own.
+List<StaffMember> staffCandidates(String secret, int year, String teamId) {
+  final rng = Rng.keyed(secret, 'staff:$year:$teamId');
+  final used = <String>{};
+  String name() {
+    while (true) {
+      final full = '${rng.pick(_firstNames)} ${rng.pick(_lastNames)}';
+      if (used.add(full)) return full;
+    }
+  }
+
+  return [
+    for (final role in StaffRole.values)
+      for (final (i, (low, high)) in const [(1, 2), (2, 4), (3, 5)].indexed)
+        StaffMember(
+            '$year:${role.name}:$i', name(), role, rng.range(low, high))
+  ];
+}
 
 class GeneratedLeague {
   GeneratedLeague(this.teams, this.vault);
@@ -178,7 +266,8 @@ GeneratedLeague generateLeague(String secret, int teamCount,
     }
 
     const forwardPositions = [Position.c, Position.lw, Position.rw];
-    for (var i = 0; i < 14; i++) {
+    // Nine dress, which leaves five to rest the tired ones.
+    for (var i = 0; i < rosterForwards; i++) {
       final tier = i < 3
           ? 7.0
           : i < 6
@@ -192,7 +281,7 @@ GeneratedLeague generateLeague(String secret, int teamCount,
           : null;
       add(forwardPositions[i % 3], role, tier);
     }
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < rosterDefense; i++) {
       final tier = i < 2
           ? 5.0
           : i < 4
@@ -201,7 +290,7 @@ GeneratedLeague generateLeague(String secret, int teamCount,
       // Every club has every kind of defenseman, in a different order.
       add(Position.d, Role.defense[(i + t * 2) % Role.defense.length], tier);
     }
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < rosterGoalies; i++) {
       add(Position.g, null, const [5.0, -1.0, -7.0][i]);
     }
 
@@ -260,6 +349,14 @@ Player _createPlayer({
   while (traits.length < traitCount) {
     traits.add(traitRng.pick(Trait.values));
   }
+  // A rare few skaters have a second skill, from the same group of roles.
+  final skills = Rng.keyed(secret, 'skills:$id');
+  final Role? second = position == Position.g || !skills.chance(dualSkillRate)
+      ? null
+      : skills.pick([
+          for (final r in position.isForward ? Role.forwards : Role.defense)
+            if (r != role) r
+        ]);
   final player = Player(
     id: id,
     firstName: first,
@@ -269,10 +366,15 @@ Player _createPlayer({
     position: position,
     role: role,
     traits: traits,
-  );
+  )..secondRole = second;
   final hidden = Rng.keyed(secret, 'ratings:$id');
   final base = level + hidden.gaussian(0, 5);
-  final profile = _roleProfile[role]!;
+  // A two-skill player also has some of the second role's strengths.
+  final profile = {
+    for (final a in Attr.values)
+      a: (_roleProfile[role]![a] ?? 0.0) +
+          (second == null ? 0.0 : (_roleProfile[second]![a] ?? 0.0) * .5),
+  };
   final values = [
     for (final a in Attr.values)
       (base + (profile[a] ?? 0) + hidden.gaussian(0, 6)).clamp(25.0, 98.0)
@@ -280,14 +382,19 @@ Player _createPlayer({
   final ratings = Ratings(values, potential: 0);
   final overall = ratings.overall(position);
   final headroom = math.max(0, 27 - years) * hidden.nextDouble() * 2.2;
-  vault[id] =
-      Ratings(values, potential: (overall + headroom).clamp(25.0, 99.0));
-  player.overall = ratings.overallFor(position);
+  final wide =
+      Ratings(values, potential: (overall + headroom).clamp(25.0, 99.0))
+          .widened(position);
+  vault[id] = wide;
+  player.overall = wide.overallFor(position);
+  player.startOverall = player.overall;
+  // Past statistics come from before the widening, so that they stay
+  // believable.
   _generateHistory(Rng.keyed(secret, 'history:$id'), player, ratings);
   return player;
 }
 
-/// A young replacement from outside the league's rosters, on a cheap two
+/// A replacement from outside the league rosters, young or a journeyman, on a cheap two
 /// season contract. [key] must be different for every call-up.
 Player generateCallUp({
   required String secret,
@@ -310,13 +417,17 @@ Player generateCallUp({
         ? Rng.keyed(secret, 'callup-role:$key').pick(Role.defense)
         : null,
     level: 55,
-    age: (identity) => identity.range(18, 21),
+    age: (identity) => identity.range(19, 27),
     nameIsFree: (first, last) =>
         !names.contains('$first $last') &&
         !team.roster.any((p) => p.lastName == last),
     idIsFree: (id) => !vault.containsKey(id),
     vault: vault,
   )..contract = Contract(minSalary, 2);
+  // Nobody drafted them: few have much higher to go.
+  final raw = vault[player.id]!;
+  vault[player.id] = raw.withPotential(
+      player.overall + (raw.potential - player.overall) * .4);
   final taken = {for (final p in team.roster) p.number};
   player.number = [for (var n = 2; n < 99; n++) n]
       .firstWhere((n) => !taken.contains(n));

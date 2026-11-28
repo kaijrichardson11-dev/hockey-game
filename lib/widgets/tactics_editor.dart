@@ -68,7 +68,6 @@ class TacticsEditor extends StatelessWidget {
             0: 'Our line 1',
             1: 'Our line 2',
             2: 'Our line 3',
-            3: 'Our line 4',
           },
           help: 'Works every time at home, about half the time on the road.',
           onChanged: (v) => edit((t) => t.shadowLine = v < 0 ? null : v),

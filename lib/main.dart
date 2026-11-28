@@ -1,18 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'debug_log.dart';
 import 'game_controller.dart';
 import 'screens/auth_screen.dart';
 import 'screens/club_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/debug_screen.dart';
+import 'screens/settings_screen.dart';
+import 'screens/development_screen.dart';
 import 'screens/games_screen.dart';
+import 'screens/inbox_screen.dart';
 import 'screens/league_screen.dart';
 import 'screens/management_screen.dart';
 import 'screens/roadmap_screen.dart';
 import 'screens/team_screen.dart';
+import 'theme/club_look.dart';
+import 'theme/hockey_theme.dart';
 import 'widgets/common.dart';
+import 'widgets/live_bar.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  installErrorLogging();
   runApp(HockeyDynastyApp(controller: GameController()..start()));
 }
 
@@ -23,18 +32,23 @@ class HockeyDynastyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GameScope(
         controller: controller,
-        child: MaterialApp(
-          title: 'Hockey Dynasty',
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF4FC3F7),
-              brightness: Brightness.dark,
+        // The theme follows the managed club's colours, so it rebuilds when
+        // the league arrives. Each club's theme is cached.
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => MaterialApp(
+            title: 'Hockey Dynasty',
+            debugShowCheckedModeBanner: false,
+            theme: hockeyTheme(clubLook(controller.league?.userTeam)),
+            // Screens pushed on top must not outlive the session. The text
+            // size is a setting, applied to every screen.
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(controller.textScale)),
+              child: _ConnectionBanner(child: child!),
             ),
+            home: const _Home(),
           ),
-          // Screens pushed on top must not outlive the session.
-          builder: (context, child) => _ConnectionBanner(child: child!),
-          home: const _Home(),
         ),
       );
 }
@@ -96,7 +110,7 @@ const _sections = <(String, IconData, Widget)>[
   ('Team', Icons.groups, TeamScreen()),
   ('Games', Icons.sports_hockey, GamesScreen()),
   ('Management', Icons.business_center, ManagementScreen()),
-  ('Development', Icons.trending_up, RoadmapScreen.development()),
+  ('Development', Icons.trending_up, DevelopmentScreen()),
   ('League', Icons.emoji_events, LeagueScreen()),
   ('World', Icons.public, RoadmapScreen.world()),
 ];
@@ -104,24 +118,63 @@ const _sections = <(String, IconData, Widget)>[
 class _ShellState extends State<_Shell> {
   int index = 0;
 
+  /// How many shortcuts have been followed, and the tab the last one wanted
+  /// until the manager moves on by hand.
+  int followed = 0;
+  int? tab;
+
+  void _choose(int i) => setState(() {
+        index = i;
+        tab = null;
+      });
+
   @override
   Widget build(BuildContext context) {
     // Signing out or losing the session can leave this mid-rebuild.
     if (GameScope.of(context).league == null) return const Scaffold();
     final wide = MediaQuery.sizeOf(context).width >= 760;
-    final (title, _, page) = _sections[index];
+    final game = GameScope.of(context);
+    if (game.shortcuts != followed) {
+      followed = game.shortcuts;
+      final (section, wanted) = game.destination!;
+      index = section;
+      tab = wanted;
+    }
+    final title = _sections[index].$1;
+    // A shortcut rebuilds the screen so that it opens on the right tab.
+    final key = tab == null ? null : ValueKey('$index/$tab/$followed');
+    final page = switch (index) {
+      1 when tab != null => TeamScreen(key: key),
+      3 => ManagementScreen(key: key, initialTab: tab),
+      4 => DevelopmentScreen(key: key, initialTab: tab),
+      _ => _sections[index].$3,
+    };
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
-        actions: const [_ClockControls(), _AccountMenu()],
+        // The live score sits in the top bar, beside the section's name.
+        title: Row(children: [
+          Flexible(
+            child: Text(title, overflow: TextOverflow.ellipsis),
+          ),
+          if (game.showLiveScore) ...[
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: LiveBar(compact: true),
+              ),
+            ),
+          ],
+        ]),
+        actions: const [_ClockControls(), InboxButton(), _AccountMenu()],
       ),
       drawer: wide
           ? null
           : NavigationDrawer(
               selectedIndex: index,
               onDestinationSelected: (i) {
-                setState(() => index = i);
+                _choose(i);
                 Navigator.of(context).pop();
               },
               children: [
@@ -131,7 +184,11 @@ class _ShellState extends State<_Shell> {
                       icon: Icon(icon), label: Text(label)),
               ],
             ),
-      body: Row(children: [
+      body: _body(wide, page),
+    );
+  }
+
+  Widget _body(bool wide, Widget page) => Row(children: [
         if (wide)
           LayoutBuilder(
             builder: (context, box) => SingleChildScrollView(
@@ -141,7 +198,7 @@ class _ShellState extends State<_Shell> {
                   child: NavigationRail(
                     selectedIndex: index,
                     labelType: NavigationRailLabelType.all,
-                    onDestinationSelected: (i) => setState(() => index = i),
+                    onDestinationSelected: _choose,
                     destinations: [
                       for (final (label, icon, _) in _sections)
                         NavigationRailDestination(
@@ -153,9 +210,7 @@ class _ShellState extends State<_Shell> {
             ),
           ),
         Expanded(child: page),
-      ]),
-    );
-  }
+      ]);
 }
 
 /// The world time. A development server also allows changing its speed.
@@ -203,10 +258,23 @@ class _AccountMenu extends StatelessWidget {
     return PopupMenuButton<String>(
       tooltip: 'Account',
       icon: const Icon(Icons.account_circle),
-      onSelected: (_) => game.signOut(),
+      onSelected: (choice) {
+        switch (choice) {
+          case 'settings':
+            Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SettingsScreen()));
+          case 'debug':
+            Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const DebugScreen()));
+          default:
+            game.signOut();
+        }
+      },
       itemBuilder: (_) => [
         PopupMenuItem(
             enabled: false, child: Text('Signed in as ${game.username}')),
+        const PopupMenuItem(value: 'settings', child: Text('Settings')),
+        const PopupMenuItem(value: 'debug', child: Text('Debug tools')),
         const PopupMenuItem(value: 'out', child: Text('Sign out')),
       ],
     );

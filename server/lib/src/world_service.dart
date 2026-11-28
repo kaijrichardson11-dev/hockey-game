@@ -108,6 +108,13 @@ class WorldService {
         (now() - stored.realMs).clamp(0, _maxCatchUp.inMilliseconds);
     final target = math.max(stored.worldMs + away, league.worldMs);
     league.advanceTo(target);
+    // Tell every manager about updates they have not been told about. Saved at
+    // once when no game is on, so a restart does not tell them again; during a
+    // game it is saved at the next checkpoint instead.
+    league.announceUpdates();
+    if (!(league.currentRound?.opened ?? false)) {
+      league.onCheckpoint?.call();
+    }
     service
       .._rebase(target)
       ..saveClock();
@@ -197,6 +204,20 @@ class WorldService {
     _advance(_clock);
   }
 
+  /// A manager builds the first free club as [city] and [mascot], first come
+  /// first served. The club is chosen inside the same order that names it.
+  void claimBuilt(int accountId, String city, String mascot) {
+    if (db.accountById(accountId)?.teamId != null) {
+      throw ArgumentError('You already manage a club.');
+    }
+    late String teamId;
+    _order(() {
+      final command = league.claimBuilt(city, mascot);
+      teamId = command['team'] as String;
+      return command;
+    }, () => db.assignTeam(accountId, teamId));
+  }
+
   void claim(int accountId, String teamId) {
     // Read afresh: the caller's copy may predate another claim.
     if (db.accountById(accountId)?.teamId != null) {
@@ -224,6 +245,9 @@ class WorldService {
     return answer;
   }
 
+  void cut(String teamId, String playerId) =>
+      _order(() => league.cut(teamId, playerId));
+
   void setLetGo(String teamId, String playerId, bool letGo) =>
       _order(() => league.setLetGo(teamId, playerId, letGo));
 
@@ -233,11 +257,73 @@ class WorldService {
   void withdrawBid(String teamId, String playerId) =>
       _order(() => league.withdrawBid(teamId, playerId));
 
+  TradeReply proposeTrade(
+      String teamId, String otherId, List<String> give, List<String> get,
+      {int cashGive = 0, int cashGet = 0}) {
+    late TradeReply answer;
+    _order(() {
+      final (command, reply) = league.proposeTrade(teamId, otherId, give, get,
+          cashGive: cashGive, cashGet: cashGet);
+      answer = reply;
+      // A refusal changes nothing, so there is nothing to store.
+      return command;
+    });
+    return answer;
+  }
+
+  void answerTrade(String teamId, String offerId, bool accept) =>
+      _order(() => league.answerTrade(teamId, offerId, accept));
+
+  void cancelTrade(String teamId, String offerId) =>
+      _order(() => league.cancelTrade(teamId, offerId));
+
+  void hire(String teamId, String candidateId) =>
+      _order(() => league.hire(teamId, candidateId));
+
+  void dismiss(String teamId, StaffRole role) =>
+      _order(() => league.dismiss(teamId, role));
+
+  void upgrade(String teamId, Facility facility) =>
+      _order(() => league.upgrade(teamId, facility));
+
+  void hireScout(String teamId, String candidateId) =>
+      _order(() => league.hireScout(teamId, candidateId));
+
+  void releaseScout(String teamId, String scoutId) =>
+      _order(() => league.releaseScout(teamId, scoutId));
+
+  void assignScout(String teamId, String scoutId, ScoutTask task) =>
+      _order(() => league.assignScout(teamId, scoutId, task));
+
+  void scoutNow(String teamId, String playerId) =>
+      _order(() => league.scoutNow(teamId, playerId));
+
+  void scoutPriority(String teamId, String playerId) =>
+      _order(() => league.scoutPriority(teamId, playerId));
+
+  void scoutCancel(String teamId, String playerId) =>
+      _order(() => league.scoutCancel(teamId, playerId));
+
+  void draftPick(String teamId, String prospectId) =>
+      _order(() => league.pick(teamId, prospectId));
+
+  void callUp(String teamId, String prospectId) =>
+      _order(() => league.callUp(teamId, prospectId));
+
+  void releaseProspect(String teamId, String prospectId) =>
+      _order(() => league.releaseProspect(teamId, prospectId));
+
   void play(String teamId, String roundKey) =>
       _order(() => league.play(teamId, roundKey));
 
   void submitPlan(String teamId, GamePlan plan) =>
       _order(() => league.submitPlan(teamId, plan));
+
+  void submitTonight(String teamId, GamePlan? plan) =>
+      _order(() => league.submitTonight(teamId, plan));
+
+  void setNeeds(String teamId, List<Role> roles) =>
+      _order(() => league.setNeeds(teamId, roles));
 
   void useCoachPlan(String teamId) => _order(() {
         final team = league.team(teamId);
@@ -251,6 +337,8 @@ class WorldService {
             goalies: fresh.goalies,
             powerPlay: fresh.powerPlay,
             penaltyKill: fresh.penaltyKill,
+            roles: fresh.roles,
+            shootout: fresh.shootout,
             tactics: team.plan.tactics,
             automation: team.plan.automation,
           ),
@@ -271,16 +359,19 @@ class WorldService {
     if (next != null) _jump(next + 1000);
   }
 
-  void finishRound() {
+  /// Plays the current round out. Returns false when it has not started yet,
+  /// so there is nothing to finish.
+  bool finishRound() {
     tick();
     final round = league.currentRound;
-    if (round == null || !round.opened) return;
+    if (round == null || !round.opened) return false;
     var at = league.worldMs;
     while (identical(league.currentRound, round)) {
       at += 5 * minute;
       _advance(at);
     }
     _jump(at);
+    return true;
   }
 
   void _jump(int worldMs) {

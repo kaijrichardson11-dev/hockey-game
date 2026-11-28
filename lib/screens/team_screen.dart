@@ -3,6 +3,7 @@ import 'package:hockey_core/hockey_core.dart';
 
 import '../game_controller.dart';
 import '../widgets/common.dart';
+import '../widgets/role_icon.dart';
 import 'lines_editor.dart';
 import 'player_screen.dart';
 
@@ -35,9 +36,10 @@ class RosterView extends StatelessWidget {
     final league = GameScope.of(context).league!;
     final team = league.userTeam;
     final round = league.currentRound?.index ?? 0;
-    String status(Player p) => p.returnRound > round
-        ? 'Injured (${p.returnRound - round})'
-        : p.conditionLabel;
+    Widget status(Player p) => p.returnRound > round
+        ? Text('Injured (${p.returnRound - round})',
+            style: TextStyle(color: Theme.of(context).colorScheme.error))
+        : ConditionBar(p.condition, width: 70);
     List<Player> group(bool Function(Player) test) =>
         team.roster.where(test).toList()
           ..sort((a, b) => b.season.points != a.season.points
@@ -51,16 +53,31 @@ class RosterView extends StatelessWidget {
         title: 'Skaters',
         child: StatTable(
           leftColumns: 3,
+          initialSort: 10,
           columns: const [
-            'Player', 'Pos', 'Role', 'OVR', 'Age', 'GP', 'G', 'A', 'P', '+/-', 'PIM',
-            'TOI/G', 'Status',
+            'Player', 'Pos', 'Role', 'OVR', 'Trend', 'Ceiling', 'Age', 'GP', 'G',
+            'A', 'P', '+/-', 'PIM',
+            'TOI/G', 'Condition',
           ],
           onTap: (i) => openPlayer(context, skaters[i].id, team.id),
+          keys: [
+            for (final p in skaters)
+              [
+                p.name, p.position.code, p.role.label,
+                p.report?.mid ?? p.overall, null,
+                p.report?.futureHigh ?? 0, p.age, p.season.gp,
+                p.season.goals, p.season.assists, p.season.points,
+                p.season.plusMinus, p.season.pim,
+                p.season.gp == 0 ? 0 : p.season.toiSeconds / p.season.gp,
+                p.condition,
+              ]
+          ],
           rows: [
             for (final p in skaters)
               [
-                p.name, p.position.code, RoleChip(p.role), p.overall, p.age,
-                p.season.gp,
+                p.name, p.position.code, RoleIcon(p.role), RatingTag(p),
+                TrendIcon(p), CeilingTag(p),
+                p.age, p.season.gp,
                 p.season.goals, p.season.assists, p.season.points,
                 p.season.plusMinus, p.season.pim, p.season.toiPerGame,
                 status(p),
@@ -71,16 +88,34 @@ class RosterView extends StatelessWidget {
       Panel(
         title: 'Goalies',
         child: StatTable(
-          leftColumns: 2,
+          leftColumns: 1,
           columns: const [
-            'Player', 'Style', 'OVR', 'Age', 'GP', 'W', 'L', 'SV%', 'GAA',
-            'Status',
+            'Player', 'OVR', 'Trend', 'Ceiling', 'Age', 'GP', 'W', 'L', 'SV%',
+            'GAA',
+            'Condition',
           ],
           onTap: (i) => openPlayer(context, goalies[i].id, team.id),
+          keys: [
+            for (final p in goalies)
+              [
+                p.name, p.report?.mid ?? p.overall, null,
+                p.report?.futureHigh ?? 0, p.age, p.season.gp,
+                p.season.wins, p.season.losses,
+                p.season.shotsAgainst == 0 ? 0 : p.season.savePct,
+                p.season.toiSeconds == 0 ? 0 : p.season.goalsAgainstAverage,
+                p.condition,
+              ]
+          ],
           rows: [
             for (final p in goalies)
               [
-                p.name, RoleChip(p.role), p.overall, p.age, p.season.gp,
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(p.name),
+                  const SizedBox(width: 6),
+                  RoleIcon(p.role, size: 18),
+                ]),
+                RatingTag(p), TrendIcon(p), CeilingTag(p), p.age,
+                p.season.gp,
                 p.season.wins,
                 p.season.losses,
                 p.season.shotsAgainst == 0

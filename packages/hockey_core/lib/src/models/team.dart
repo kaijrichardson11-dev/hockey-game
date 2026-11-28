@@ -1,4 +1,25 @@
+import 'contract.dart';
+import 'operations.dart';
 import 'player.dart';
+
+/// Above this a player is fit to carry on: nobody is called tired, or rested
+/// automatically unless a manager asks, until they drop below it.
+const tiredBelow = 50;
+
+/// How many shootout takers a manager names.
+const shootoutPicks = 5;
+
+/// How much of the usual tiredness an Iron Man Defenseman picks up.
+const ironManTiring = .6;
+
+/// How much ability a goalie gains or loses for each point of condition above
+/// or below [goalieUsual], where starters usually are.
+const goalieTiring = .0022;
+const goalieUsual = 85;
+
+/// A starting goalie below this at faceoff gives way to a fresher backup,
+/// unless the manager has switched resting off.
+const goalieRestBelow = 75;
 
 enum OffenseSystem {
   balanced('Balanced', 'No clear strength or weakness.'),
@@ -23,9 +44,9 @@ enum DefenseSystem {
 }
 
 enum LineUsage {
-  balanced('Roll four lines', [.28, .26, .24, .22]),
-  topHeavy('Lean on top lines', [.33, .29, .22, .16]),
-  ride('Ride the stars', [.38, .31, .20, .11]);
+  balanced('Roll all three lines', [.36, .34, .30]),
+  topHeavy('Lean on top lines', [.40, .35, .25]),
+  ride('Ride the stars', [.45, .37, .18]);
 
   const LineUsage(this.label, this.shares);
   final String label;
@@ -44,7 +65,7 @@ class Tactics {
 
   LineUsage usage = LineUsage.balanced;
 
-  /// Own forward line (0-3) to send out against the opponent's top line.
+  /// Own forward line (0-2) to send out against the opponent's top line.
   int? shadowLine;
 
   /// Seconds left in the third at which to pull the goalie when trailing.
@@ -67,14 +88,18 @@ class Tactics {
     ..pressure = j['pressure'] as int
     ..physicality = j['physicality'] as int
     ..usage = LineUsage.values.byName(j['usage'] as String)
-    ..shadowLine = j['shadowLine'] as int?
+    // There used to be a fourth line.
+    ..shadowLine = switch (j['shadowLine'] as int?) {
+      null => null,
+      final line => line > 2 ? 2 : line,
+    }
     ..pullGoalieAt = j['pullGoalieAt'] as int;
 }
 
 /// Rules applied before each game, including while the manager is away.
 class Automation {
   /// Scratch players below this condition if a replacement exists. 0 = off.
-  int restBelowCondition = 60;
+  int restBelowCondition = tiredBelow;
 
   /// At the end of a season, re-sign expiring players at their asking price
   /// while the cap allows, unless they have been marked to leave.
@@ -96,6 +121,29 @@ class Automation {
     ..autoResign = j['resign'] as bool? ?? true;
 }
 
+/// The five jobs a manager hands out. Each works while its holder is on the
+/// ice.
+enum TeamRole {
+  captain('Captain', 'C',
+      'Everyone on the ice plays a little better. Most with a born leader.'),
+  assistant1('Assistant captain', 'A',
+      'A smaller lift to whoever is on the ice with them.'),
+  assistant2('Assistant captain', 'A',
+      'A smaller lift to whoever is on the ice with them.'),
+  quarterback('Power-play quarterback', 'PP',
+      'Leads the first power play, which moves the puck better with them.'),
+  anchor('Penalty-kill anchor', 'PK',
+      'Leads the first penalty kill, which gives up weaker shots with them.');
+
+  const TeamRole(this.label, this.badge, this.description);
+  final String label;
+  final String badge;
+  final String description;
+
+  /// The captain and assistants wear letters, one to a player.
+  bool get isLetter => this == captain || this == assistant1 || this == assistant2;
+}
+
 /// Saved lines, tactics and automation. Empty string marks an unfilled slot.
 class GamePlan {
   GamePlan({
@@ -104,12 +152,53 @@ class GamePlan {
     required this.goalies,
     required this.powerPlay,
     required this.penaltyKill,
+    Map<TeamRole, String>? roles,
+    List<String>? shootout,
     Tactics? tactics,
     Automation? automation,
-  })  : tactics = tactics ?? Tactics(),
+  })  : roles = roles ?? {},
+        shootout = shootout ?? [],
+        tactics = tactics ?? Tactics(),
         automation = automation ?? Automation();
 
-  /// Four lines ordered LW, C, RW.
+  /// Role to the skater who holds it.
+  final Map<TeamRole, String> roles;
+
+  /// Who takes the shootout attempts, first to last. After these come the
+  /// other dressed skaters.
+  final List<String> shootout;
+
+  /// Puts [playerId] at [place] in the shootout order. Someone already in the
+  /// order swaps places.
+  void giveShot(int place, String playerId) {
+    final was = shootout.indexOf(playerId);
+    while (shootout.length <= place) {
+      shootout.add('');
+    }
+    if (was >= 0) shootout[was] = shootout[place];
+    shootout[place] = playerId;
+    shootout.removeWhere((id) => id.isEmpty);
+  }
+
+  /// Gives [role] to [playerId]. Nobody wears two letters: whoever takes a
+  /// second one swaps.
+  void giveRole(TeamRole role, String playerId) {
+    if (role.isLetter) {
+      for (final other in TeamRole.values) {
+        if (other != role && other.isLetter && roles[other] == playerId) {
+          final mine = roles[role];
+          if (mine == null) {
+            roles.remove(other);
+          } else {
+            roles[other] = mine;
+          }
+        }
+      }
+    }
+    roles[role] = playerId;
+  }
+
+  /// Three lines ordered LW, C, RW.
   final List<List<String>> forwardLines;
 
   /// Three pairs ordered left, right.
@@ -133,6 +222,8 @@ class GamePlan {
         'g': goalies,
         'pp': powerPlay,
         'pk': penaltyKill,
+        'roles': {for (final e in roles.entries) e.key.name: e.value},
+        'so': shootout,
         'tactics': tactics.toJson(),
         'auto': automation.toJson(),
       };
@@ -147,6 +238,11 @@ class GamePlan {
       goalies: [...(j['g'] as List).cast<String>()],
       powerPlay: grid(j['pp']),
       penaltyKill: grid(j['pk']),
+      roles: {
+        for (final e in ((j['roles'] as Map?) ?? const {}).entries)
+          TeamRole.values.byName(e.key as String): e.value as String
+      },
+      shootout: [...((j['so'] as List?) ?? const []).cast<String>()],
       tactics: Tactics.fromJson((j['tactics'] as Map).cast()),
       automation: Automation.fromJson((j['auto'] as Map).cast()),
     );
@@ -192,15 +288,54 @@ class Team {
   });
 
   final String id;
-  final String city;
-  final String nickname;
-  final String abbreviation;
 
-  /// ARGB.
-  final int color;
+  /// The name, which a manager may build when they take the club: see
+  /// [mascots] and [cities].
+  String city;
+  String nickname;
+  String abbreviation;
+
+  /// The mascot the club was built from, once a manager has built it. Null for
+  /// clubs from before the Team Builder, which keep their old look.
+  String? mascot;
+
+  /// ARGB. The mascot's main colour once one is built.
+  int color;
   final List<Player> roster;
 
+  /// What cut players still cost. Public, like salaries.
+  final List<DeadCap> deadCap = [];
+
+  /// Drafted players not yet called up. Private to the club.
+  final List<Player> prospects = [];
+
   late GamePlan plan;
+
+  /// Lines for the next game only. Private to the club. Cleared once that game
+  /// has been played, so the usual [plan] comes back afterwards.
+  GamePlan? tonight;
+
+  /// The plan a game would use right now. Only the lines and goalies can come
+  /// from [tonight]: tactics, roles, the shootout order and automation always
+  /// come from [plan].
+  GamePlan get playingPlan {
+    final t = tonight;
+    if (t == null) return plan;
+    return GamePlan(
+      forwardLines: t.forwardLines,
+      defensePairs: t.defensePairs,
+      goalies: t.goalies,
+      powerPlay: plan.powerPlay,
+      penaltyKill: plan.penaltyKill,
+      roles: plan.roles,
+      shootout: plan.shootout,
+      tactics: plan.tactics,
+      automation: plan.automation,
+    );
+  }
+
+  /// Staff, facilities and budget. Private to the club.
+  Operations operations = Operations();
   TeamRecord record = TeamRecord();
   int championships = 0;
 

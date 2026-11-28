@@ -5,6 +5,6 @@ library;
 export 'hockey_core.dart';
 export 'src/league/league.dart';
 export 'src/league/public_view.dart';
-export 'src/lineup.dart' show autoPlan;
+export 'src/lineup.dart' show autoPlan, fillRoles;
 export 'src/sim/match.dart'
     show MatchSim, MatchSide, PenaltyState, periodSeconds;

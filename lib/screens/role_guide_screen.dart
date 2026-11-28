@@ -2,13 +2,18 @@ import 'package:hockey_core/hockey_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/common.dart';
+import '../widgets/role_icon.dart';
 
 /// A quick look at one role, over whatever screen asked for it.
 void showRole(BuildContext context, Role role) {
   showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(role.label),
+      title: Row(children: [
+        RoleBadge(role, size: 32),
+        const SizedBox(width: 10),
+        Expanded(child: Text(role.label)),
+      ]),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(child: RoleDetails(role)),
@@ -38,7 +43,6 @@ class RoleDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final info = roleInfo(role);
     final combos = combosFor(role);
-    final goalieLinks = goalieFitsFor(role);
     final theme = Theme.of(context);
     Widget fact(String label, String text) => Padding(
           padding: const EdgeInsets.only(bottom: 6),
@@ -74,20 +78,6 @@ class RoleDetails extends StatelessWidget {
                 .where((c) => c.helps == helping))
               _line(helping, c.partnerOf(role).label, c.strength, c.why),
           ],
-        if (goalieLinks.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(
-              Role.goalies.contains(role)
-                  ? 'Behind each kind of defenseman'
-                  : 'With each goalie style',
-              style: theme.textTheme.labelLarge),
-          for (final f in goalieLinks)
-            _line(
-                f.value > 0,
-                (f.goalie == role ? f.defense : f.goalie).label,
-                f.strength,
-                f.why),
-        ],
       ],
     );
   }
@@ -117,10 +107,13 @@ class RoleGuideScreen extends StatelessWidget {
         const Panel(
           title: 'How line ratings work',
           child: Text(
-            'Every line, pair and special-teams unit is rated from 1 to 10 on '
+            'Every line and pair is rated from 1 to 10 on '
             'how well its roles fit together.\n\n'
-            '• Every skater role affects every other one, for better or '
-            'worse. Goalie styles also affect each kind of defenseman.\n'
+            '• Forwards affect only other forwards, and defensemen only other '
+            'defensemen. Every pairing within each group helps or hurts.\n'
+            '• A forward out of position (a center on the wing, or a winger on '
+            'the other side) takes 3 points off that line, down to 1 at the '
+            'lowest. On the ice it only costs a little.\n'
             '• More pairings hurt than help, and the worst clashes are bigger '
             'than the best bonuses.\n'
             '• The score ranks a group against every possible mix of roles. '
@@ -133,9 +126,7 @@ class RoleGuideScreen extends StatelessWidget {
             'can do.\n\n'
             'Fit is only part of the story. A line of stars rated 6 can beat a '
             'weaker line rated 10, so check statistics too.\n\n'
-            'Forwards and defensemen also affect each other whenever they '
-            'share the ice. That does not show in a line or pair score. The '
-            'lines screen gives only the score: working out what is behind it '
+            'The lines screen gives only the score: working out what is behind it '
             'is up to you.',
           ),
         ),
@@ -143,8 +134,6 @@ class RoleGuideScreen extends StatelessWidget {
         for (final role in Role.forwards) _card(role),
         heading('Defense'),
         for (final role in Role.defense) _card(role),
-        heading('Goalies'),
-        for (final role in Role.goalies) _card(role),
       ]),
     );
   }
@@ -153,7 +142,8 @@ class RoleGuideScreen extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         clipBehavior: Clip.antiAlias,
         child: ExpansionTile(
-          title: Text('${role.label}  (${role.code})'),
+          leading: RoleBadge(role, size: 30),
+          title: Text(role.label),
           subtitle: Text(role.description),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,

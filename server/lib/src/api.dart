@@ -20,13 +20,21 @@ class ApiConfig {
     this.passwordIterations = 210000,
     this.failedLoginsPer5Min = 10,
     this.registrationsPerHour = 10,
+    this.behindCloudflare = false,
   });
 
-  /// Lets any manager move the world clock. For local testing only.
+  /// Shows the test controls in the app's own menus (clock speed in the app
+  /// bar, finish round on the match screen). The debug screen offers the clock
+  /// to every manager whatever this is set to.
   final bool devMode;
   final int passwordIterations;
   final int failedLoginsPer5Min;
   final int registrationsPerHour;
+
+  /// Set when a Cloudflare Tunnel is the only way in. Visitors are then told
+  /// apart by the address Cloudflare reports, instead of all sharing the
+  /// tunnel's address.
+  final bool behindCloudflare;
 }
 
 class ApiError implements Exception {
@@ -117,16 +125,27 @@ class Api {
         return _json({'ok': true});
       case 'GET api/me':
         return _json(_profile(account));
+      case 'POST api/account/password':
+        return _changePassword(request, account);
+      case 'GET api/debug/info':
+        return _json(_debugInfo());
       case 'GET api/teams':
         // A manager who has a club is offered no others.
         return _json({
-          'teams': account.teamId == null ? _offeredTeams(account.id) : []
+          'teams': account.teamId == null ? _offeredTeams(account.id) : [],
+          // Every city and mascot, and who holds it.
+          'builder': _league.builderOptions(),
         });
       case 'POST api/claim':
         final body = await _body(request);
         // Bring the world up to date first, as claiming checks who is taken.
         world.tick();
-        world.claim(account.id, _field<String>(body, 'teamId'));
+        if (body.containsKey('city')) {
+          world.claimBuilt(account.id, _field<String>(body, 'city'),
+              _field<String>(body, 'mascot'));
+        } else {
+          world.claim(account.id, _field<String>(body, 'teamId'));
+        }
         return _json({'ok': true});
     }
 
@@ -151,6 +170,22 @@ class Api {
       case 'POST api/plan/auto':
         world.useCoachPlan(teamId);
         return _json({'ok': true});
+      case 'POST api/plan/tonight':
+        final body = await _body(request);
+        // Null clears the lines for the next game.
+        final GamePlan? tonight;
+        if (body['plan'] == null) {
+          tonight = null;
+        } else {
+          try {
+            tonight = GamePlan.fromJson(
+                (body['plan'] as Map).cast<String, dynamic>());
+          } catch (_) {
+            throw ApiError(400, 'That game plan could not be read.');
+          }
+        }
+        world.submitTonight(teamId, tonight);
+        return _json({'ok': true});
       case 'POST api/contract/offer':
         final body = await _body(request);
         final reply = world.offerContract(
@@ -162,8 +197,13 @@ class Api {
         return _json({
           'accepted': reply.accepted,
           'message': reply.message,
-          'offersLeft': reply.offersLeft,
+          'talksOver': reply.talksOver,
         });
+      case 'POST api/contract/cut':
+        final body = await _body(request);
+        world.cut(teamId, _field<String>(body, 'playerId'));
+        return _json({'ok': true});
+
       case 'POST api/contract/letgo':
         final body = await _body(request);
         world.setLetGo(teamId, _field<String>(body, 'playerId'),
@@ -182,12 +222,87 @@ class Api {
         final body = await _body(request);
         world.withdrawBid(teamId, _field<String>(body, 'playerId'));
         return _json({'ok': true});
+      case 'POST api/trade/propose':
+        final body = await _body(request);
+        final reply = world.proposeTrade(
+          teamId,
+          _field<String>(body, 'with'),
+          _ids(body, 'give'),
+          _ids(body, 'get'),
+          cashGive: _money(body, 'cashGive'),
+          cashGet: _money(body, 'cashGet'),
+        );
+        return _json(
+            {'outcome': reply.outcome.name, 'message': reply.message});
+      case 'POST api/trade/answer':
+        final body = await _body(request);
+        world.answerTrade(teamId, _field<String>(body, 'offerId'),
+            _field<bool>(body, 'accept'));
+        return _json({'ok': true});
+      case 'POST api/trade/cancel':
+        final body = await _body(request);
+        world.cancelTrade(teamId, _field<String>(body, 'offerId'));
+        return _json({'ok': true});
+      case 'POST api/staff/hire':
+        final body = await _body(request);
+        world.hire(teamId, _field<String>(body, 'candidateId'));
+        return _json({'ok': true});
+      case 'POST api/staff/dismiss':
+        final body = await _body(request);
+        world.dismiss(teamId, _choice(body, 'role', StaffRole.values));
+        return _json({'ok': true});
+      case 'POST api/facility/upgrade':
+        final body = await _body(request);
+        world.upgrade(teamId, _choice(body, 'facility', Facility.values));
+        return _json({'ok': true});
+      case 'POST api/scout/hire':
+        final body = await _body(request);
+        world.hireScout(teamId, _field<String>(body, 'candidateId'));
+        return _json({'ok': true});
+      case 'POST api/scout/release':
+        final body = await _body(request);
+        world.releaseScout(teamId, _field<String>(body, 'scoutId'));
+        return _json({'ok': true});
+      case 'POST api/scout/needs':
+        final body = await _body(request);
+        world.setNeeds(teamId, _choices(body, 'roles', Role.values));
+        return _json({'ok': true});
+      case 'POST api/scout/assign':
+        final body = await _body(request);
+        world.assignScout(teamId, _field<String>(body, 'scoutId'),
+            _choice(body, 'task', ScoutTask.values));
+        return _json({'ok': true});
+      case 'POST api/scout/focus':
+        final body = await _body(request);
+        final playerId = _field<String>(body, 'playerId');
+        switch (_field<String>(body, 'mode')) {
+          case 'now':
+            world.scoutNow(teamId, playerId);
+          case 'priority':
+            world.scoutPriority(teamId, playerId);
+          case 'cancel':
+            world.scoutCancel(teamId, playerId);
+          default:
+            throw ApiError(400, 'Unknown scouting order.');
+        }
+        return _json({'ok': true});
+      case 'POST api/draft/pick':
+        final body = await _body(request);
+        world.draftPick(teamId, _field<String>(body, 'playerId'));
+        return _json({'ok': true});
+      case 'POST api/prospect/callup':
+        final body = await _body(request);
+        world.callUp(teamId, _field<String>(body, 'playerId'));
+        return _json({'ok': true});
+      case 'POST api/prospect/release':
+        final body = await _body(request);
+        world.releaseProspect(teamId, _field<String>(body, 'playerId'));
+        return _json({'ok': true});
       case 'POST api/play':
         final body = await _body(request);
         world.play(teamId, _field<String>(body, 'round'));
         return _json({'ok': true});
       case 'POST api/dev/clock':
-        if (!config.devMode) throw ApiError(404, 'Not found.');
         return _devClock(await _body(request));
     }
 
@@ -234,7 +349,50 @@ class Api {
     throw ApiError(400, 'Missing or invalid "$name".');
   }
 
+  /// A short list of player ids.
+  List<String> _ids(Map<String, dynamic> body, String name) {
+    final value = _field<List<dynamic>>(body, name);
+    if (value.length <= maxTradePlayers && value.every((e) => e is String)) {
+      return value.cast<String>().toList();
+    }
+    throw ApiError(400, 'Missing or invalid "$name".');
+  }
+
+  /// Money in a trade, in thousands. Missing means none.
+  int _money(Map<String, dynamic> body, String name) {
+    final value = body[name];
+    if (value == null) return 0;
+    if (value is int) return value;
+    throw ApiError(400, 'Missing or invalid "$name".');
+  }
+
+  T _choice<T extends Enum>(
+      Map<String, dynamic> body, String name, List<T> options) {
+    final value = options.asNameMap()[_field<String>(body, name)];
+    if (value != null) return value;
+    throw ApiError(400, 'Missing or invalid "$name".');
+  }
+
+  /// A short list of [options], by name. Missing or unknown names are refused.
+  List<T> _choices<T extends Enum>(
+      Map<String, dynamic> body, String name, List<T> options) {
+    final value = _field<List<dynamic>>(body, name);
+    final names = options.asNameMap();
+    if (value.length > options.length) {
+      throw ApiError(400, 'Missing or invalid "$name".');
+    }
+    return [
+      for (final e in value)
+        names[e] ?? (throw ApiError(400, 'Missing or invalid "$name".'))
+    ];
+  }
+
   String _address(Request request) {
+    if (config.behindCloudflare) {
+      // Cloudflare replaces any value a visitor sends with the real address.
+      final reported = request.headers['cf-connecting-ip'];
+      if (reported != null && reported.isNotEmpty) return reported;
+    }
     final info = request.context['shelf.io.connection_info'];
     return info is HttpConnectionInfo ? info.remoteAddress.address : 'local';
   }
@@ -298,14 +456,52 @@ class Api {
     return _startSession(account);
   }
 
-  Response _startSession(Account account) {
+  Response _startSession(Account account) =>
+      _json({'token': _newSession(account.id), ..._profile(account)});
+
+  String _newSession(int accountId) {
     final token = randomHex(32);
     final now = DateTime.now();
     _db.deleteExpiredSessions(now.millisecondsSinceEpoch);
-    _db.createSession(tokenDigest(token), account.id,
+    _db.createSession(tokenDigest(token), accountId,
         now.add(_sessionLife).millisecondsSinceEpoch);
-    return _json({'token': token, ..._profile(account)});
+    return token;
   }
+
+  /// Any manager may change their own password. Changing it signs out every
+  /// session, so this one is given a fresh token in the reply.
+  Future<Response> _changePassword(Request request, Account account) async {
+    final body = await _body(request);
+    final current = _field<String>(body, 'current');
+    final next = _field<String>(body, 'next');
+    if (next.length < 8 || next.length > 128) {
+      throw ApiError(400, 'Passwords are 8 to 128 characters.');
+    }
+    final key = 'password ${account.username.toLowerCase()}';
+    if (_failedLogins.exceeded(key)) {
+      throw ApiError(429, 'Too many attempts. Wait a few minutes.');
+    }
+    final check = current.length > 128
+        ? null
+        : await _hash(current, account.salt, account.iterations);
+    if (check == null || !constantTimeEquals(check, account.passwordHash)) {
+      _failedLogins.record(key);
+      throw ApiError(401, 'That is not your current password.');
+    }
+    final salt = randomHex(16);
+    final hash = await _hash(next, salt, config.passwordIterations);
+    _db.setPassword(account.id, salt, hash, config.passwordIterations);
+    return _json({'token': _newSession(account.id)});
+  }
+
+  /// What the debug screen shows about the server. Nothing hidden is in here.
+  Map<String, dynamic> _debugInfo() => {
+        'engineVersion': engineVersion,
+        'world': _league.worldMs,
+        'speed': world.speed,
+        'revision': world.revision,
+        'devMode': config.devMode,
+      };
 
   Map<String, dynamic> _profile(Account account) => {
         'username': account.username,
@@ -366,7 +562,9 @@ class Api {
       case 'faceoff':
         world.skipToFaceoff();
       case 'finishRound':
-        world.finishRound();
+        if (!world.finishRound()) {
+          throw ApiError(409, 'That round has not started. Jump to faceoff first.');
+        }
       case 'speed':
         final speed = _field<int>(body, 'speed');
         if (!_devSpeeds.contains(speed)) {

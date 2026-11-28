@@ -6,6 +6,7 @@ import '../models/player.dart';
 import '../models/ratings.dart';
 import '../models/team.dart';
 import '../rng.dart';
+import '../scale.dart';
 import '../synergy.dart';
 import 'events.dart';
 
@@ -19,15 +20,30 @@ class PenaltyState {
 }
 
 class MatchSide {
-  MatchSide._(Team team, Set<String> unavailable, bool swapGoalies, bool isHome)
-      : this._locked(team, team.plan.copy(), unavailable, swapGoalies, isHome);
+  MatchSide._(Team team, Set<String> unavailable, bool swapGoalies, bool isHome,
+      int round)
+      : this._locked(team, team.playingPlan.copy(), unavailable, swapGoalies, isHome, {
+          for (final p in team.roster)
+            if (p.returnRound > round) p.id
+        });
 
   MatchSide._locked(this.team, this._plan, this.unavailable, this.swapGoalies,
-      this.isHome)
-      : lineup = resolveLineup(team, _plan, unavailable,
-            swapGoalies: swapGoalies);
+      this.isHome, this.hurt)
+      : coachBoost = team.operations.coachBoost,
+        injuryRisk = team.operations.injuryRisk,
+        quickHealing = team.operations.quickHealing,
+        lineup = resolveLineup(team, _plan, unavailable,
+            swapGoalies: swapGoalies, hurt: hurt);
+
+  /// Those who cannot play at all.
+  final Set<String> hurt;
 
   final Team team;
+
+  // What staff and facilities were worth at faceoff.
+  final double coachBoost;
+  final double injuryRisk;
+  final double quickHealing;
 
   /// The plan as it stood at faceoff. Later changes wait for the next game.
   final GamePlan _plan;
@@ -36,9 +52,19 @@ class MatchSide {
   final bool isHome;
   GameLineup lineup;
 
+  /// Whoever holds [role], if they are on the ice.
+  Player? wearing(TeamRole role) {
+    final id = lineup.plan.roles[role];
+    for (final p in skaters) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
   void _relineup() {
     lineup =
-        resolveLineup(team, _plan, unavailable, swapGoalies: swapGoalies);
+        resolveLineup(team, _plan, unavailable,
+            swapGoalies: swapGoalies, hurt: hurt);
   }
 
   int goals = 0;
@@ -55,7 +81,7 @@ class MatchSide {
   int pkUnit = 0;
   int shiftStart = 0;
   int shiftLength = 45;
-  final List<double> lineTime = [0, 0, 0, 0];
+  final List<double> lineTime = [0, 0, 0];
   final List<double> pairTime = [0, 0, 0];
 
   List<Player> skaters = [];
@@ -93,12 +119,13 @@ class MatchSim {
     bool homeSwapGoalies = false,
     bool awaySwapGoalies = false,
     this.periodRealSeconds = periodSeconds,
+    this.wear,
   })  : _vault = vault,
         _rng = rng,
         home = MatchSide._(home, homeOut ?? unavailableFor(home, round),
-            homeSwapGoalies, true),
+            homeSwapGoalies, true, round),
         away = MatchSide._(away, awayOut ?? unavailableFor(away, round),
-            awaySwapGoalies, false) {
+            awaySwapGoalies, false, round) {
     for (final side in [this.home, this.away]) {
       final lead = side.team.roster.any((p) => p.traits.contains(Trait.leader))
           ? .006
@@ -119,6 +146,9 @@ class MatchSim {
   final String id;
   final int round;
   final bool isPlayoff;
+
+  /// How fast each skater tires in this game, as a multiple of the usual.
+  final Map<String, double>? wear;
 
   /// How long a 20-minute period takes to play out, for the displayed clock.
   final int periodRealSeconds;
@@ -197,6 +227,13 @@ class MatchSim {
       injuries: injuries,
       startingGoalies: startingGoalies,
       periodRealSeconds: periodRealSeconds,
+      shootout: [...shootoutShots],
+      players: {
+        for (final s in [home, away])
+          for (final p in s.team.roster)
+            if (stats.containsKey(p.id))
+              p.id: Appearance(s.team.id, p.shortName, p.position == Position.g)
+      },
     );
   }
 
@@ -205,6 +242,8 @@ class MatchSim {
 
   void runUntil(int targetSeconds) {
     while (!finished && elapsed < targetSeconds) {
+      // Each shootout attempt waits until its moment has fully arrived.
+      if (_shootingOut && elapsed + _shootoutWait > targetSeconds) break;
       _step();
     }
   }
@@ -213,13 +252,25 @@ class MatchSim {
 
   // ----------------------------------------------------------------- ratings
 
-  Ratings _r(Player p) => _vault[p.id]!;
+  // The engine's odds are built around a typical player of 64, from before the
+  // spread of ratings was widened: the extra height comes off, and the extra
+  // distance between players stays.
+  final Map<String, Ratings> _inPlay = {};
+  Ratings _r(Player p) =>
+      _inPlay[p.id] ??= _vault[p.id]!.shifted(-ratingLift);
 
   double _attr(MatchSide s, Player p, Attr a) => _modified(s, p, _r(p)[a]);
 
   double _modified(MatchSide s, Player p, double raw) {
     var v = raw * s.form[p.id]! * (.80 + .20 * s.energy[p.id]! / 100);
-    v *= .94 + .06 * p.condition / 100;
+    // Down to about half, tiredness costs a skater very little. Below that it
+    // bites. A goalie feels every bit of it.
+    v *= p.position == Position.g
+        ? 1 + (p.condition - goalieUsual) * goalieTiring
+        : p.condition >= tiredBelow
+            ? 1 - (100 - p.condition) * .0003
+            : .985 - (tiredBelow - p.condition) * .0016;
+    v *= 1 + s.coachBoost;
     if (p.traits.contains(Trait.clutch) &&
         (isPlayoff ||
             (period >= 3 && (home.goals - away.goals).abs() <= 1))) {
@@ -279,7 +330,14 @@ class MatchSim {
     }
 
     final boxed = {for (final p in s.penalties) p.playerId};
-    ids.removeWhere((i) => boxed.contains(i) || s.unavailable.contains(i));
+    // Someone too tired to be first choice still plays if the lineup had to
+    // keep them. The hurt never do.
+    bool sitsOut(String id) =>
+        injuries.containsKey(id) ||
+        (s.unavailable.contains(id) &&
+            (!s.lineup.dressed.contains(id) ||
+                s.team.player(id).returnRound > round));
+    ids.removeWhere((i) => boxed.contains(i) || sitsOut(i));
     final want = mine + (s.goaliePulled ? 1 : 0);
     if (ids.length > want) ids = ids.sublist(0, want);
     if (ids.length < want) {
@@ -294,10 +352,41 @@ class MatchSim {
     }
     s.skaters = [for (final i in ids) s.team.player(i)];
 
-    s.synergy = synergyScore([for (final p in s.skaters) p.role],
+    final roles = [for (final p in s.skaters) p.role];
+    s.synergy = synergyScore(roles,
+            duals: [
+              for (final p in s.skaters)
+                if (p.secondRole != null) (p.role, p.secondRole!)
+            ],
             teamPlayers: s.skaters
                 .where((p) => p.traits.contains(Trait.teamPlayer))
-                .length);
+                .length) +
+        // At even strength, each line and pair also has its own job to do.
+        (mine == theirs && mine == 5
+            ? .3 *
+                (lineJobScore(LineSlot.forwards(s.lineIndex), roles) +
+                    lineJobScore(LineSlot.pair(s.pairIndex), roles))
+            : 0);
+    // Letters lift whoever shares the ice. The quarterback runs a power play.
+    final captain = s.wearing(TeamRole.captain);
+    if (captain != null) {
+      s.synergy += captain.traits.contains(Trait.leader) ? .012 : .008;
+    }
+    for (final role in const [TeamRole.assistant1, TeamRole.assistant2]) {
+      if (s.wearing(role) != null) s.synergy += .004;
+    }
+    if (mine > theirs && s.wearing(TeamRole.quarterback) != null) {
+      s.synergy += .02;
+    }
+    if (mine == theirs && mine == 5) {
+      // A forward on the wrong side, or off center, plays a little worse.
+      for (var i = 0; i < line.length && i < lineSpots.length; i++) {
+        final player = s.team.maybePlayer(line[i]);
+        if (player != null && player.position != lineSpots[i]) {
+          s.synergy -= outOfPositionPenalty;
+        }
+      }
+    }
   }
 
   int _nextByShare(List<double> time, List<double> shares, int current) {
@@ -346,6 +435,10 @@ class MatchSim {
   // ------------------------------------------------------------------- clock
 
   void _step() {
+    if (_shootingOut) {
+      _stepShootout();
+      return;
+    }
     if (_pending != null) {
       _faceoff(_pending!.zone);
       _pending = null;
@@ -402,8 +495,12 @@ class MatchSim {
       if (p.position == Position.g) continue;
       final e = s.energy[p.id]!;
       final stamina = _r(p)[Attr.endurance];
+      // An Iron Man barely feels a long shift. Some skaters tire faster or
+      // slower on a given night.
+      final drain = (p.role == Role.ironManD ? ironManTiring : 1.0) *
+          (wear?[p.id] ?? 1.0);
       final next = onIce.contains(p.id)
-          ? e - dt * .55 * intensity * (1.5 - stamina / 130)
+          ? e - dt * .55 * intensity * drain * (1.5 - stamina / 130)
           : e + dt * .30 * (.5 + stamina / 130);
       s.energy[p.id] = next.clamp(20.0, 100.0);
     }
@@ -441,8 +538,8 @@ class MatchSim {
       return;
     }
     if (period >= 4 && !isPlayoff) {
-      _shootout();
-      _finish();
+      _startShootout();
+      periodSecondsLeft = 0;
       return;
     }
     period++;
@@ -456,37 +553,139 @@ class MatchSim {
     _pending = const _Pending(1);
   }
 
-  void _shootout() {
+  // ----------------------------------------------------------------- shootout
+  //
+  // Played one attempt at a time, with real time between them, so that anyone
+  // watching sees it unfold and nobody learns the result early.
+
+  final List<ShootoutShot> shootoutShots = [];
+  bool _shootingOut = false;
+
+  /// Engine seconds that pass in [real] seconds of watching.
+  int _engineTime(double real) =>
+      math.max(1, (real * periodSeconds / periodRealSeconds).round());
+
+  /// How long until the next thing happens in the shootout.
+  int get _shootoutWait => _engineTime(
+      shootoutShots.isEmpty ? shootoutIntroSeconds : shootoutShotSeconds);
+
+  void _startShootout() {
     wentToShootout = true;
-    List<Player> shooters(MatchSide s) {
-      final list = [for (final l in s.lineup.plan.forwardLines) ...l]
-          .map(s.team.player)
-          .toList();
-      int v(Player p) => p.overall;
-      list.sort((a, b) => v(b).compareTo(v(a)));
-      return list;
-    }
+    _shootingOut = true;
+    _emit(EventType.period, 'The game goes to a shootout.');
+  }
 
-    bool attempt(MatchSide s, Player p) {
-      final goalie = other(s).team.player(other(s).goalieId);
-      final edge = _comp(s, p, (r) => r.shooting) -
-          _comp(other(s), goalie, (r) => r.goaltending);
-      return _rng.chance((.32 + edge * .005).clamp(.1, .6));
-    }
+  int _taken(MatchSide s) =>
+      shootoutShots.where((shot) => shot.teamId == s.team.id).length;
+  int _made(MatchSide s) => shootoutShots
+      .where((shot) => shot.teamId == s.team.id && shot.scored)
+      .length;
 
-    final h = shooters(home);
-    final a = shooters(away);
-    var hs = 0, as_ = 0, n = 0;
-    while (n < 3 || hs == as_) {
-      if (attempt(home, h[n % h.length])) hs++;
-      if (attempt(away, a[n % a.length])) as_++;
-      n++;
+  /// The winner, once nothing left to happen can change it.
+  MatchSide? get _shootoutWinner {
+    final h = _taken(home), a = _taken(away);
+    final hg = _made(home), ag = _made(away);
+    if (h <= shootoutRounds && a <= shootoutRounds) {
+      if (hg > ag + shootoutRounds - a) return home;
+      if (ag > hg + shootoutRounds - h) return away;
+      return null;
     }
-    final winner = hs > as_ ? home : away;
-    winner.goals++;
-    _emit(EventType.goal,
-        '${winner.team.name} win the shootout ${math.max(hs, as_)}-${math.min(hs, as_)}.',
-        winner.team.id);
+    // Sudden death: both sides get their turn.
+    if (h != a || hg == ag) return null;
+    return hg > ag ? home : away;
+  }
+
+  /// The manager's order first, then everyone else who is dressed, best first.
+  /// Nobody goes twice until all have gone once.
+  List<Player> _shooters(MatchSide s) {
+    final dressed = [
+      for (final id in [
+        ...s.lineup.plan.forwardLines.expand((l) => l),
+        ...s.lineup.plan.defensePairs.expand((l) => l),
+      ])
+        if (!injuries.containsKey(id) && !s.hurt.contains(id))
+          if (s.team.maybePlayer(id) case final p?) p
+    ];
+    final chosen = [
+      for (final id in s.lineup.plan.shootout)
+        ...dressed.where((p) => p.id == id)
+    ];
+    final others = [
+      for (final p in dressed)
+        if (!chosen.contains(p)) p
+    ]..sort((a, b) => a.overall != b.overall
+        ? b.overall - a.overall
+        : a.id.compareTo(b.id));
+    return [...chosen, ...others];
+  }
+
+  void _stepShootout() {
+    elapsed += _shootoutWait;
+    final decided = _shootoutWinner;
+    if (decided != null) {
+      final high = math.max(_made(home), _made(away));
+      final low = math.min(_made(home), _made(away));
+      decided.goals++;
+      // Not a goal by anyone, so it counts in no period.
+      _emit(EventType.period,
+          '${decided.team.name} win the shootout $high-$low.', decided.team.id);
+      _finish();
+      return;
+    }
+    // The visitors shoot first.
+    final s = _taken(away) <= _taken(home) ? away : home;
+    final order = _shooters(s);
+    final shooter = order[_taken(s) % order.length];
+    final goalie = other(s).team.player(other(s).goalieId);
+    final edge = _comp(s, shooter, (r) => r.shooting) -
+        _comp(other(s), goalie, (r) => r.goaltending);
+    final shot = _aim(s, shooter, goalie,
+        scored: _rng.chance((.32 + edge * .005).clamp(.1, .6)));
+    shootoutShots.add(shot);
+    final told = switch (shot.result) {
+      ShotResult.goal => '${shooter.shortName} scores on ${goalie.shortName}!',
+      ShotResult.save => '${goalie.shortName} stops ${shooter.shortName}.',
+      ShotResult.miss => '${shooter.shortName} misses the net.',
+      ShotResult.post => '${shooter.shortName} rings it off the iron.',
+    };
+    _emit(EventType.info, 'Shootout: $told', s.team.id);
+  }
+
+  /// Decides where an attempt went, to match whether it went in.
+  ShootoutShot _aim(MatchSide s, Player shooter, Player goalie,
+      {required bool scored}) {
+    double between(double low, double high) =>
+        (low + _rng.nextDouble() * (high - low));
+    double tidy(double v) => (v * 100).roundToDouble() / 100;
+    ShootoutShot shot(ShotResult result, double x, double y, double keeperX,
+            double keeperY) =>
+        ShootoutShot(s.team.id, shooter.shortName, goalie.shortName, result,
+            tidy(x), tidy(y), tidy(keeperX), tidy(keeperY));
+    if (scored) {
+      // Into a corner, with the goalie reaching the wrong way or too short.
+      final left = _rng.chance(.5);
+      final x = left ? between(.07, .27) : between(.73, .93);
+      final y = _rng.chance(.5) ? between(.1, .3) : between(.7, .9);
+      final fooled = _rng.chance(.6);
+      return shot(ShotResult.goal, x, y,
+          fooled == left ? between(.62, .78) : between(.38, .46), .65);
+    }
+    final how = _rng.nextDouble();
+    if (how < .7) {
+      final x = between(.22, .78), y = between(.3, .85);
+      return shot(ShotResult.save, x, y, x, y);
+    }
+    final side = _rng.nextInt(3); // left, right or over the top
+    final wide = how < .88;
+    final out = wide ? between(.09, .24) : 0.0;
+    final x = side == 0
+        ? -out
+        : side == 1
+            ? 1 + out
+            : between(.12, .88);
+    final y = side == 2 ? -out : between(.15, .85);
+    return shot(wide ? ShotResult.miss : ShotResult.post, x, y,
+        between(.38, .62), between(.5, .75));
   }
 
   void _finish() {
@@ -601,7 +800,6 @@ class MatchSim {
             switch (p.role) {
               Role.defensiveForward => 1.3,
               Role.grinder => 1.2,
-              Role.twoWayD => 1.15,
               _ => 1.0,
             };
       });
@@ -681,7 +879,7 @@ class MatchSim {
           _def.team.id);
     }
     final fragile = target.traits.contains(Trait.injuryProne) ? 2.5 : 1.0;
-    if (_rng.chance(.0022 * fragile * physical)) {
+    if (_rng.chance(.0022 * fragile * physical * _att.injuryRisk)) {
       _injure(_att, target);
       // An injury blows the play dead.
       if (_pending != null) return true;
@@ -705,8 +903,11 @@ class MatchSim {
         x.position != Position.g &&
         !s.unavailable.contains(x.id));
     // Never thin a position group below what a lineup needs.
-    if (healthy.length <= (p.position.isForward ? 12 : 6)) return;
-    injuries[p.id] = 1 + (_rng.chance(.3) ? _rng.range(2, 6) : _rng.nextInt(2));
+    if (healthy.length <= (p.position.isForward ? 9 : 6)) return;
+    var out = 1 + (_rng.chance(.3) ? _rng.range(2, 6) : _rng.nextInt(2));
+    if (out > 1 && s.quickHealing > 0 && _rng.chance(s.quickHealing)) out--;
+    injuries[p.id] = out;
+    s.hurt.add(p.id);
     s.unavailable.add(p.id);
     s._relineup();
     _emit(EventType.injury, '${p.name} leaves the game injured.', s.team.id);
@@ -853,7 +1054,6 @@ class MatchSim {
         Role.offensiveD => .8,
         Role.grinder => .9,
         Role.puckMover => .65,
-        Role.twoWayD => .65,
         _ => .45,
       };
       return p == _carrier ? base * 1.45 : base;
@@ -912,10 +1112,11 @@ class MatchSim {
     if (system == DefenseSystem.manToMan && _setup >= 2) quality *= 1.12;
     if (system == DefenseSystem.forecheck && _rush) quality *= 1.06;
     quality *= 1 + att.synergy * 1.2;
-    // How well the goalie suits the defensemen in front of them.
-    quality *= 1 -
-        goalieFitScore(def.team.player(def.goalieId).role,
-            def.skaters.map((p) => p.role));
+    // The penalty-kill anchor keeps shooters to the outside.
+    if (_manpower(def) < _manpower(att) &&
+        def.wearing(TeamRole.anchor) != null) {
+      quality *= .9;
+    }
     quality *= 1 - (_unit(def, (r) => r.defending) - 64) * .006;
     quality *= 1 +
         (att.tactics.pressure - 3) * .025 +
@@ -941,7 +1142,9 @@ class MatchSim {
     final goalie = def.team.player(def.goalieId);
     final edge = _comp(att, shooter, (r) => r.shooting) -
         _comp(def, goalie, (r) => r.goaltending);
-    final odds = (.097 * quality * math.exp(edge / 40)).clamp(.012, .55);
+    // The base chance keeps scoring true to hockey with backups playing their
+    // share of games.
+    final odds = (.087 * quality * math.exp(edge / 40)).clamp(.012, .55);
     statsFor(goalie.id).shotsAgainst++;
     if (_rng.chance(odds)) {
       statsFor(goalie.id).goalsAgainst++;

@@ -4,9 +4,13 @@ import 'package:hockey_core/hockey_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game_controller.dart';
+import '../widgets/club_widgets.dart';
 import '../widgets/common.dart';
 import '../widgets/start_button.dart';
+import 'club_tab.dart';
+import 'finances_tab.dart';
 import 'player_screen.dart';
+import 'trades_tab.dart';
 
 String _seasons(int years) => '$years season${years == 1 ? '' : 's'}';
 
@@ -14,7 +18,57 @@ String describeTerms(ContractTerms t) =>
     '${formatMoney(t.salary)} for ${_seasons(t.years)}';
 
 class ManagementScreen extends StatelessWidget {
-  const ManagementScreen({super.key});
+  const ManagementScreen({super.key, this.initialTab});
+
+  /// Asked for by a shortcut to open the scouts, inside the staff tab.
+  static const scoutsShortcut = 10;
+
+  /// The tab a shortcut asked for.
+  final int? initialTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final league = GameScope.of(context).league!;
+    final offers = league.tradeOffers
+        .where((o) => o.toId == league.userTeamId)
+        .length;
+    return DefaultTabController(
+      length: 4,
+      initialIndex: initialTab == scoutsShortcut ? 2 : initialTab ?? 0,
+      child: Column(children: [
+        TabBar(
+          isScrollable: true,
+          tabAlignment: TabAlignment.center,
+          tabs: [
+            Tab(
+                text: switch (league.phase) {
+              SeasonPhase.freeAgency => 'Free agency',
+              SeasonPhase.finalCuts => 'Final cuts',
+              _ => 'Contracts',
+            }),
+            Tab(text: offers == 0 ? 'Trades' : 'Trades ($offers)'),
+            const Tab(text: 'Staff & facilities'),
+            const Tab(text: 'Finances'),
+          ],
+        ),
+        Expanded(
+          child: TabBarView(children: [
+            const _ContractsTab(),
+            const TradesTab(),
+            ClubTab(
+                initial: initialTab == scoutsShortcut
+                    ? ClubSection.scouts
+                    : ClubSection.staff),
+            const FinancesTab(),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _ContractsTab extends StatelessWidget {
+  const _ContractsTab();
 
   @override
   Widget build(BuildContext context) {
@@ -28,11 +82,34 @@ class ManagementScreen extends StatelessWidget {
       ..sort((a, b) => b.contract.salary.compareTo(a.contract.salary));
 
     final market = league.phase == SeasonPhase.freeAgency;
+    final cutting = league.phase == SeasonPhase.finalCuts;
+    final over = payroll(team) - cap;
 
     return PageList(children: [
       if (market) ...[
         _MarketCapPanel(league: league),
         const FreeAgentsPanel(),
+      ] else if (cutting) ...[
+        _MarketCapPanel(league: league),
+        Panel(
+          title: 'Final cuts',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(over > 0
+                  ? 'You are ${formatMoney(over)} over the cap. Cut players '
+                      'below or trade until you are under. At the deadline, '
+                      'players are cut for you.'
+                  : 'You are under the cap and ready for the season.'),
+              Text('Deadline in '
+                  '${formatWait(league.nextSeasonStartMs - league.worldMs)}.'),
+              if (over <= 0) ...[
+                const SizedBox(height: 8),
+                StartButton(label: 'Start season ${league.season + 1}'),
+              ],
+            ],
+          ),
+        ),
       ] else ...[
         _CapPanel(team: team, cap: cap),
         Panel(
@@ -51,10 +128,11 @@ class ManagementScreen extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: const Text('Re-sign my players automatically'),
             subtitle: const Text(
-                'Best first, at their asking price, while there is cap room. '
-                'Players you let go are skipped. Anyone left unsigned becomes '
-                'a free agent, and a young call-up holds the spot while clubs '
-                'bid.'),
+                'This overpays: about 15% more than each player hopes for, '
+                'which is well above what you could talk them down to. It '
+                'signs your best first and never goes over the cap. Players '
+                'you let go are skipped. Anyone left unsigned becomes a free '
+                'agent, and a young call-up holds the spot.'),
             value: team.plan.automation.autoResign,
             onChanged: (v) => reportOrder(
                 context, game.editPlan((p) => p.automation.autoResign = v)),
@@ -67,30 +145,94 @@ class ManagementScreen extends StatelessWidget {
           leftColumns: 1,
           columns: const [
             'Player', 'OVR', 'Age', 'Salary', 'Seasons left', 'New deal',
+            'Morale', '',
           ],
           onTap: (i) => openPlayer(context, everyone[i].id, team.id),
           rows: [
             for (final p in everyone)
               [
                 p.name,
-                p.overall,
+                overallText(p),
                 p.age,
                 formatMoney(p.contract.salary),
                 p.contract.years,
                 p.contract.extension == null
                     ? '-'
                     : describeTerms(p.contract.extension!),
+                moraleLabel(p.morale),
+                _CutButton(p),
               ]
           ],
         ),
       ),
-      const Panel(
-        title: 'Coming later',
-        child: Text('Trades, staff, facilities and finances.'),
-      ),
     ]);
   }
 }
+
+/// Releases a player, after saying what it will cost.
+class _CutButton extends StatelessWidget {
+  const _CutButton(this.player);
+  final Player player;
+
+  @override
+  Widget build(BuildContext context) {
+    final game = GameScope.of(context);
+    final league = game.league!;
+    final team = league.userTeam;
+    final blocked = league.isPlaying(team.id)
+        ? 'Your club is playing.'
+        : validateCut(team, player, league.config.salaryCap, league.phase);
+
+    Future<void> cut() async {
+      final dead = deadFromCutting(player);
+      final change = payrollAfterCut(team, player) - payroll(team);
+      final yes = await confirmAction(
+        context,
+        title: 'Cut ${player.name}?',
+        message: '${formatMoney(dead.first)} a season stays on your cap for '
+            '${_seasons(dead.length)}. A call-up takes the spot at '
+            '${formatMoney(minSalary)}. Payroll now '
+            '${change <= 0 ? 'falls by ${formatMoney(-change)}' : 'rises by ${formatMoney(change)}'}. '
+            'This cannot be undone.',
+        action: 'Cut',
+      );
+      if (yes && context.mounted) {
+        await reportOrder(context, game.cut(player.id));
+      }
+    }
+
+    return Tooltip(
+      message: blocked ?? 'Release ${player.name}',
+      child: TextButton(
+        key: ValueKey('cut-${player.id}'),
+        onPressed: blocked == null ? cut : null,
+        child: const Text('Cut'),
+      ),
+    );
+  }
+}
+
+/// What cut players still cost.
+class _DeadMoney extends StatelessWidget {
+  const _DeadMoney(this.team);
+  final Team team;
+
+  @override
+  Widget build(BuildContext context) => team.deadCap.isEmpty
+      ? const SizedBox()
+      : Text(
+          'Includes cut players: ${[
+            for (final d in team.deadCap)
+              '${d.name} ${formatMoney(d.amounts.first)} '
+                  '(${_seasons(d.amounts.length)} left)'
+          ].join(', ')}.',
+          style: Theme.of(context).textTheme.bodySmall,
+        );
+}
+
+String _room(int room) => room >= 0
+    ? '${formatMoney(room)} unused.'
+    : '${formatMoney(-room)} over the cap.';
 
 class _CapBar extends StatelessWidget {
   const _CapBar(this.label, this.used, this.cap, this.note);
@@ -136,16 +278,24 @@ class _CapPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _CapBar('This season', now, cap, '${formatMoney(cap - now)} unused.'),
+          _CapBar('This season', now, cap, _room(cap - now)),
+          _DeadMoney(team),
+          const SizedBox(height: 8),
           _CapBar(
             'Next season, signed so far',
             committed,
             cap,
             open == 0
-                ? '${formatMoney(room)} unused.'
-                : '$open spot${open == 1 ? '' : 's'} still open. Filling each '
-                    'at the ${formatMoney(minSalary)} minimum leaves '
-                    '${formatMoney(room)} to spend on top.',
+                ? _room(room)
+                : '$open spot${open == 1 ? '' : 's'} still open. Counting each '
+                    'at the ${formatMoney(minSalary)} minimum: ${_room(room)}',
+          ),
+          Text(
+            'Between seasons you may commit up to '
+            '${formatMoney(capCeiling(cap))}, but you must be back under '
+            '${formatMoney(cap)} before the new season, by cutting or '
+            'trading.',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
       ),
@@ -172,10 +322,16 @@ class _MarketCapPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _CapBar('Season ${league.season + 1}, signed so far', now, cap,
-              '${formatMoney(cap - now)} unused.'),
+              _room(cap - now)),
           if (league.bids.isNotEmpty)
-            _CapBar('At most, with your bids', worst, cap,
-                '${formatMoney(cap - worst)} left to bid with.'),
+            _CapBar('At most, with your bids', worst, cap, _room(cap - worst)),
+          _DeadMoney(team),
+          Text(
+            'You may go as high as ${formatMoney(capCeiling(cap))} while '
+            'bidding. Anything over ${formatMoney(cap)} must be cut or traded '
+            'away before the season.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ],
       ),
     );
@@ -216,7 +372,13 @@ class _FreeAgentsPanelState extends State<FreeAgentsPanel> {
     final players = [
       for (final p in league.freeAgents)
         if (filter.shows(p.position)) p
-    ];
+    ]..sort((a, b) {
+        if (a.rank != b.rank) return b.rank - a.rank;
+        // The unwatched go by what they used to earn.
+        return a.previousSalary != b.previousSalary
+            ? b.previousSalary - a.previousSalary
+            : a.lastName.compareTo(b.lastName);
+      });
 
     return Panel(
       title: 'Free agents',
@@ -307,7 +469,7 @@ class _PlayerRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                      '${player.overall}  ${player.name}  '
+                      '${overallText(player)}  ${player.name}  '
                       '${player.position.code}  •  age ${player.age}',
                       style: theme.textTheme.titleSmall),
                   Text(detail, style: theme.textTheme.bodySmall),
@@ -339,7 +501,8 @@ class _FreeAgentRow extends StatelessWidget {
       key: ValueKey('free-${player.id}'),
       player: player,
       teamId: null,
-      detail: '${player.role.label}  •  wants ${describeTerms(player.asking!)}',
+      detail: '${player.role.label}  •  earned '
+          '${formatMoney(player.previousSalary)}',
       status: bid == null ? 'No bid from you' : 'Your bid: ${describeTerms(bid)}',
       color: bid == null
           ? theme.colorScheme.onSurfaceVariant
@@ -374,7 +537,7 @@ class _ExpiringRow extends StatelessWidget {
     final theme = Theme.of(context);
     final contract = player.contract;
     final signed = contract.extension;
-    final offersLeft = maxRejections - contract.rejections;
+    final last = contract.turnedDown.lastOrNull;
 
     final String status;
     final Color color;
@@ -384,12 +547,16 @@ class _ExpiringRow extends StatelessWidget {
     } else if (contract.letGo) {
       status = 'Leaving when the season ends';
       color = theme.colorScheme.error;
-    } else if (offersLeft <= 0) {
+    } else if (player.refusesToResign) {
+      status = 'Too unhappy to talk about a new deal';
+      color = theme.colorScheme.error;
+    } else if (contract.talksOver) {
       status = 'Will not talk again this season';
       color = const Color(0xFFFFA726);
     } else {
-      status = 'Wants ${describeTerms(player.asking!)}'
-          '${contract.rejections > 0 ? '  •  $offersLeft offer${offersLeft == 1 ? '' : 's'} left' : ''}';
+      status = last == null
+          ? 'No offer made yet'
+          : 'Turned down ${describeTerms(last)}';
       color = theme.colorScheme.onSurface;
     }
 
@@ -397,7 +564,8 @@ class _ExpiringRow extends StatelessWidget {
       key: ValueKey('expiring-${player.id}'),
       player: player,
       teamId: team.id,
-      detail: 'Now ${formatMoney(contract.salary)}',
+      detail: 'Now ${formatMoney(contract.salary)}  •  morale: '
+          '${moraleLabel(player.morale)}',
       status: status,
       color: color,
       actions: [
@@ -408,7 +576,7 @@ class _ExpiringRow extends StatelessWidget {
             child: Text(contract.letGo ? 'Keep after all' : 'Let go'),
           ),
           FilledButton.tonal(
-            onPressed: offersLeft > 0
+            onPressed: !contract.talksOver && !player.refusesToResign
                 ? () => showDialog<void>(
                       context: context,
                       builder: (_) => OfferDialog(playerId: player.id),
@@ -539,15 +707,14 @@ class _BidDialogState extends State<BidDialog> {
     }
     final team = league.userTeam;
     final cap = league.config.salaryCap;
-    final asking = player.asking!;
     final placed = league.bids[player.id];
     final highest =
         maxBid(team, league.freeAgents, league.bids, player, cap);
     final most = highest ?? minSalary;
-    // Start from the bid already placed, or from what they ask.
-    final amount =
-        (salary ?? placed?.salary ?? asking.salary).clamp(minSalary, most);
-    final length = years ?? placed?.years ?? asking.years;
+    // Start from the bid already placed, or from what they earned before.
+    final amount = (salary ?? placed?.salary ?? player.previousSalary)
+        .clamp(minSalary, most);
+    final length = years ?? placed?.years ?? 3;
     final terms = ContractTerms(amount, length);
     final blocked = validateBid(
         team, league.freeAgents, league.bids, player, terms, cap);
@@ -565,9 +732,10 @@ class _BidDialogState extends State<BidDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('${player.overall} OVR  •  age ${player.age}  •  '
+              Text('Overall ${overallText(player)}  •  age ${player.age}  •  '
                   '${player.role.label}'),
-              Text('Asking ${describeTerms(asking)}.'),
+              Text('Earned ${formatMoney(player.previousSalary)} before. What '
+                  'they will sign for now is not known.'),
               const SizedBox(height: 12),
               _TermsPicker(
                 salary: amount,
@@ -585,14 +753,14 @@ class _BidDialogState extends State<BidDialog> {
               const SizedBox(height: 10),
               if (out != null)
                 Text(
-                  'Makes way: ${out.name} (${out.overall} OVR, '
+                  'Makes way: ${out.name} (${overallText(out)}, '
                   '${formatMoney(out.contract.salary)}), or the next in line '
                   'if you sign others too.',
                   style: theme.textTheme.bodySmall,
                 ),
               Text(
-                'Players may accept a little under their asking price. A '
-                'better offer from another club wins.',
+                'You get one answer, when bidding closes. A better offer from '
+                'another club wins.',
                 style: theme.textTheme.bodySmall,
               ),
               if (blocked != null || problem != null)
@@ -663,18 +831,20 @@ class _OfferDialogState extends State<OfferDialog> {
     final league = GameScope.of(context).league;
     final team = league?.userTeam;
     final player = team?.maybePlayer(widget.playerId);
-    final asking = player?.asking;
-    if (league == null || team == null || player == null || asking == null) {
+    if (league == null || team == null || player == null) {
       return const AlertDialog(content: Text('That player is no longer here.'));
     }
     final cap = league.config.salaryCap;
     final most = math.max(minSalary, maxOffer(team, player, cap));
-    // Start from what they ask, or the most there is room for.
-    final amount = (salary ?? asking.salary).clamp(minSalary, most);
-    final length = years ?? asking.years;
+    final tried = player.contract.turnedDown;
+    // Start from the last offer, or from what they earn now.
+    final amount = (salary ??
+            tried.lastOrNull?.salary ??
+            player.contract.salary)
+        .clamp(minSalary, most);
+    final length = years ?? tried.lastOrNull?.years ?? 3;
     final terms = ContractTerms(amount, length);
     final blocked = validateOffer(team, player, terms, cap);
-    final offersLeft = maxRejections - player.contract.rejections;
     final theme = Theme.of(context);
 
     // A reply was about the old terms, so changing them clears it.
@@ -692,9 +862,10 @@ class _OfferDialogState extends State<OfferDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('${player.overall} OVR  •  age ${player.age}  •  now '
+              Text('Overall ${overallText(player)}  •  age ${player.age}  •  now '
                   '${formatMoney(player.contract.salary)}'),
-              Text('Asking ${describeTerms(asking)}.'),
+              if (tried.isNotEmpty)
+                Text('Turned down: ${tried.map(describeTerms).join('; ')}.'),
               const SizedBox(height: 12),
               _TermsPicker(
                 salary: amount,
@@ -713,9 +884,9 @@ class _OfferDialogState extends State<OfferDialog> {
                 style: theme.textTheme.bodySmall,
               ),
               Text(
-                '$offersLeft offer${offersLeft == 1 ? '' : 's'} left before '
-                'talks end. Players may accept a little under their asking '
-                'price.',
+                'What they want is not known. Their replies tell you how close '
+                'you are. Each player has limited patience, and an insulting '
+                'offer wastes it and raises their price.',
                 style: theme.textTheme.bodySmall,
               ),
               if (blocked != null || answer != null)

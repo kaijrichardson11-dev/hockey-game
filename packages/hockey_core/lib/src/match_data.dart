@@ -19,7 +19,9 @@ String gameClockLabel({
             : overtime
                 ? 'Final (OT)'
                 : 'Final')
-        : '${periodName(period)} ${clockText(secondsLeft)}';
+        : shootout
+            ? 'Shootout'
+            : '${periodName(period)} ${clockText(secondsLeft)}';
 
 String clockText(int seconds) =>
     '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
@@ -82,6 +84,63 @@ class SideData {
       );
 }
 
+/// How a shootout attempt ended.
+enum ShotResult { goal, save, miss, post }
+
+/// Real seconds before the first shootout attempt, between attempts and after
+/// the last, so that a shootout can be followed as it happens.
+const shootoutIntroSeconds = 3.0;
+const shootoutShotSeconds = 3.6;
+
+/// How many attempts each side has before it is sudden death.
+const shootoutRounds = 3;
+
+/// One attempt in a shootout. Places are measured against the goal: across it,
+/// 0 is the left post and 1 the right; down it, 0 is the crossbar and 1 the
+/// ice. Anything outside 0 to 1 missed the net.
+class ShootoutShot {
+  const ShootoutShot(this.teamId, this.shooter, this.goalie, this.result,
+      this.x, this.y, this.keeperX, this.keeperY);
+
+  final String teamId;
+
+  /// Names as they were: first initial and last name.
+  final String shooter;
+  final String goalie;
+  final ShotResult result;
+
+  /// Where the puck went.
+  final double x;
+  final double y;
+
+  /// Where the goalie reached.
+  final double keeperX;
+  final double keeperY;
+
+  bool get scored => result == ShotResult.goal;
+
+  List<Object> toJson() =>
+      [teamId, shooter, goalie, result.name, x, y, keeperX, keeperY];
+
+  static ShootoutShot fromJson(Object? json) {
+    final v = json as List;
+    double at(int i) => (v[i] as num).toDouble();
+    return ShootoutShot(v[0] as String, v[1] as String, v[2] as String,
+        ShotResult.values.byName(v[3] as String), at(4), at(5), at(6), at(7));
+  }
+}
+
+/// Who someone was playing for in a particular game. Kept with the game, so
+/// that its box score survives trades and departures.
+class Appearance {
+  const Appearance(this.teamId, this.name, this.isGoalie);
+  final String teamId;
+
+  /// First initial and last name.
+  final String name;
+  final bool isGoalie;
+}
+
 class MatchData {
   const MatchData({
     required this.id,
@@ -98,7 +157,16 @@ class MatchData {
     required this.injuries,
     required this.startingGoalies,
     required this.periodRealSeconds,
+    this.players = const {},
+    this.shootout = const [],
   });
+
+  /// Everyone with statistics, by player id. Empty for games stored before
+  /// this was recorded.
+  final Map<String, Appearance> players;
+
+  /// Shootout attempts so far, in order.
+  final List<ShootoutShot> shootout;
 
   final String id;
   final int elapsed;
@@ -154,6 +222,11 @@ class MatchData {
         'injuries': injuries,
         'starters': startingGoalies,
         'periodSeconds': periodRealSeconds,
+        'shots': [for (final s in shootout) s.toJson()],
+        'players': {
+          for (final e in players.entries)
+            e.key: [e.value.teamId, e.value.name, e.value.isGoalie]
+        },
       };
 
   static MatchData fromJson(Map<String, dynamic> j) => MatchData(
@@ -177,5 +250,14 @@ class MatchData {
         injuries: (j['injuries'] as Map).cast<String, int>(),
         startingGoalies: (j['starters'] as List).cast<String>(),
         periodRealSeconds: j['periodSeconds'] as int,
+        shootout: [
+          for (final s in (j['shots'] as List?) ?? const [])
+            ShootoutShot.fromJson(s)
+        ],
+        players: {
+          for (final e in ((j['players'] as Map?) ?? const {}).entries)
+            e.key as String: Appearance((e.value as List)[0] as String,
+                e.value[1] as String, e.value[2] as bool)
+        },
       );
 }

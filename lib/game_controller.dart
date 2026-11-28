@@ -1,12 +1,20 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:hockey_core/hockey_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
+import 'widgets/links.dart' show managementSection;
 
 const _tokenKey = 'hockey_dynasty_token';
+const _textScaleKey = 'setting_text_scale';
+const _liveScoreKey = 'setting_live_score';
+const _confirmTradesKey = 'setting_confirm_trades';
+
+/// The text sizes a player can choose from.
+const textScales = {'Smaller': .9, 'Normal': 1.0, 'Larger': 1.2};
 
 enum Stage { connecting, signedOut, choosingClub, playing }
 
@@ -30,6 +38,11 @@ class GameController extends ChangeNotifier {
   Stage stage = Stage.connecting;
   String? username;
   bool devMode = false;
+
+  // Settings. They belong to this device, so they are kept in its preferences.
+  double textScale = 1.0;
+  bool showLiveScore = true;
+  bool confirmTrades = false;
 
   /// World seconds per real second. Always 1 unless a development server says
   /// otherwise.
@@ -59,6 +72,11 @@ class GameController extends ChangeNotifier {
   int _pending = 0;
   GamePlan? _pendingPlan;
 
+  /// Lines for the next game, as last sent, while that order is still on its
+  /// way. [_tonightSent] says whether there is one.
+  GamePlan? _pendingTonight;
+  bool _tonightSent = false;
+
   /// Moves whenever an order starts or ends, to discard replies that were
   /// already on their way and may predate it.
   int _epoch = 0;
@@ -67,6 +85,7 @@ class GameController extends ChangeNotifier {
     // Often enough to follow a one-minute game.
     _timer = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
     final prefs = await SharedPreferences.getInstance();
+    _readSettings(prefs);
     api.token = prefs.getString(_tokenKey);
     if (api.token == null) {
       stage = Stage.signedOut;
@@ -155,6 +174,43 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  void _readSettings(SharedPreferences prefs) {
+    textScale = prefs.getDouble(_textScaleKey) ?? 1.0;
+    showLiveScore = prefs.getBool(_liveScoreKey) ?? true;
+    confirmTrades = prefs.getBool(_confirmTradesKey) ?? false;
+  }
+
+  /// Saved on this device at once. A preference that cannot be saved still
+  /// applies until the app is closed.
+  Future<void> _saveSetting(String key, Object value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (value is double) {
+        await prefs.setDouble(key, value);
+      } else if (value is bool) {
+        await prefs.setBool(key, value);
+      }
+    } catch (_) {}
+  }
+
+  void setTextScale(double value) {
+    textScale = value;
+    _saveSetting(_textScaleKey, value);
+    _changed();
+  }
+
+  void setShowLiveScore(bool value) {
+    showLiveScore = value;
+    _saveSetting(_liveScoreKey, value);
+    _changed();
+  }
+
+  void setConfirmTrades(bool value) {
+    confirmTrades = value;
+    _saveSetting(_confirmTradesKey, value);
+    _changed();
+  }
+
   Future<void> signOut() async {
     try {
       await api.post('logout');
@@ -173,7 +229,9 @@ class GameController extends ChangeNotifier {
     connectionError = null;
     _revision = null;
     _pendingPlan = null;
+    _tonightSent = false;
     lineDraft = null;
+    tonightDraft = null;
     _games.clear();
     _changed();
     final prefs = await SharedPreferences.getInstance();
@@ -193,10 +251,30 @@ class GameController extends ChangeNotifier {
             t['color'] as int,
           )
       ];
+      builder = reply['builder'] as Map<String, dynamic>?;
       connectionError = null;
       _changed();
     } on ApiException catch (e) {
       _failed(e);
+    }
+  }
+
+  /// Every city and mascot, and which club holds each, as the server last said.
+  Map<String, dynamic>? builder;
+
+  /// A manager builds the first free club as [city] and [mascot]. Returns why
+  /// it did not work, or null.
+  Future<String?> claimBuilt(String city, String mascot) async {
+    try {
+      await api.post('claim', {'city': city, 'mascot': mascot});
+      stage = Stage.playing;
+      _revision = null;
+      await poll();
+      _changed();
+      return null;
+    } on ApiException catch (e) {
+      await _loadClubs();
+      return e.message;
     }
   }
 
@@ -238,21 +316,32 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  Set<String>? _rosterIds() => league == null
+      ? null
+      : {for (final p in league!.userTeam.roster) p.id};
+
   void _apply(Map<String, dynamic> reply) {
     final full = reply['league'];
     if (full != null) {
-      final before = league == null ? null : (league!.season, league!.phase);
+      final before = _rosterIds();
       league = LeagueView.fromJson((full as Map).cast());
-      // Rosters change between seasons, so a half-made lineup may name
-      // players who have left.
-      if (before != null &&
-          before != (league!.season, league!.phase) &&
-          (before.$1 != league!.season || league!.phase.betweenSeasons)) {
+      // After a trade or between seasons, a half-made lineup may name players
+      // who have left.
+      if (before != null && !setEquals(before, _rosterIds())) {
         lineDraft = null;
+        tonightDraft = null;
       }
       // An order still on its way must not appear to be undone.
-      if (_pending > 0 && _pendingPlan != null) {
+      if (_pending > 0 &&
+          _pendingPlan != null &&
+          validatePlan(league!.userTeam, _pendingPlan!) == null) {
         league!.userTeam.plan = _pendingPlan!;
+      }
+      if (_pending > 0 &&
+          _tonightSent &&
+          (_pendingTonight == null ||
+              validatePlan(league!.userTeam, _pendingTonight!) == null)) {
+        league!.userTeam.tonight = _pendingTonight;
       }
     }
     final view = league;
@@ -332,11 +421,15 @@ class GameController extends ChangeNotifier {
       } on ApiException catch (e) {
         problem = e.message;
         _pendingPlan = null;
+        _tonightSent = false;
         if (e.status == 401) await _forget();
       }
       _pending--;
       _epoch++;
-      if (_pending == 0) _pendingPlan = null;
+      if (_pending == 0) {
+        _pendingPlan = null;
+        _tonightSent = false;
+      }
       // Fetch everything again, which also undoes a refused change.
       _revision = null;
       await _pollNow();
@@ -371,6 +464,34 @@ class GameController extends ChangeNotifier {
     return submitPlan(plan);
   }
 
+  /// Sets the lines for the next game only, or clears them with null. The usual
+  /// lines play again once that game has been played.
+  Future<String?> submitTonight(GamePlan? plan) {
+    final view = league!;
+    if (plan != null) {
+      final problem = validatePlan(view.userTeam, plan);
+      if (problem != null) return Future.value(problem);
+    }
+    tonightDraft = null;
+    view.userTeam.tonight = plan;
+    _pendingTonight = plan;
+    _tonightSent = true;
+    _changed();
+    return _order(() => api.post('plan/tonight', {'plan': plan?.toJson()}));
+  }
+
+  /// Sets the roles the club needs, for the scouts and the trade targets.
+  Future<String?> setNeeds(Set<Role> roles) {
+    final view = league!;
+    view.userTeam.operations.needs
+      ..clear()
+      ..addAll(roles);
+    _changed();
+    return _order(() => api.post('scout/needs', {
+          'roles': [for (final r in roles) r.name],
+        }));
+  }
+
   // --------------------------------------------------------------- contracts
 
   /// Sends an offer. Returns the player's answer, or else why the offer never
@@ -385,10 +506,14 @@ class GameController extends ChangeNotifier {
         'years': terms.years,
       });
       reply = ContractReply(data['accepted'] as bool,
-          data['message'] as String, data['offersLeft'] as int);
+          data['message'] as String,
+          talksOver: data['talksOver'] as bool);
     });
     return (reply, problem);
   }
+
+  Future<String?> cut(String playerId) =>
+      _order(() => api.post('contract/cut', {'playerId': playerId}));
 
   Future<String?> setLetGo(String playerId, bool letGo) => _order(() =>
       api.post('contract/letgo', {'playerId': playerId, 'letGo': letGo}));
@@ -403,31 +528,176 @@ class GameController extends ChangeNotifier {
   Future<String?> withdrawBid(String playerId) => _order(
       () => api.post('freeagent/withdraw', {'playerId': playerId}));
 
+  // ------------------------------------------------------- trades and the club
+
+  /// Returns what came of the offer, or else why it could not be made.
+  /// Money is in thousands, one side each way.
+  Future<(TradeReply?, String?)> proposeTrade(
+      String otherId, List<String> give, List<String> get,
+      {int cashGive = 0, int cashGet = 0}) async {
+    TradeReply? reply;
+    final problem = await _order(() async {
+      final data = await api.post('trade/propose', {
+        'with': otherId,
+        'give': give,
+        'get': get,
+        'cashGive': cashGive,
+        'cashGet': cashGet,
+      });
+      reply = TradeReply(
+          TradeOutcome.values.byName(data['outcome'] as String),
+          data['message'] as String);
+    });
+    return (reply, problem);
+  }
+
+  Future<String?> answerTrade(String offerId, bool accept) => _order(() => api
+      .post('trade/answer', {'offerId': offerId, 'accept': accept}));
+
+  Future<String?> cancelTrade(String offerId) =>
+      _order(() => api.post('trade/cancel', {'offerId': offerId}));
+
+  Future<String?> hire(String candidateId) =>
+      _order(() => api.post('staff/hire', {'candidateId': candidateId}));
+
+  Future<String?> dismiss(StaffRole role) =>
+      _order(() => api.post('staff/dismiss', {'role': role.name}));
+
+  Future<String?> upgrade(Facility facility) => _order(
+      () => api.post('facility/upgrade', {'facility': facility.name}));
+
+  // ---------------------------------------------------- scouting and the draft
+
+  Future<String?> hireScout(String candidateId) => _order(
+      () => api.post('scout/hire', {'candidateId': candidateId}));
+
+  Future<String?> releaseScout(String scoutId) =>
+      _order(() => api.post('scout/release', {'scoutId': scoutId}));
+
+  Future<String?> assignScout(String scoutId, ScoutTask task) => _order(() =>
+      api.post('scout/assign', {'scoutId': scoutId, 'task': task.name}));
+
+  /// A player someone asked to trade for: their club, then the player. The
+  /// trade screen takes it from here.
+  (String, String)? wantedTrade;
+
+  void lookToTrade(String teamId, String playerId) {
+    wantedTrade = (teamId, playerId);
+    show(managementSection, 1);
+  }
+
+
+  /// Two looks at a player in the next game, from the club's best scout.
+  Future<String?> scoutNow(String playerId) => _order(() => api
+      .post('scout/focus', {'playerId': playerId, 'mode': 'now'}));
+
+  /// Puts a player first in line for the next game's scouting.
+  Future<String?> scoutPriority(String playerId) => _order(() => api
+      .post('scout/focus', {'playerId': playerId, 'mode': 'priority'}));
+
+  /// Drops any scouting asked for on a player.
+  Future<String?> scoutCancel(String playerId) => _order(() => api
+      .post('scout/focus', {'playerId': playerId, 'mode': 'cancel'}));
+
+  Future<String?> draftPick(String prospectId) =>
+      _order(() => api.post('draft/pick', {'playerId': prospectId}));
+
+  Future<String?> callUp(String prospectId) =>
+      _order(() => api.post('prospect/callup', {'playerId': prospectId}));
+
+  Future<String?> releaseProspect(String prospectId) => _order(
+      () => api.post('prospect/release', {'playerId': prospectId}));
+
+  // -------------------------------------------------------------- navigation
+
+  /// The last place a shortcut asked to go, as (section, tab). [shortcuts]
+  /// counts them, so that asking for the same place again still works.
+  (int, int)? destination;
+  int shortcuts = 0;
+
+  void show(int section, int tab) {
+    destination = (section, tab);
+    shortcuts++;
+    _changed();
+  }
+
+  // ------------------------------------------------------------------ inbox
+
+  /// The newest news item already read, by this device.
+  String? _readUpTo;
+  String? _readTeam;
+
+  String get _readKey => 'hockey_dynasty_inbox_${league?.userTeamId}';
+
+  int get unreadNews {
+    final news = league?.news ?? const <NewsItem>[];
+    if (_readTeam != league?.userTeamId) _loadRead();
+    final at = news.indexWhere((n) => '${n.timeMs}|${n.text}' == _readUpTo);
+    return at < 0 ? news.length : at;
+  }
+
+  Future<void> _loadRead() async {
+    final team = league?.userTeamId;
+    _readTeam = team;
+    _readUpTo = null;
+    if (team == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    _readUpTo = prefs.getString(_readKey);
+    _changed();
+  }
+
+  Future<void> markNewsRead() async {
+    final newest = league?.news.firstOrNull;
+    if (newest == null) return;
+    _readUpTo = '${newest.timeMs}|${newest.text}';
+    _changed();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_readKey, _readUpTo!);
+  }
+
   // ------------------------------------------------------------- line draft
 
   /// Line changes that leave a spot empty. The server only takes complete
   /// lineups, so they wait here until every spot is filled.
   GamePlan? lineDraft;
 
-  /// The lineup as the squad screen should show it.
-  GamePlan get linePlan => lineDraft ?? league!.userTeam.plan;
+  /// The same for the lines of the next game only.
+  GamePlan? tonightDraft;
 
-  int get emptySlots {
-    final plan = lineDraft;
+  /// The lineup as the squad screen should show it: the usual lines, or with
+  /// [tonight], the lines for the next game.
+  GamePlan linePlanFor({bool tonight = false}) => tonight
+      ? tonightDraft ?? league!.userTeam.tonight ?? league!.userTeam.plan
+      : lineDraft ?? league!.userTeam.plan;
+
+  GamePlan get linePlan => linePlanFor();
+
+  int emptySlotsFor({bool tonight = false}) {
+    final plan = tonight ? tonightDraft : lineDraft;
     if (plan == null) return 0;
     return [
       ...plan.forwardLines,
       ...plan.defensePairs,
       plan.goalies,
-      ...plan.powerPlay,
-      ...plan.penaltyKill,
     ].expand((l) => l).where((id) => id.isEmpty).length;
   }
 
+  int get emptySlots => emptySlotsFor();
+
   /// Moves players about, saving as soon as every spot is filled.
-  Future<String?> editLines(void Function(GamePlan plan) change) {
-    final next = linePlan.copy();
+  Future<String?> editLines(void Function(GamePlan plan) change,
+      {bool tonight = false}) {
+    final next = linePlanFor(tonight: tonight).copy();
     change(next);
+    if (tonight) {
+      tonightDraft = next;
+      if (emptySlotsFor(tonight: true) > 0) {
+        _changed();
+        return Future.value();
+      }
+      tonightDraft = null;
+      return submitTonight(next);
+    }
     lineDraft = next;
     if (emptySlots > 0) {
       _changed();
@@ -442,13 +712,19 @@ class GameController extends ChangeNotifier {
       goalies: next.goalies,
       powerPlay: next.powerPlay,
       penaltyKill: next.penaltyKill,
+      roles: next.roles,
+      shootout: next.shootout,
       tactics: saved.tactics,
       automation: saved.automation,
     ));
   }
 
-  void discardLineDraft() {
-    lineDraft = null;
+  void discardLineDraft({bool tonight = false}) {
+    if (tonight) {
+      tonightDraft = null;
+    } else {
+      lineDraft = null;
+    }
     _changed();
   }
 
@@ -470,6 +746,29 @@ class GameController extends ChangeNotifier {
 
   Future<String?> setSpeed(int value) => _order(
       () => api.post('dev/clock', {'action': 'speed', 'speed': value}));
+
+  /// Moves the shared clock to the next faceoff.
+  Future<String?> jumpToFaceoff() =>
+      _order(() => api.post('dev/clock', {'action': 'faceoff'}));
+
+  /// Changes this account's password. The server signs out every session when
+  /// it does, so this app is given a new one. Returns an explanation if it did
+  /// not work.
+  Future<String?> changePassword(String current, String next) async {
+    try {
+      final reply = await api
+          .post('account/password', {'current': current, 'next': next});
+      api.token = reply['token'] as String;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_tokenKey, api.token!);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  /// What the server says about itself, for the debug screen.
+  Future<Map<String, dynamic>> serverInfo() => api.get('debug/info');
 }
 
 class GameScope extends InheritedNotifier<GameController> {

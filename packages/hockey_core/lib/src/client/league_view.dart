@@ -3,8 +3,12 @@ library;
 
 import '../codec.dart';
 import '../models/contract.dart';
+import '../models/operations.dart';
 import '../models/team.dart';
 import '../models/player.dart';
+import '../models/review.dart';
+import '../models/scouting.dart';
+import '../models/trade.dart';
 import '../rules.dart';
 
 enum GameStatus { scheduled, live, finished }
@@ -82,6 +86,14 @@ class LeagueView {
     required this.teams,
     required this.freeAgents,
     required this.bids,
+    required this.tradeOffers,
+    required this.candidates,
+    required this.reviews,
+    required this.pickOwners,
+    required this.firstDraftSeason,
+    required this.draftClass,
+    required this.draft,
+    required this.scoutCandidates,
     required this.managers,
     required this.ready,
     required this.rounds,
@@ -105,6 +117,19 @@ class LeagueView {
       teams: list('teams', teamFromJson),
       freeAgents: list('freeAgents', playerFromJson),
       bids: bidsFromJson((j['bids'] as Map).cast()),
+      tradeOffers: list('offers', TradeOffer.fromJson),
+      candidates: list('candidates', StaffMember.fromJson),
+      pickOwners: (j['picks'] as Map).cast<String, String>(),
+      reviews: list('reviews', GameReview.fromJson),
+      firstDraftSeason: j['firstDraft'] as int,
+      draftClass: list(
+          'draftClass',
+          (p) => Prospect(playerFromJson(p), p['minorLeague'] as int,
+              p['club'] as String)),
+      draft: j['draft'] == null
+          ? null
+          : Draft.fromJson((j['draft'] as Map).cast()),
+      scoutCandidates: list('scoutCandidates', Scout.fromJson),
       managers: (j['managers'] as Map).cast<String, String>(),
       ready: (j['ready'] as List).cast<String>().toSet(),
       rounds: list('rounds', RoundView.fromJson),
@@ -130,6 +155,64 @@ class LeagueView {
 
   /// This club's own bids, by free agent id.
   final Map<String, ContractTerms> bids;
+
+  /// Trades this club has offered or been offered.
+  final List<TradeOffer> tradeOffers;
+
+  /// Who this club could hire this year.
+  final List<StaffMember> candidates;
+
+  /// This club's recent game reviews, newest first.
+  final List<GameReview> reviews;
+
+  GameReview? reviewOf(String fixtureId) =>
+      reviews.where((r) => r.fixtureId == fixtureId).firstOrNull;
+
+  /// Draft picks that have changed hands.
+  final Map<String, String> pickOwners;
+  final int firstDraftSeason;
+
+  PickBook get pickBook => PickBook(
+      pickOwners, firstDraftSeason, [for (final t in teams) t.id]);
+
+  /// This season's prospects, until the draft is over. Their overalls are
+  /// unknown: see [reports].
+  final List<Prospect> draftClass;
+
+  /// The draft being held, or the last one held.
+  final Draft? draft;
+
+  /// What this club's scouts think, by prospect id.
+  Map<String, ScoutReport> get reports => {
+        for (final p in draftClass)
+          if (p.player.report case final report?) p.id: report
+      };
+
+  /// The scouts this club could hire this year.
+  final List<Scout> scoutCandidates;
+
+  /// Whether the draft has begun and is not yet over.
+  bool get drafting =>
+      phase == SeasonPhase.draft && (draft?.started ?? false);
+
+  /// The prospects still to be picked.
+  List<Prospect> get available {
+    final taken = {for (final p in draft?.picks ?? const []) p.playerId};
+    return [
+      for (final p in draftClass)
+        if (!taken.contains(p.id)) p
+    ];
+  }
+
+  /// Whether the club is in a game right now, which stops it trading.
+  bool isPlaying(String teamId) =>
+      currentRound?.games.any(
+          (f) => f.status == GameStatus.live && f.involves(teamId)) ??
+      false;
+
+  /// This club's budget next year, if this one ended as things stand.
+  int get projectedAllowance => allowanceAfterSeason(
+      userTeam, standings(), series, config.playoffTeams);
 
   /// Team id to the user name of its human manager.
   final Map<String, String> managers;

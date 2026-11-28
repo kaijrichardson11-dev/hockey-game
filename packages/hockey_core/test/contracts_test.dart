@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:hockey_core/engine.dart';
+import 'package:hockey_core/src/league/contracts.dart'
+    show lowestAppeal, patience;
 import 'package:test/test.dart';
 
 League newLeague([String secret = 'contracts']) =>
@@ -21,8 +23,14 @@ void openFreeAgency(League league) {
 
 void startNextSeason(League league) {
   final season = league.season;
-  if (league.phase != SeasonPhase.freeAgency) openFreeAgency(league);
-  league.advanceTo(league.nextSeasonStartMs);
+  if (!(league.phase == SeasonPhase.freeAgency ||
+      league.phase == SeasonPhase.finalCuts)) {
+    openFreeAgency(league);
+  }
+  // A manager over the cap adds a step for final cuts.
+  while (league.season == season) {
+    league.advanceTo(league.nextSeasonStartMs);
+  }
   expect(league.season, season + 1);
 }
 
@@ -122,7 +130,7 @@ void main() {
                   ContractTerms(salary, p.asking!.years),
                   copy.config.salaryCap) !=
               null) {
-            return const ContractReply(false, 'no room', 0);
+            return const ContractReply(false, 'no room');
           }
           return copy
               .offerContract(
@@ -131,7 +139,7 @@ void main() {
         }
 
         expect(offer(.80).accepted, isFalse, reason: p.name);
-        if (offer(.95).accepted) bargains++;
+        if (offer(.97).accepted) bargains++;
         if (tried >= 25) break;
       }
       if (tried >= 25) break;
@@ -156,20 +164,79 @@ void main() {
             ContractTerms(player.asking!.salary, maxContractYears))
         .$2;
     expect(reply.accepted, isFalse);
-    expect(reply.message, contains('length'));
+    expect(reply.message, contains('The money works'));
   });
 
-  test('three refusals end talks for the season', () {
+  test('patience varies, and running out of it ends talks', () {
+    final seen = <int>{};
     final league = newLeague('talks');
+    for (final team in league.teams) {
+      for (final p in expiring(team)) {
+        seen.add(patience(league.secret, league.season, p));
+      }
+    }
+    expect(seen, {3, 4, 5});
+
     final player = expiring(league.team('t0'))
         .reduce((a, b) => a.asking!.salary > b.asking!.salary ? a : b);
-    const lowball = ContractTerms(minSalary, 1);
-    for (var left = 2; left >= 0; left--) {
-      final reply = league.offerContract('t0', player.id, lowball).$2;
+    final lasts = patience(league.secret, league.season, player);
+    // Close offers use one turn of patience each.
+    final floor = lowestAppeal(league.secret, league.season, player);
+    final near = ContractTerms(
+        (floor * .97 / salaryStep).floor() * salaryStep,
+        player.asking!.years);
+    for (var i = 1; i <= lasts; i++) {
+      final reply = league.offerContract('t0', player.id, near).$2;
       expect(reply.accepted, isFalse);
-      expect(reply.offersLeft, left);
+      expect(reply.talksOver, i == lasts, reason: 'offer $i of $lasts');
     }
+    expect(player.contract.turnedDown, hasLength(lasts));
     expect(() => signAtAsking(league, player), throwsArgumentError);
+  });
+
+  test('a lowball insults: it costs patience and raises the price', () {
+    final league = newLeague('insult');
+    final player = expiring(league.team('t0'))
+        .reduce((a, b) => a.asking!.salary > b.asking!.salary ? a : b);
+    final before = lowestAppeal(league.secret, league.season, player);
+    final reply = league
+        .offerContract('t0', player.id, const ContractTerms(minSalary, 1))
+        .$2;
+    expect(reply.message, contains('insulted'));
+    expect(player.contract.rejections, 2);
+    expect(lowestAppeal(league.secret, league.season, player),
+        closeTo(before * 1.04, .01));
+  });
+
+  test('the lowest price can be found by offering', () {
+    final league = newLeague('search');
+    final player = affordable(league);
+    final floor = lowestAppeal(league.secret, league.season, player);
+    final under = ContractTerms(
+        (floor * .95 / salaryStep).floor() * salaryStep, player.asking!.years);
+    final close = league.offerContract('t0', player.id, under).$2;
+    expect(close.accepted, isFalse);
+    expect(close.message, anyOf(contains('close'), contains('not far off')));
+    final enough = ContractTerms(
+        (floor / salaryStep).ceil() * salaryStep, player.asking!.years);
+    expect(league.offerContract('t0', player.id, enough).$2.accepted, isTrue);
+  });
+
+  test('players want a real raise for holding their level', () {
+    final league = newLeague('raises');
+    var raises = 0, held = 0;
+    for (final t in league.teams) {
+      for (final p in expiring(t)) {
+        if (p.age > 31 ||
+            p.contract.salary <= minSalary ||
+            p.contract.salary * 1.1 > maxSalary(league.config.salaryCap)) {
+          continue;
+        }
+        held++;
+        if (p.asking!.salary >= p.contract.salary * 1.08) raises++;
+      }
+    }
+    expect(raises, held);
   });
 
   test('impossible offers are refused before they reach the player', () {
@@ -229,11 +296,11 @@ void main() {
     final ids = {for (final p in team.roster) p.id};
     expect(ids.containsAll(stayers), isTrue);
     expect(leaving.any((p) => ids.contains(p.id)), isFalse);
-    expect(team.roster, hasLength(25));
+    expect(team.roster, hasLength(rosterSize));
     expect(shape(team), before);
-    expect(ids, hasLength(25));
-    expect({for (final p in team.roster) p.number}, hasLength(25));
-    expect({for (final p in team.roster) p.lastName}, hasLength(25));
+    expect(ids, hasLength(rosterSize));
+    expect({for (final p in team.roster) p.number}, hasLength(rosterSize));
+    expect({for (final p in team.roster) p.lastName}, hasLength(rosterSize));
     expect(validatePlan(team, team.plan), isNull);
     expect(
         league.newsFor('t0').where((n) => n.text.contains('called up')),
@@ -241,7 +308,7 @@ void main() {
     final callUps =
         team.roster.where((p) => !stayers.contains(p.id)).toList();
     for (final p in callUps) {
-      expect(p.age, inInclusiveRange(18, 21));
+      expect(p.age, inInclusiveRange(19, 27));
       expect((p.contract.salary, p.contract.years), (minSalary, 2));
       expect(p.overall, greaterThan(0));
     }
@@ -253,7 +320,8 @@ void main() {
   test('automatic re-signing keeps players, except those told to go', () {
     final league = newLeague('auto');
     final team = league.team('t0');
-    final wanted = expiring(team)
+    // Older players may retire rather than re-sign, so this keeps to the young.
+    final wanted = [for (final p in expiring(team)) if (p.age < 31) p]
       ..sort((a, b) => b.overall.compareTo(a.overall));
     final star = wanted.first;
     final unwanted = wanted[1];
@@ -295,8 +363,9 @@ void main() {
       for (final team in league.teams) {
         expect(payroll(team), lessThanOrEqualTo(league.config.salaryCap),
             reason: '${team.name} in season ${league.season}');
-        expect(team.roster, hasLength(25));
-        expect(shape(team), {Position.d: 8, Position.g: 3});
+        expect(team.roster, hasLength(rosterSize));
+        expect(shape(team),
+            {Position.d: rosterDefense, Position.g: rosterGoalies});
         expect(validatePlan(team, team.plan), isNull, reason: team.name);
       }
     }
@@ -394,9 +463,10 @@ void main() {
         final real = league.team(team.id).player(p.id);
         expect((p.contract.salary, p.contract.years),
             (real.contract.salary, real.contract.years));
-        expect(p.asking != null, own);
+        expect(p.asking, isNull, reason: 'demands are never sent');
         if (!own) {
           expect((p.contract.rejections, p.contract.letGo), (0, false));
+          expect(p.contract.turnedDown, isEmpty);
         }
       }
       expect(payroll(team), payroll(league.team(team.id)));

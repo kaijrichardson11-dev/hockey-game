@@ -93,17 +93,28 @@ const _guide = <Role, RoleInfo>{
     useThem: 'Great behind a Speedster. Avoid pairing with others who need '
         'the puck.',
   ),
+  Role.ironManD: RoleInfo(
+    inGame: 'Tires much more slowly than anyone, both during a game and from '
+        'one game to the next. Makes no difference to which goalie you start.',
+    strengths: 'Stamina and balance',
+    weaknesses: 'Speed and shot power',
+    useThem: 'Put him on the top pair, or use ice time that leans on your '
+        'stars: he can take it.',
+  ),
   Role.twoWayD: RoleInfo(
-    inGame: 'A little more often the one who challenges the puck carrier.',
-    strengths: 'Positioning and stamina',
-    weaknesses: 'No major weakness, and no standout skill',
-    useThem: 'The easiest defenseman to pair.',
+    inGame: 'Stays sound in its own zone and joins the rush when the puck is '
+        'won. Rarely out of position.',
+    strengths: 'Positioning, interceptions and stamina',
+    weaknesses: 'No big weakness, and no standout shot',
+    useThem: 'A steady partner for any defender, and a dependable third pair.',
   ),
   Role.bruiserD: RoleInfo(
-    inGame: 'Lands far more hits than most.',
-    strengths: 'Strength, balance and shot blocking',
-    weaknesses: 'Discipline, passing and speed. Takes more penalties',
-    useThem: 'Give the Bruiser a partner who can move the puck.',
+    inGame: 'Lands far more hits than most. Takes more penalties than a steady '
+        'defender.',
+    strengths: 'Strength, balance, shot blocking and positioning',
+    weaknesses: 'Discipline, passing and vision',
+    useThem: 'Pair with a defender who can move the puck, or put him on the '
+        'third pair and let the other team pay for the minutes.',
   ),
   Role.offensiveD: RoleInfo(
     inGame: 'Moves the puck and shoots far more than a Defensive Defenseman.',
@@ -117,39 +128,18 @@ const _guide = <Role, RoleInfo>{
     weaknesses: 'Shooting and vision',
     useThem: 'Pair with an Offensive Defenseman. Useful killing penalties.',
   ),
-  Role.reflexG: RoleInfo(
-    inGame: 'Stops more or fewer shots depending on which defensemen are on '
-        'the ice. See the pairings below.',
-    strengths: 'Reflexes',
-    weaknesses: 'Positioning and rebound control',
-    useThem: 'Judge goalies mainly on their save percentage over many games.',
-  ),
-  Role.positioningG: RoleInfo(
-    inGame: 'Stops more or fewer shots depending on which defensemen are on '
-        'the ice. See the pairings below.',
-    strengths: 'Positioning and rebound control',
-    weaknesses: 'Reflexes',
-    useThem: 'Judge goalies mainly on their save percentage over many games.',
-  ),
-  Role.hybridG: RoleInfo(
-    inGame: 'Stops more or fewer shots depending on which defensemen are on '
-        'the ice. See the pairings below.',
-    strengths: 'Rebound control, with balanced reflexes and positioning',
-    weaknesses: 'No major weakness',
-    useThem: 'Judge goalies mainly on their save percentage over many games.',
+  Role.goalie: RoleInfo(
+    inGame: 'Stops shots.',
+    strengths: 'Reflexes and positioning',
+    weaknesses: 'None in particular',
+    useThem: 'Give the backup games: goalies tire quickly.',
   ),
 };
 
 RoleInfo roleInfo(Role role) => _guide[role]!;
 
-/// Every pairing [role] takes part in, most helpful first. Goalies have
-/// [goalieFitsFor] instead.
+/// Every pairing [role] takes part in, most helpful first. Goalies have none.
 List<RoleCombo> combosFor(Role role) =>
     [for (final c in roleCombos) if (c.a == role || c.b == role) c]
       ..sort((a, b) => b.value.compareTo(a.value));
 
-/// Pairings between a goalie style and a defenseman, for either side of one.
-List<GoalieFit> goalieFitsFor(Role role) => [
-      for (final f in goalieFits)
-        if (f.goalie == role || f.defense == role) f
-    ]..sort((a, b) => b.value.compareTo(a.value));

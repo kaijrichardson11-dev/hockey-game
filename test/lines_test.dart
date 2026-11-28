@@ -19,7 +19,7 @@ void main() {
       .id;
 
   const first = Slot(SlotGroup.forwards, 0, 0);
-  const last = Slot(SlotGroup.forwards, 3, 2);
+  const last = Slot(SlotGroup.forwards, 2, 2);
 
   test('dragging between lines swaps the two players', () {
     final plan = fresh();
@@ -42,7 +42,7 @@ void main() {
   test('a player can move into a spot left empty', () {
     final plan = fresh();
     final a = first.playerIn(plan);
-    plan.forwardLines[3][2] = '';
+    plan.forwardLines[2][2] = '';
     applyDrop(plan, from(plan, first), last);
     expect((first.playerIn(plan), last.playerIn(plan)), ('', a));
   });
@@ -59,28 +59,21 @@ void main() {
     expect(canDrop(team, plan, from(plan, first), last), isTrue);
   });
 
-  test('special teams never list a player twice in one unit', () {
-    final slots = [
-      for (final group in [SlotGroup.powerPlay, SlotGroup.penaltyKill])
-        for (var row = 0; row < 2; row++)
-          for (var col = 0; col < group.of(fresh())[row].length; col++)
-            Slot(group, row, col)
-    ];
-    final skaters =
-        team.roster.where((p) => p.position != Position.g).toList();
-    // Every drag the screen allows, from another unit or from the bench.
-    for (final target in slots) {
-      for (final drag in [
-        for (final s in slots) from(fresh(), s),
-        for (final p in skaters) Dragged(p.id),
-      ]) {
-        final plan = fresh();
-        if (!canDrop(team, plan, drag, target)) continue;
-        applyDrop(plan, drag, target);
-        expect(target.playerIn(plan), drag.playerId);
-        expect(validatePlan(team, plan), isNull,
-            reason: '${drag.from?.group} to ${target.group}');
-      }
-    }
+  test('team roles go to skaters, one letter each', () {
+    final plan = fresh();
+    expect(plan.roles.keys, containsAll(TeamRole.values));
+    final captain = plan.roles[TeamRole.captain]!;
+    final assistant = plan.roles[TeamRole.assistant1]!;
+    // Giving the captain an assistant's letter swaps the two.
+    plan.giveRole(TeamRole.assistant1, captain);
+    expect(plan.roles[TeamRole.assistant1], captain);
+    expect(plan.roles[TeamRole.captain], assistant);
+    expect(validatePlan(team, plan), isNull);
+    // The other two jobs may go to someone with a letter.
+    plan.giveRole(TeamRole.quarterback, captain);
+    expect(validatePlan(team, plan), isNull);
+    plan.roles[TeamRole.anchor] =
+        team.roster.firstWhere((p) => p.position == Position.g).id;
+    expect(validatePlan(team, plan), isNotNull);
   });
 }

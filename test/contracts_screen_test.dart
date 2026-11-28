@@ -18,7 +18,7 @@ void main() {
         (tester) async {
       final server = app.TestServer();
       final game = await app.boot(tester, server, size);
-      await app.join(tester, 'alice', 'Aurora Bay Wardens');
+      await app.join(tester, 'alice');
       if (size.width < 760) {
         await app.tap(tester, find.byTooltip('Open navigation menu'));
         await app.tap(
@@ -58,22 +58,30 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
       }
 
-      // Offer exactly what they ask.
+      // Make an offer without knowing their price.
       await show(inRow(player, 'Make an offer'));
       await app.tap(tester, inRow(player, 'Make an offer'));
       expect(find.byType(OfferDialog), findsOneWidget);
-      expect(find.text('Asking ${describeTerms(player.asking!)}.'),
-          findsOneWidget);
+      // What they want is not shown anywhere.
+      expect(find.textContaining('Asking'), findsNothing);
+      expect(find.textContaining('Wants'), findsNothing);
       expect(tester.takeException(), isNull);
+      // The most there is room for, at the length they want, is enough.
+      final top = tester.getRect(find.byType(Slider));
+      await tester.tapAt(Offset(top.right - 2, top.center.dy));
+      await tester.pump();
+      await app.tap(tester,
+          find.widgetWithText(ChoiceChip, '${player.asking!.years} yr'));
       await app.tap(tester, find.text('Send offer'));
       expect(find.byType(OfferDialog), findsNothing);
-      expect(player.contract.extension, player.asking);
+      final signed = player.contract.extension!;
+      expect(signed.years, player.asking!.years);
       expect(find.textContaining('accepts the offer'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await show(row(player));
-      expect(
-          inRow(player, 'Re-signed: ${describeTerms(player.asking!)}'),
+      expect(inRow(player, 'Re-signed: ${describeTerms(signed)}'),
           findsOneWidget);
+
       expect(inRow(player, 'Make an offer'), findsNothing);
 
       await show(inRow(other, 'Let go'));
@@ -93,8 +101,9 @@ void main() {
       if (other.asking!.salary > minSalary * 2) {
         await app.tap(tester, find.text('Send offer'));
         expect(find.byType(OfferDialog), findsOneWidget);
-        expect(other.contract.rejections, 1);
-        expect(find.textContaining('2 offers left'), findsWidgets);
+        // A lowball insults: it uses extra patience.
+        expect(other.contract.rejections, 2);
+        expect(find.textContaining('insulted'), findsOneWidget);
       }
       await app.tap(tester, find.text('Close'));
 

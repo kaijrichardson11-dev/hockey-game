@@ -38,6 +38,8 @@ class Harness {
     FakeClock? clock,
     bool dev = false,
     int failedLogins = 10,
+    int registrations = 100,
+    bool behindCloudflare = false,
   }) async {
     final time = clock ?? FakeClock();
     final world = WorldService.open(db ?? Database.memory(),
@@ -51,7 +53,8 @@ class Harness {
             devMode: dev,
             passwordIterations: 100,
             failedLoginsPer5Min: failedLogins,
-            registrationsPerHour: 100));
+            registrationsPerHour: registrations,
+            behindCloudflare: behindCloudflare));
     return Harness._(world, await io.serve(api.handle, '127.0.0.1', 0));
   }
 
@@ -63,9 +66,14 @@ class Harness {
   }
 
   Future<Reply> send(String method, String path,
-      {String? token, Object? json, String? raw, String? contentType}) async {
+      {String? token,
+      Object? json,
+      String? raw,
+      String? contentType,
+      Map<String, String>? headers}) async {
     final request = http.Request(
         method, Uri.parse('http://127.0.0.1:${server.port}/$path'));
+    if (headers != null) request.headers.addAll(headers);
     if (token != null) request.headers['authorization'] = 'Bearer $token';
     if (json != null || raw != null) {
       request.bodyBytes = utf8.encode(raw ?? jsonEncode(json));
@@ -184,11 +192,38 @@ void main() {
         ('GET', 'api/sync'),
         ('GET', 'api/teams'),
         ('PUT', 'api/plan'),
+        ('POST', 'api/plan/tonight'),
+        ('POST', 'api/scout/needs'),
         ('GET', 'api/games/s1-r0-g0'),
       ]) {
         expect((await h.send(method, path)).status, 401, reason: path);
         expect((await h.send(method, path, token: 'nonsense')).status, 401);
       }
+    });
+  });
+
+  group('behind a tunnel', () {
+    Future<Reply> join(Harness h, String name, String address) => h.send(
+        'POST', 'api/register',
+        headers: {'cf-connecting-ip': address},
+        json: {'username': name, 'password': 'hunter2hunter'});
+
+    test('each visitor has their own new-account limit', () async {
+      final h = await Harness.start(behindCloudflare: true, registrations: 2);
+      addTearDown(h.stop);
+      expect((await join(h, 'alice', '203.0.113.1')).status, 200);
+      expect((await join(h, 'bobby', '203.0.113.1')).status, 200);
+      expect((await join(h, 'carol', '203.0.113.1')).status, 429);
+      expect((await join(h, 'dave', '203.0.113.2')).status, 200);
+    });
+
+    test('without the setting, every visitor shares the connection limit',
+        () async {
+      final h = await Harness.start(registrations: 2);
+      addTearDown(h.stop);
+      expect((await join(h, 'alice', '203.0.113.1')).status, 200);
+      expect((await join(h, 'bobby', '203.0.113.2')).status, 200);
+      expect((await join(h, 'carol', '203.0.113.3')).status, 429);
     });
   });
 
@@ -351,6 +386,34 @@ void main() {
       expect((await h.league(alice)).userTeam.plan.tactics.pressure, 5);
     });
 
+    test('lines for one game and team needs are checked like the rest',
+        () async {
+      final alice = await h.manager('alice', 't0');
+      final good = (await h.league(alice)).userTeam.plan.toJson();
+      Future<int> tonight(Object? json) async => (await h.send(
+              'POST', 'api/plan/tonight',
+              token: alice, json: json))
+          .status;
+
+      expect(await tonight({'plan': {...good, 'f': [[1, 2, 3]]}}), 400);
+      expect(await tonight({'plan': 'hello'}), 400);
+      expect(await tonight({'plan': good}), 200);
+      expect(h.world.league.team('t0').tonight, isNotNull);
+      expect(await tonight({'plan': null}), 200);
+      expect(h.world.league.team('t0').tonight, isNull);
+
+      Future<int> needs(Object? roles) async => (await h.send(
+              'POST', 'api/scout/needs',
+              token: alice, json: {'roles': roles}))
+          .status;
+      expect(await needs(['sharpshooter', 'nonsense']), 400);
+      expect(await needs('sharpshooter'), 400);
+      expect(await needs(['sharpshooter']), 200);
+      expect(h.world.league.team('t0').operations.needs, {Role.sharpshooter});
+      expect(await needs(['goalie']), 200);
+      expect(h.world.league.team('t0').operations.needs, {Role.goalie});
+    });
+
     test('responses hold nothing secret or belonging to a rival', () async {
       final alice = await h.manager('alice', 't0');
       await h.manager('bob', 't1');
@@ -391,12 +454,80 @@ void main() {
       expect((await h.send('GET', 'api/sync', token: alice)).status, 200);
     });
 
-    test('the clock cannot be moved outside development mode', () async {
+    test('any manager can change the clock speed, outside development mode',
+        () async {
       final alice = await h.manager('alice', 't0');
       final reply = await h.send('POST', 'api/dev/clock',
-          token: alice, json: {'action': 'faceoff'});
-      expect(reply.status, 404);
-      expect(h.world.league.worldMs, 0);
+          token: alice, json: {'action': 'speed', 'speed': 60});
+      expect(reply.status, 200, reason: reply.raw);
+      expect(h.world.speed, 60);
+
+      final bad = await h.send('POST', 'api/dev/clock',
+          token: alice, json: {'action': 'speed', 'speed': 7});
+      expect(bad.status, 400);
+      expect(h.world.speed, 60);
+    });
+
+    test('the clock needs a signed-in manager', () async {
+      final reply = await h.send('POST', 'api/dev/clock',
+          json: {'action': 'speed', 'speed': 60});
+      expect(reply.status, 401);
+      expect(h.world.speed, 1);
+    });
+
+    test('a round can only be finished once it has started', () async {
+      final alice = await h.manager('alice', 't0');
+      final before = h.world.league.worldMs;
+      final reply = await h.send('POST', 'api/dev/clock',
+          token: alice, json: {'action': 'finishRound'});
+      expect(reply.status, 409);
+      expect(reply.body['error'], contains('Jump to faceoff'));
+      expect(h.world.league.worldMs, before);
+    });
+
+    test('the debug details need a sign-in and hold nothing hidden', () async {
+      final alice = await h.manager('alice', 't0');
+      expect((await h.send('GET', 'api/debug/info')).status, 401);
+      final info = await h.send('GET', 'api/debug/info', token: alice);
+      expect(info.status, 200, reason: info.raw);
+      expect(info.body['engineVersion'], engineVersion);
+      expect(info.body.containsKey('revision'), isTrue);
+      expect(info.raw.contains('hidden'), isFalse);
+    });
+
+    test('a password can be changed, which signs out every session', () async {
+      final alice = await h.manager('alice', 't0');
+      final login = await h.send('POST', 'api/login',
+          json: {'username': 'alice', 'password': 'hunter2hunter'});
+      final other = login.body['token'] as String;
+
+      final wrong = await h.send('POST', 'api/account/password',
+          token: alice, json: {'current': 'not-it-at-all', 'next': 'new-pass-1'});
+      expect(wrong.status, 401);
+
+      final short = await h.send('POST', 'api/account/password',
+          token: alice, json: {'current': 'hunter2hunter', 'next': 'short'});
+      expect(short.status, 400);
+
+      final changed = await h.send('POST', 'api/account/password',
+          token: alice,
+          json: {'current': 'hunter2hunter', 'next': 'new-pass-1'});
+      expect(changed.status, 200, reason: changed.raw);
+      final fresh = changed.body['token'] as String;
+
+      expect((await h.send('GET', 'api/me', token: alice)).status, 401);
+      expect((await h.send('GET', 'api/me', token: other)).status, 401);
+      expect((await h.send('GET', 'api/me', token: fresh)).status, 200);
+      expect(
+          (await h.send('POST', 'api/login',
+                  json: {'username': 'alice', 'password': 'hunter2hunter'}))
+              .status,
+          401);
+      expect(
+          (await h.send('POST', 'api/login',
+                  json: {'username': 'alice', 'password': 'new-pass-1'}))
+              .status,
+          200);
     });
 
     test('finished games can be fetched, unplayed ones cannot', () async {
@@ -473,14 +604,15 @@ void main() {
         });
 
     /// Someone in their last season whom the club has room to keep.
-    Player candidate(LeagueView view) => view.userTeam.roster.firstWhere((p) =>
+    Player candidate(Harness h) => h.world.league.team('t0').roster.firstWhere((p) =>
         validateOffer(
-            view.userTeam, p, p.asking!, view.config.salaryCap) ==
+            h.world.league.team('t0'), p, p.asking!,
+            h.world.league.config.salaryCap) ==
         null);
 
     test('a good offer is accepted and shows up for the manager', () async {
       final alice = await h.manager('alice', 't0');
-      final player = candidate(await h.league(alice));
+      final player = candidate(h);
       final reply = await offer(
           alice, player.id, player.asking!.salary, player.asking!.years);
       expect(reply.status, 200, reason: reply.raw);
@@ -491,26 +623,50 @@ void main() {
 
     test('a lowball is refused and counted', () async {
       final alice = await h.manager('alice', 't0');
-      final view = await h.league(alice);
-      final player = view.userTeam.roster
+      final player = h.world.league
+          .team('t0')
+          .roster
           .where((p) => p.contract.unsigned)
           .reduce((a, b) => a.asking!.salary > b.asking!.salary ? a : b);
       final reply = await offer(alice, player.id, minSalary, 1);
       expect(reply.status, 200, reason: reply.raw);
-      expect((reply.body['accepted'], reply.body['offersLeft']), (false, 2));
+      expect((reply.body['accepted'], reply.body['talksOver']), (false, false));
+      // Neither what they want nor how patient they are is ever sent.
+      final sync = await h.send('GET', 'api/sync', token: alice);
+      expect(sync.raw, isNot(contains('asking')));
+      expect(sync.raw, isNot(contains('patience')));
       expect(
           (await h.league(alice))
               .userTeam
               .player(player.id)
               .contract
               .rejections,
-          1);
+          2);
+    });
+
+    test('a manager can cut only their own players', () async {
+      final alice = await h.manager('alice', 't0');
+      final bob = await h.manager('bob', 't1');
+      final mine = (await h.league(alice))
+          .userTeam
+          .roster
+          .reduce((a, b) => a.contract.salary >= b.contract.salary ? a : b);
+      Future<int> cut(String token, Object? id) async => (await h.send(
+              'POST', 'api/contract/cut',
+              token: token, json: {'playerId': id, 'team': 't0'}))
+          .status;
+      expect(await cut(bob, mine.id), 400);
+      expect(await cut(alice, 5), 400);
+      expect(await cut(alice, mine.id), 200);
+      final team = (await h.league(bob)).team('t0');
+      expect(team.maybePlayer(mine.id), isNull);
+      expect(team.deadCap.single.name, mine.name);
     });
 
     test("nobody can deal with another club's players", () async {
-      final alice = await h.manager('alice', 't0');
+      await h.manager('alice', 't0');
       final bob = await h.manager('bob', 't1');
-      final theirs = candidate(await h.league(alice));
+      final theirs = candidate(h);
       final reply = await h.send('POST', 'api/contract/offer', token: bob, json: {
         'playerId': theirs.id,
         'salary': theirs.asking!.salary,
@@ -528,7 +684,7 @@ void main() {
 
     test('malformed contract requests are refused', () async {
       final alice = await h.manager('alice', 't0');
-      final player = candidate(await h.league(alice));
+      final player = candidate(h);
       for (final (salary, years) in <(Object?, Object?)>[
         ('1000', 2),
         (1000.5, 2),
@@ -552,11 +708,12 @@ void main() {
       var db = Database.open('${folder.path}/hockey.db');
       var server = await Harness.start(db: db, clock: clock);
       final alice = await server.manager('alice', 't0');
-      final player = candidate(await server.league(alice));
+      final player = candidate(server);
       final leaving = (await server.league(alice))
           .userTeam
           .roster
           .firstWhere((p) => p.contract.unsigned && p.id != player.id);
+      final agreed = player.asking!;
       await server.send('POST', 'api/contract/offer', token: alice, json: {
         'playerId': player.id,
         'salary': player.asking!.salary,
@@ -570,7 +727,8 @@ void main() {
       db = Database.open('${folder.path}/hockey.db');
       server = await Harness.start(db: db, clock: clock);
       final team = (await server.league(alice)).userTeam;
-      expect(team.player(player.id).contract.extension, player.asking);
+      expect(team.player(player.id).contract.extension, agreed);
+
       expect(team.player(leaving.id).contract.letGo, isTrue);
       await server.stop();
       db.close();
@@ -677,7 +835,10 @@ void main() {
       var guard = 0;
       while (server.world.league.phase != SeasonPhase.freeAgency) {
         await pass('faceoff');
-        await pass('finishRound');
+        // Some phases have no round in play, so there is nothing to finish.
+        final finish = await server.send('POST', 'api/dev/clock',
+            token: alice, json: {'action': 'finishRound'});
+        expect(finish.status, anyOf(200, 409), reason: finish.raw);
         expect(++guard, lessThan(60));
       }
       final view = await server.league(alice);
@@ -706,6 +867,315 @@ void main() {
       await server.stop();
       db.close();
       folder.deleteSync(recursive: true);
+    });
+  });
+
+  group('trades and the club', () {
+    /// A pair of players the rules let two clubs swap.
+    (String, String) pair(LeagueView view, String other) {
+      for (final a in view.userTeam.roster) {
+        for (final b in view.team(other).roster) {
+          if (a.position == b.position &&
+              a.contract.salary == b.contract.salary) {
+            return (a.id, b.id);
+          }
+        }
+      }
+      for (final a in view.userTeam.roster) {
+        for (final b in view.team(other).roster) {
+          if (a.position == b.position &&
+              (a.contract.salary - b.contract.salary).abs() < 500) {
+            return (a.id, b.id);
+          }
+        }
+      }
+      throw StateError('No pair.');
+    }
+
+    test('only the clubs involved can see or answer an offer', () async {
+      final h = await Harness.start();
+      final alice = await h.manager('alice', 't0');
+      final bob = await h.manager('bob', 't1');
+      final carol = await h.manager('carol', 't14');
+      final (give, get) = pair(await h.league(alice), 't1');
+      final reply = await h.send('POST', 'api/trade/propose',
+          token: alice,
+          // Claiming to be someone else changes nothing.
+          json: {
+            'with': 't1',
+            'give': [give],
+            'get': [get],
+            'team': 't14',
+          });
+      expect(reply.status, 200, reason: reply.raw);
+      expect(reply.body['outcome'], 'waiting');
+
+      final offer = (await h.league(bob)).tradeOffers.single;
+      expect((offer.fromId, offer.toId), ('t0', 't1'));
+      expect((await h.league(carol)).tradeOffers, isEmpty);
+
+      Future<int> answer(String token) async => (await h.send(
+              'POST', 'api/trade/answer',
+              token: token, json: {'offerId': offer.id, 'accept': true}))
+          .status;
+      expect(await answer(carol), 400);
+      expect(await answer(alice), 400);
+      expect(
+          (await h.send('POST', 'api/trade/cancel',
+                  token: bob, json: {'offerId': offer.id}))
+              .status,
+          400);
+      expect(await answer(bob), 200);
+      expect((await h.league(alice)).userTeam.maybePlayer(get), isNotNull);
+      await h.stop();
+    });
+
+    test('malformed trade, staff and facility requests are refused', () async {
+      final h = await Harness.start();
+      final alice = await h.manager('alice', 't0');
+      for (final (path, json) in <(String, Map<String, Object?>)>[
+        ('api/trade/propose', {'with': 't1', 'give': 'x', 'get': []}),
+        ('api/trade/propose', {'with': 't1', 'give': [1], 'get': [2]}),
+        ('api/trade/propose', {'with': 5, 'give': [], 'get': []}),
+        (
+          'api/trade/propose',
+          {'with': 't1', 'give': List.filled(500, 'a'), 'get': ['b']}
+        ),
+        ('api/trade/answer', {'offerId': 'o1', 'accept': 'yes'}),
+        ('api/trade/answer', {'offerId': 'o1', 'accept': true}),
+        ('api/staff/hire', {'candidateId': 'nobody'}),
+        ('api/staff/dismiss', {'role': 'owner'}),
+        ('api/staff/dismiss', {'role': 'coach'}),
+        ('api/facility/upgrade', {'facility': 'casino'}),
+        ('api/facility/upgrade', {}),
+      ]) {
+        final reply = await h.send('POST', path, token: alice, json: json);
+        expect(reply.status, 400, reason: '$path $json ${reply.raw}');
+      }
+      expect(
+          (await h.send('POST', 'api/facility/upgrade',
+                  json: {'facility': 'arena'}))
+              .status,
+          401);
+      await h.stop();
+    });
+
+    test('trades and spending survive a restart', () async {
+      final folder = Directory.systemTemp.createTempSync('hockey_club');
+      final clock = FakeClock();
+      var db = Database.open('${folder.path}/hockey.db');
+      var server = await Harness.start(db: db, clock: clock);
+      final alice = await server.manager('alice', 't0');
+      var view = await server.league(alice);
+      final coach =
+          view.candidates.firstWhere((m) => m.role == StaffRole.coach);
+      Future<Reply> post(String path, Object json) async {
+        final reply =
+            await server.send('POST', path, token: alice, json: json);
+        expect(reply.status, 200, reason: reply.raw);
+        return reply;
+      }
+
+      await post('api/staff/hire', {'candidateId': coach.id});
+      await post('api/facility/upgrade', {'facility': 'medical'});
+
+      // Find a trade the computer club will take.
+      String? give, get;
+      for (final a in view.userTeam.roster) {
+        for (final b in view.team('t1').roster) {
+          if (give != null || a.overall < b.overall + 6) continue;
+          final reply = await server.send('POST', 'api/trade/propose',
+              token: alice,
+              json: {
+                'with': 't1',
+                'give': [a.id],
+                'get': [b.id],
+              });
+          if (reply.body['outcome'] == 'done') (give, get) = (a.id, b.id);
+        }
+      }
+      expect(give, isNotNull);
+      await server.stop();
+      db.close();
+
+      db = Database.open('${folder.path}/hockey.db');
+      server = await Harness.start(db: db, clock: clock);
+      view = await server.league(alice);
+      expect(view.userTeam.maybePlayer(get!), isNotNull);
+      expect(view.userTeam.maybePlayer(give!), isNull);
+      expect(view.userTeam.operations.staff[StaffRole.coach]?.id, coach.id);
+      expect(view.userTeam.operations.level(Facility.medical), 2);
+      expect(view.userTeam.operations.left,
+          baseAllowance - coach.wage - upgradeCost(1));
+      await server.stop();
+      db.close();
+      folder.deleteSync(recursive: true);
+    });
+  });
+
+  group('scouting and the draft', () {
+    test('a live draft over the web, with a restart part way', () async {
+      final folder = Directory.systemTemp.createTempSync('hockey_draft');
+      final clock = FakeClock();
+      var db = Database.open('${folder.path}/hockey.db');
+      var server = await Harness.start(db: db, clock: clock, dev: true);
+      final alice = await server.manager('alice', 't0');
+      final bob = await server.manager('bob', 't1');
+
+      Future<Reply> post(String token, String path, Object json) =>
+          server.send('POST', path, token: token, json: json);
+      Future<void> ok(String token, String path, Object json) async {
+        final reply = await post(token, path, json);
+        expect(reply.status, 200, reason: reply.raw);
+      }
+
+      final scout = (await server.league(alice)).scoutCandidates.first;
+      await ok(alice, 'api/scout/hire', {'candidateId': scout.id});
+      await ok(
+          alice, 'api/scout/assign', {'scoutId': scout.id, 'task': 'prospects'});
+      // Bob can neither move nor release somebody else's scout.
+      expect(
+          (await post(bob, 'api/scout/assign',
+                  {'scoutId': scout.id, 'task': 'league'}))
+              .status,
+          400);
+      expect(
+          (await post(bob, 'api/scout/release', {'scoutId': scout.id}))
+              .status,
+          400);
+
+      var guard = 0;
+      while (server.world.league.phase != SeasonPhase.draft) {
+        await ok(alice, 'api/dev/clock', {'action': 'faceoff'});
+        // Some phases have no round in play, so there is nothing to finish.
+        final finish = await post(alice, 'api/dev/clock', {'action': 'finishRound'});
+        expect(finish.status, anyOf(200, 409), reason: finish.raw);
+        expect(++guard, lessThan(60));
+      }
+      var view = await server.league(alice);
+      expect(view.reports, isNotEmpty);
+      expect((await server.league(bob)).reports, isEmpty);
+      for (final p in view.draftClass) {
+        // At most the middle of the club's own estimate.
+        expect(p.player.overall, p.player.report?.mid ?? 0);
+      }
+
+      // Nobody picks before both have asked to start.
+      final someone = view.draftClass.first.id;
+      expect(
+          (await post(alice, 'api/draft/pick', {'playerId': someone})).status,
+          400);
+      await ok(alice, 'api/play', {'round': view.roundKey});
+      await ok(bob, 'api/play', {'round': view.roundKey});
+
+      view = await server.league(alice);
+      expect(view.drafting, isTrue);
+      final turn = view.draft!.onClock!;
+      final (token, other) = turn == 't0' ? (alice, bob) : (bob, alice);
+      final choice = view.available.last.id;
+      expect(
+          (await post(other, 'api/draft/pick',
+                  {'playerId': choice, 'team': turn, 'teamId': turn}))
+              .status,
+          400);
+      await ok(token, 'api/draft/pick', {'playerId': choice});
+      final made = (await server.league(alice)).draft!.picks.length;
+      await server.stop();
+      db.close();
+
+      db = Database.open('${folder.path}/hockey.db');
+      server = await Harness.start(db: db, clock: clock);
+      view = await server.league(alice);
+      expect(view.drafting, isTrue);
+      expect(view.draft!.picks.length, made);
+      expect(view.draft!.picks.map((p) => p.playerId), contains(choice));
+
+      // Left alone, the clock runs out on each turn until it is over.
+      guard = 0;
+      while (server.world.league.phase == SeasonPhase.draft) {
+        clock.pass(const Duration(seconds: 121));
+        server.world.tick();
+        expect(++guard, lessThan(12));
+      }
+      view = await server.league(token);
+      expect(view.phase, SeasonPhase.offseason);
+      expect(view.userTeam.prospects, hasLength(3));
+      expect(view.userTeam.prospects.every((p) => p.overall > 0), isTrue);
+      expect(view.draftClass, isEmpty);
+
+      final mine = view.userTeam.prospects.first.id;
+      expect(
+          (await post(other, 'api/prospect/release', {'playerId': mine}))
+              .status,
+          400);
+      await ok(token, 'api/prospect/release', {'playerId': mine});
+      await server.stop();
+      db.close();
+      folder.deleteSync(recursive: true);
+    });
+
+    test('money in a trade is checked on the server', () async {
+      final h = await Harness.start();
+      final alice = await h.manager('alice', 't0');
+      final mine = h.world.league.team('t0').roster.first;
+      final theirs = h.world.league.team('t1').roster.first;
+      Future<Reply> offer(Object cash) => h.send('POST', 'api/trade/propose',
+          token: alice,
+          json: {
+            'with': 't1',
+            'give': [mine.id],
+            'get': [theirs.id],
+            'cashGive': cash,
+          });
+      expect((await offer('lots')).status, 400);
+      expect((await offer(-5)).status, 400);
+      expect((await offer(maxTradeCash + 1)).status, 400);
+      await h.stop();
+    });
+
+    test('a club can ask its scouts about a player, or give one priority',
+        () async {
+      final h = await Harness.start();
+      final alice = await h.manager('alice', 't0');
+      final target = h.world.league.team('t1').roster.first;
+      Future<Reply> order(Object json) =>
+          h.send('POST', 'api/scout/focus', token: alice, json: json);
+
+      // Nobody to send yet.
+      expect((await order({'playerId': target.id, 'mode': 'now'})).status, 400);
+
+      final scout = (await h.league(alice)).scoutCandidates.first;
+      final hired = await h.send('POST', 'api/scout/hire',
+          token: alice, json: {'candidateId': scout.id});
+      expect(hired.status, 200, reason: hired.raw);
+      expect((await order({'playerId': target.id, 'mode': 'now'})).status, 200);
+      expect((await order({'playerId': target.id, 'mode': 'now'})).status, 400);
+      expect(
+          (await order({'playerId': target.id, 'mode': 'priority'})).status, 200);
+      expect(
+          (await order({'playerId': target.id, 'mode': 'cancel'})).status, 200);
+
+      expect((await order({'playerId': 'nobody', 'mode': 'now'})).status, 400);
+      expect((await order({'playerId': target.id, 'mode': 'loud'})).status, 400);
+      await h.stop();
+    });
+
+    test('malformed scouting and draft requests are refused', () async {
+      final h = await Harness.start();
+      final alice = await h.manager('alice', 't0');
+      for (final (path, json) in <(String, Map<String, Object?>)>[
+        ('api/scout/hire', {'candidateId': 5}),
+        ('api/scout/assign', {'scoutId': 'x', 'task': 'north'}),
+        ('api/scout/assign', {'scoutId': 'x', 'task': 99}),
+        ('api/scout/release', {}),
+        ('api/draft/pick', {'playerId': 'x'}),
+        ('api/prospect/callup', {'playerId': 'x'}),
+        ('api/prospect/release', {'playerId': null}),
+      ]) {
+        final reply = await h.send('POST', path, token: alice, json: json);
+        expect(reply.status, 400, reason: '$path $json ${reply.raw}');
+      }
+      await h.stop();
     });
   });
 
@@ -835,8 +1305,9 @@ void main() {
       clock.pass(const Duration(days: 40));
       db = Database.open('${folder.path}/hockey.db');
       final world = WorldService.open(db, realNow: clock.call);
-      expect(world.league.season, 2);
-      expect(world.league.champions, hasLength(1));
+      // Fifteen game seasons: two fit into 40 days.
+      expect(world.league.season, 3);
+      expect(world.league.champions, hasLength(2));
       // Last season's games are still on record.
       expect(db.result('s1-r0-g0'), isNotNull);
       final after = fingerprint(world.league);
@@ -845,6 +1316,27 @@ void main() {
       db = Database.open('${folder.path}/hockey.db');
       expect(fingerprint(WorldService.open(db, realNow: clock.call).league),
           after);
+      db.close();
+    });
+
+    test('an older world is told about the updates on its first start only',
+        () {
+      final db = Database.open('${folder.path}/notices.db');
+      final clock = FakeClock();
+      WorldService.open(db, realNow: clock.call);
+      // Saved the way an older server saved it: no record of announcements.
+      final stored = db.loadWorld()!;
+      final state = jsonDecode(stored.checkpoint) as Map<String, dynamic>
+        ..remove('announced');
+      db.saveCheckpoint(jsonEncode(state), stored.checkpointSeq, stored.engine);
+
+      int notices(WorldService world) => world.league.news
+          .where((n) => n.teamId == null && n.text.startsWith('Update '))
+          .length;
+      final first = WorldService.open(db, realNow: clock.call);
+      expect(notices(first), greaterThan(0));
+      final second = WorldService.open(db, realNow: clock.call);
+      expect(notices(second), notices(first));
       db.close();
     });
 

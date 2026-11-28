@@ -218,6 +218,22 @@ class Database {
     return _db.lastInsertRowId;
   }
 
+  /// Waits up to [milliseconds] for another program to finish writing.
+  void waitForWriters(int milliseconds) =>
+      _db.execute('PRAGMA busy_timeout = $milliseconds');
+
+  /// Replaces an account's password and signs it out everywhere.
+  void setPassword(
+          int accountId, String salt, String passwordHash, int iterations) =>
+      transaction(() {
+        _db.execute(
+            'UPDATE accounts SET salt = ?, password_hash = ?, iterations = ? '
+            'WHERE id = ?',
+            [salt, passwordHash, iterations, accountId]);
+        _db.execute(
+            'DELETE FROM sessions WHERE account_id = ?', [accountId]);
+      });
+
   void assignTeam(int accountId, String teamId) => _db.execute(
       'UPDATE accounts SET team_id = ? WHERE id = ?', [teamId, accountId]);
 

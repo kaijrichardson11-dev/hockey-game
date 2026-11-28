@@ -5,36 +5,30 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game_controller.dart';
 import '../widgets/common.dart';
+import '../widgets/role_icon.dart';
 import '../widgets/fit_rating.dart';
 import 'player_screen.dart';
 import 'role_guide_screen.dart';
+import 'shootout_tab.dart';
+import 'team_roles_tab.dart';
 
 /// The groups of slots in a game plan.
 enum SlotGroup {
   forwards,
   defense,
-  goalies,
-  powerPlay,
-  penaltyKill;
+  goalies;
 
   List<List<String>> of(GamePlan plan) => switch (this) {
         forwards => plan.forwardLines,
         defense => plan.defensePairs,
         goalies => [plan.goalies],
-        powerPlay => plan.powerPlay,
-        penaltyKill => plan.penaltyKill,
       };
 
   bool accepts(Player p) => switch (this) {
         forwards => p.position.isForward,
         defense => p.position == Position.d,
         goalies => p.position == Position.g,
-        powerPlay || penaltyKill => p.position != Position.g,
       };
-
-  /// A player may serve on several special teams units, but only once in the
-  /// even strength lineup.
-  bool get isSpecialTeams => this == powerPlay || this == penaltyKill;
 }
 
 /// One place on a line.
@@ -65,76 +59,67 @@ class Dragged {
 }
 
 /// Whether [drag] may be dropped on [target].
-bool canDrop(Team team, GamePlan plan, Dragged drag, Slot target) {
-  if (!target.group.accepts(team.player(drag.playerId))) return false;
-  if (drag.from == target) return false;
-  if (!target.group.isSpecialTeams) return true;
-
-  final unit = target.group.of(plan)[target.row];
-  final from = drag.from;
-  final sameUnit = from != null &&
-      from.group == target.group &&
-      from.row == target.row;
-  // Reordering within a unit is always fine.
-  if (sameUnit) return true;
-  if (from != null && from.group.isSpecialTeams) {
-    // Moving between units swaps the two; neither may end up with a double.
-    final displaced = target.playerIn(plan);
-    final source = from.group.of(plan)[from.row];
-    return !unit.contains(drag.playerId) &&
-        (displaced.isEmpty || !source.contains(displaced));
-  }
-  return true;
-}
+bool canDrop(Team team, GamePlan plan, Dragged drag, Slot target) =>
+    target.group.accepts(team.player(drag.playerId)) && drag.from != target;
 
 /// Puts the dragged player in [target]. Whoever was there takes the dragged
 /// player's old place, or goes to the bench.
 void applyDrop(GamePlan plan, Dragged drag, Slot target) {
-  final group = target.group.of(plan);
-  if (!target.group.isSpecialTeams) {
-    GamePlan.assign(group, target.row, target.col, drag.playerId);
-    return;
-  }
-  final unit = group[target.row];
-  final from = drag.from;
-  final displaced = unit[target.col];
-  final already = unit.indexOf(drag.playerId);
-  if (already >= 0) {
-    unit[already] = displaced;
-  } else if (from != null && from.group.isSpecialTeams) {
-    from.group.of(plan)[from.row][from.col] = displaced;
-  }
-  unit[target.col] = drag.playerId;
+  GamePlan.assign(
+      target.group.of(plan), target.row, target.col, drag.playerId);
 }
 
 /// The squad screen: drag players between the lines and the bench. Each tab
 /// fits the window, so nothing ever scrolls out of reach.
 class LinesEditor extends StatelessWidget {
-  const LinesEditor({super.key});
+  const LinesEditor({super.key, this.tonight = false});
+
+  /// Changes only the lines for the next game. Roles, the shootout order and
+  /// the coaches' lines stay with the usual plan.
+  final bool tonight;
 
   @override
   Widget build(BuildContext context) {
     final game = GameScope.of(context);
     if (game.league == null) return const SizedBox();
-    final empty = game.emptySlots;
+    final empty = game.emptySlotsFor(tonight: tonight);
 
     return DefaultTabController(
-      length: 3,
+      length: tonight ? 2 : 4,
       child: Column(children: [
+        if (tonight)
+          Material(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Text(
+                'Only these lines change, for the next game. The usual lines '
+                'come back after it.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ),
         Row(children: [
-          const Expanded(
-            child: TabBar(tabs: [
-              Tab(text: 'Forwards'),
-              Tab(text: 'Defense'),
-              Tab(text: 'Special'),
+          Expanded(
+            child: TabBar(
+                // Four tabs share a phone's width.
+                labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                tabs: [
+              const Tab(text: 'Forwards'),
+              const Tab(text: 'Defense'),
+              if (!tonight) ...const [
+                Tab(text: 'Team roles'),
+                Tab(text: 'Shootout'),
+              ],
             ]),
           ),
-          IconButton(
-            tooltip: "Use the coach's lines",
-            // The coaches' opinion of each player stays on the server.
-            onPressed: () => reportOrder(context, game.useCoachLines()),
-            icon: const Icon(Icons.auto_fix_high),
-          ),
+          if (!tonight)
+            IconButton(
+              tooltip: "Use the coach's lines",
+              // The coaches' opinion of each player stays on the server.
+              onPressed: () => reportOrder(context, game.useCoachLines()),
+              icon: const Icon(Icons.auto_fix_high),
+            ),
           IconButton(
             tooltip: 'Role guide',
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -156,46 +141,42 @@ class LinesEditor extends StatelessWidget {
                   ),
                 ),
                 TextButton(
-                    onPressed: game.discardLineDraft,
+                    onPressed: () =>
+                        game.discardLineDraft(tonight: tonight),
                     child: const Text('Undo')),
               ]),
             ),
           ),
-        const Expanded(
+        Expanded(
           child: TabBarView(
             // Sideways swipes belong to dragging players, not changing tabs.
-            physics: NeverScrollableScrollPhysics(),
+            physics: const NeverScrollableScrollPhysics(),
             children: [
               _Board(
-                rows: [
+                rows: const [
                   _RowSpec('Line 1', SlotGroup.forwards, 0),
                   _RowSpec('Line 2', SlotGroup.forwards, 1),
                   _RowSpec('Line 3', SlotGroup.forwards, 2),
-                  _RowSpec('Line 4', SlotGroup.forwards, 3),
                 ],
-                columns: ['LW', 'C', 'RW'],
-                benchGroups: [SlotGroup.forwards],
+                columns: const ['LW', 'C', 'RW'],
+                benchGroups: const [SlotGroup.forwards],
+                tonight: tonight,
               ),
               _Board(
-                rows: [
+                rows: const [
                   _RowSpec('Pair 1', SlotGroup.defense, 0),
                   _RowSpec('Pair 2', SlotGroup.defense, 1),
                   _RowSpec('Pair 3', SlotGroup.defense, 2),
-                  _RowSpec('Goalies', SlotGroup.goalies, 0, rated: false),
+                  _RowSpec('Goalies', SlotGroup.goalies, 0),
                 ],
-                columns: ['Left / Starter', 'Right / Backup'],
-                benchGroups: [SlotGroup.defense, SlotGroup.goalies],
+                columns: const ['Left / Starter', 'Right / Backup'],
+                benchGroups: const [SlotGroup.defense, SlotGroup.goalies],
+                tonight: tonight,
               ),
-              _Board(
-                rows: [
-                  _RowSpec('PP 1', SlotGroup.powerPlay, 0),
-                  _RowSpec('PP 2', SlotGroup.powerPlay, 1),
-                  _RowSpec('PK 1', SlotGroup.penaltyKill, 0),
-                  _RowSpec('PK 2', SlotGroup.penaltyKill, 1),
-                ],
-                columns: [],
-                benchGroups: [SlotGroup.powerPlay],
-              ),
+              if (!tonight) ...[
+                TeamRolesTab(),
+                ShootoutTab(),
+              ],
             ],
           ),
         ),
@@ -205,11 +186,10 @@ class LinesEditor extends StatelessWidget {
 }
 
 class _RowSpec {
-  const _RowSpec(this.label, this.group, this.row, {this.rated = true});
+  const _RowSpec(this.label, this.group, this.row);
   final String label;
   final SlotGroup group;
   final int row;
-  final bool rated;
 }
 
 class _Board extends StatelessWidget {
@@ -217,58 +197,43 @@ class _Board extends StatelessWidget {
     required this.rows,
     required this.columns,
     required this.benchGroups,
+    this.tonight = false,
   });
 
   final List<_RowSpec> rows;
   final List<String> columns;
   final List<SlotGroup> benchGroups;
 
+  /// Edits the lines for the next game rather than the usual lines.
+  final bool tonight;
+
   static const _labelWidth = 58.0;
 
-  /// Players who can be dragged on from the bench. For even strength that is
-  /// everyone not in the lineup. Special teams draw from the dressed skaters.
-  List<Player> _bench(Team team, GamePlan plan) {
-    final List<Player> list;
-    if (benchGroups.first.isSpecialTeams) {
-      final dressed = {
-        ...plan.forwardLines.expand((l) => l),
-        ...plan.defensePairs.expand((l) => l),
-      };
-      list = [
-        for (final p in team.roster)
-          if (dressed.contains(p.id)) p
-      ];
-    } else {
-      list = [
+  /// Everyone not in the lineup, to be dragged on.
+  List<Player> _bench(Team team, GamePlan plan) => [
         for (final group in benchGroups)
           for (final p in team.roster)
             if (group.accepts(p) &&
                 !group.of(plan).any((row) => row.contains(p.id)))
               p
-      ];
-    }
-    return list
-      ..sort((a, b) => a.position.index != b.position.index
+      ]..sort((a, b) => a.position.index != b.position.index
           ? a.position.index.compareTo(b.position.index)
           : a.lastName.compareTo(b.lastName));
-  }
 
   @override
   Widget build(BuildContext context) {
     final game = GameScope.of(context);
     final team = game.league!.userTeam;
-    final plan = game.linePlan;
+    final plan = game.linePlanFor(tonight: tonight);
     final bench = _bench(team, plan);
-    final special = benchGroups.first.isSpecialTeams;
     final theme = Theme.of(context);
 
     return LayoutBuilder(builder: (context, box) {
-      // Special teams offer the whole dressed squad, so need a deeper bench.
-      final benchHeight = box.maxHeight * (special ? .34 : .22);
+      final benchHeight = box.maxHeight * .22;
       return Padding(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
         child: Column(children: [
-          if (columns.isNotEmpty)
+          // Column headings.
             Row(children: [
               const SizedBox(width: _labelWidth),
               for (final c in columns)
@@ -283,7 +248,7 @@ class _Board extends StatelessWidget {
           const SizedBox(height: 4),
           SizedBox(
             height: benchHeight,
-            child: _Bench(players: bench),
+            child: _Bench(players: bench, tonight: tonight),
           ),
         ]),
       );
@@ -297,10 +262,21 @@ class _Board extends StatelessWidget {
       for (final id in ids)
         if (id.isNotEmpty) team.player(id)
     ];
-    // The score alone: working out why is up to the manager.
-    final rating = spec.rated && filled.length == ids.length
-        ? fitFor(filled).rating
-        : null;
+    // The score alone: working out why is up to the manager. Goalies have no
+    // roles to fit together, so their row has none.
+    final scored = spec.group != SlotGroup.goalies;
+    final int? rating;
+    if (scored && filled.length == ids.length) {
+      rating = fitFor(
+          filled,
+          switch (spec.group) {
+            SlotGroup.forwards => LineSlot.forwards(spec.row),
+            SlotGroup.defense => LineSlot.pair(spec.row),
+            _ => null,
+          }).rating;
+    } else {
+      rating = null;
+    }
     return Row(children: [
       SizedBox(
         width: _labelWidth,
@@ -312,7 +288,7 @@ class _Board extends StatelessWidget {
             children: [
               Text(spec.label,
                   style: Theme.of(context).textTheme.labelLarge),
-              if (spec.rated)
+              if (scored)
                 Text(
                   rating == null ? '-/10' : '$rating/10',
                   key: ValueKey('rating-${spec.group.name}-${spec.row}'),
@@ -327,28 +303,33 @@ class _Board extends StatelessWidget {
         ),
       ),
       for (var col = 0; col < ids.length; col++)
-        Expanded(child: _SlotTarget(Slot(spec.group, spec.row, col))),
+        Expanded(
+            child: _SlotTarget(Slot(spec.group, spec.row, col),
+                tonight: tonight)),
     ]);
   }
 }
 
 /// A place on a line: shows its player, and accepts another.
 class _SlotTarget extends StatelessWidget {
-  const _SlotTarget(this.slot);
+  const _SlotTarget(this.slot, {this.tonight = false});
   final Slot slot;
+  final bool tonight;
 
   @override
   Widget build(BuildContext context) {
     final game = GameScope.of(context);
     final team = game.league!.userTeam;
-    final plan = game.linePlan;
+    final plan = game.linePlanFor(tonight: tonight);
     final id = slot.playerIn(plan);
 
     return DragTarget<Dragged>(
       key: ValueKey('slot-${slot.group.name}-${slot.row}-${slot.col}'),
       onWillAcceptWithDetails: (d) => canDrop(team, plan, d.data, slot),
       onAcceptWithDetails: (d) => reportOrder(
-          context, game.editLines((p) => applyDrop(p, d.data, slot))),
+          context,
+          game.editLines((p) => applyDrop(p, d.data, slot),
+              tonight: tonight)),
       builder: (context, hovering, rejected) => Padding(
         padding: const EdgeInsets.all(3),
         child: _Frame(
@@ -366,14 +347,15 @@ class _SlotTarget extends StatelessWidget {
 }
 
 class _Bench extends StatelessWidget {
-  const _Bench({required this.players});
+  const _Bench({required this.players, this.tonight = false});
   final List<Player> players;
+  final bool tonight;
 
   @override
   Widget build(BuildContext context) {
     final game = GameScope.of(context);
     final team = game.league!.userTeam;
-    final plan = game.linePlan;
+    final plan = game.linePlanFor(tonight: tonight);
     final theme = Theme.of(context);
 
     return DragTarget<Dragged>(
@@ -385,7 +367,8 @@ class _Bench extends StatelessWidget {
         reportOrder(
             context,
             game.editLines(
-                (p) => from.group.of(p)[from.row][from.col] = ''));
+                (p) => from.group.of(p)[from.row][from.col] = '',
+                tonight: tonight));
       },
       builder: (context, hovering, rejected) => Container(
         width: double.infinity,
@@ -416,8 +399,10 @@ class _Bench extends StatelessWidget {
                           },
                           onAcceptWithDetails: (d) => reportOrder(
                               context,
-                              game.editLines((draft) => applyDrop(
-                                  draft, Dragged(p.id), d.data.from!))),
+                              game.editLines(
+                                  (draft) => applyDrop(
+                                      draft, Dragged(p.id), d.data.from!),
+                                  tonight: tonight)),
                           builder: (context, over, _) => Padding(
                             padding: const EdgeInsets.all(2),
                             child: _Frame(
@@ -513,7 +498,9 @@ class _DraggablePlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final league = GameScope.of(context).league!;
     final round = league.currentRound?.index ?? 0;
+    final slot = from;
     final card = PlayerCard(player,
+        spot: slot?.group == SlotGroup.forwards ? lineSpots[slot!.col] : null,
         gamesOut: math.max(0, player.returnRound - round));
     return Draggable<Dragged>(
       data: Dragged(player.id, from),
@@ -543,8 +530,11 @@ class _DraggablePlayer extends StatelessWidget {
 /// A player at a glance: overall, name, position, role and status. It shrinks
 /// to fit whatever space it is given.
 class PlayerCard extends StatelessWidget {
-  const PlayerCard(this.player, {super.key, this.gamesOut = 0});
+  const PlayerCard(this.player, {super.key, this.gamesOut = 0, this.spot});
   final Player player;
+
+  /// The place on a forward line the player is in, if they are on one.
+  final Position? spot;
 
   /// Games still to be missed through injury.
   final int gamesOut;
@@ -559,10 +549,10 @@ class PlayerCard extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Semantics(
-              label: 'Overall ${player.overall}',
-              child: Text('${player.overall}',
+              label: 'Overall ${overallText(player)}',
+              child: Text(overallText(player),
                   style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w800)),
+                      fontSize: 16, fontWeight: FontWeight.w800)),
             ),
             const SizedBox(width: 7),
             Column(
@@ -572,10 +562,26 @@ class PlayerCard extends StatelessWidget {
                 Text(player.lastName,
                     style: const TextStyle(
                         fontSize: 13, fontWeight: FontWeight.bold)),
-                Text('${player.position.code}  ${player.role.code}',
-                    style: TextStyle(
-                        fontSize: 11,
-                        color: theme.colorScheme.onSurfaceVariant)),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (spot != null && spot != player.position)
+                    // Out of position: the one thing worth pointing out.
+                    Tooltip(
+                      message: 'Out of position: ${player.position.label} '
+                          'playing ${spot!.label}',
+                      child: Text('${player.position.code} ⚠',
+                          style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFFFA726))),
+                    )
+                  else
+                    Text(player.position.code,
+                        style: TextStyle(
+                            fontSize: 11,
+                            color: theme.colorScheme.onSurfaceVariant)),
+                  const SizedBox(width: 4),
+                  RoleIcon(player.role, size: 18),
+                ]),
                 PlayerStatus(player, gamesOut: gamesOut),
               ],
             ),
@@ -586,7 +592,7 @@ class PlayerCard extends StatelessWidget {
   }
 }
 
-/// Injured, or how fresh the player is, in words and colour.
+/// Injured, or a bar showing how fresh the player is.
 class PlayerStatus extends StatelessWidget {
   const PlayerStatus(this.player, {super.key, this.gamesOut = 0});
   final Player player;
@@ -594,17 +600,15 @@ class PlayerStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final injured = gamesOut > 0;
-    final color = injured
-        ? Theme.of(context).colorScheme.error
-        : player.condition >= 75
-            ? const Color(0xFF66BB6A)
-            : player.condition >= 60
-                ? const Color(0xFFFFA726)
-                : const Color(0xFFEF5350);
-    return Text(
-      injured ? 'Injured ($gamesOut)' : player.conditionLabel,
-      style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
-    );
+    if (gamesOut > 0) {
+      return Text(
+        'Injured ($gamesOut)',
+        style: TextStyle(
+            fontSize: 11,
+            color: Theme.of(context).colorScheme.error,
+            fontWeight: FontWeight.w600),
+      );
+    }
+    return ConditionBar(player.condition, width: 46, height: 7);
   }
 }

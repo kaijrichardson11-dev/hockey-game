@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game_controller.dart';
 import '../widgets/common.dart';
+import '../widgets/team_name.dart';
 import 'match_screen.dart';
 
 class GamesScreen extends StatelessWidget {
@@ -46,7 +47,8 @@ class _GameRow extends StatelessWidget {
     Widget teamLine(Team team, int? goals) => Row(children: [
           TeamBadge(team, size: 20),
           const SizedBox(width: 8),
-          Expanded(child: Text(team.name, overflow: TextOverflow.ellipsis)),
+          Expanded(
+              child: TeamName(team, overflow: TextOverflow.ellipsis)),
           Text('${goals ?? ''}',
               style: Theme.of(context).textTheme.titleMedium),
         ]);

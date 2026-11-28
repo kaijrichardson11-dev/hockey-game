@@ -9,7 +9,19 @@ Color ratingColor(int rating) => rating >= 7
             ? const Color(0xFFFFA726)
             : const Color(0xFFEF5350);
 
-/// The fit of a group of your own players, whose traits you know.
-Synergy fitFor(List<Player> unit) => synergyFor(unit.map((p) => p.role),
-    teamPlayers:
-        unit.where((p) => p.traits.contains(Trait.teamPlayer)).length);
+/// The fit of a group of your own players, whose traits you know. [slot] is
+/// the forward line or defense pair they make up, if they make one.
+/// A forward line is listed from left wing to right wing, and loses points for
+/// anyone out of position.
+Synergy fitFor(List<Player> unit, [LineSlot? slot]) =>
+    synergyFor(unit.map((p) => p.role),
+        slot: slot,
+        duals: [
+          for (final p in unit)
+            if (p.secondRole != null) (p.role, p.secondRole!)
+        ],
+        outOfPosition: slot != null && !slot.defense
+            ? playersOutOfPosition([for (final p in unit) p.position])
+            : 0,
+        teamPlayers:
+            unit.where((p) => p.traits.contains(Trait.teamPlayer)).length);

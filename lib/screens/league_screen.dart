@@ -3,7 +3,9 @@ import 'package:hockey_core/hockey_core.dart';
 
 import '../game_controller.dart';
 import '../widgets/common.dart';
+import '../widgets/team_name.dart';
 import 'player_screen.dart';
+import 'team_page.dart';
 
 class LeagueScreen extends StatelessWidget {
   const LeagueScreen({super.key});
@@ -32,14 +34,31 @@ class _Standings extends StatelessWidget {
   Widget build(BuildContext context) {
     final league = GameScope.of(context).league!;
     final table = league.standings();
+    String manager(Team t) => league.managers[t.id] ?? 'Computer';
     return PageList(children: [
       Panel(
+        title: 'Standings',
         child: StatTable(
           leftColumns: 3,
           columns: const [
-            '#', 'Team', 'Manager', 'GP', 'W', 'L', 'OTL', 'PTS', 'GF', 'GA', 'DIFF', 'PP%',
+            '#', 'Team', 'Manager', 'GP', 'W', 'L', 'OTL', 'PTS', 'GF', 'GA',
+            'DIFF', 'PP%',
           ],
           highlight: (i) => table[i].id == league.userTeamId,
+          // Tap a club to see its roster and your scouts' view of it.
+          onTap: (i) => openTeam(context, table[i].id),
+          keys: [
+            for (var i = 0; i < table.length; i++)
+              () {
+                final t = table[i];
+                final r = t.record;
+                return <Comparable<dynamic>?>[
+                  i + 1, t.name, manager(t), r.gp, r.wins, r.losses,
+                  r.otLosses, r.points, r.goalsFor, r.goalsAgainst,
+                  r.goalDiff, r.ppPct,
+                ];
+              }()
+          ],
           rows: [
             for (var i = 0; i < table.length; i++)
               () {
@@ -50,9 +69,9 @@ class _Standings extends StatelessWidget {
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     TeamBadge(t, size: 22),
                     const SizedBox(width: 6),
-                    Text(t.name),
+                    TeamName(t),
                   ]),
-                  league.managers[t.id] ?? 'Computer',
+                  manager(t),
                   r.gp, r.wins, r.losses, r.otLosses, r.points,
                   r.goalsFor, r.goalsAgainst, r.goalDiff,
                   r.ppPct.toStringAsFixed(1),
@@ -66,46 +85,200 @@ class _Standings extends StatelessWidget {
   }
 }
 
+/// The top five in one category, as a card. Tap a player or a club.
+class _LeaderCard extends StatelessWidget {
+  const _LeaderCard({
+    required this.league,
+    required this.title,
+    required this.value,
+    this.goalies = false,
+    this.text,
+    this.qualifies,
+  });
+
+  final LeagueView league;
+  final String title;
+  final num Function(StatLine) value;
+  final bool goalies;
+  final String Function(StatLine)? text;
+
+  /// A rate stat needs a sample: only players who qualify are ranked.
+  final bool Function(StatLine)? qualifies;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final list = league
+        .leaders(value, goalies: goalies)
+        .where((e) => qualifies?.call(e.$1.season) ?? true)
+        .take(5)
+        .toList();
+    return SizedBox(
+      width: 340,
+      child: Panel(
+        title: title,
+        child: list.isEmpty
+            ? const Text('No games played yet.')
+            : Column(children: [
+                for (final (i, (p, t)) in list.indexed)
+                  InkWell(
+                    onTap: () => openPlayer(context, p.id, t.id),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(children: [
+                        SizedBox(
+                          width: 22,
+                          child: Text('${i + 1}',
+                              style: theme.textTheme.labelLarge),
+                        ),
+                        Expanded(
+                          child: Text(p.name,
+                              overflow: TextOverflow.ellipsis,
+                              style: i == 0
+                                  ? const TextStyle(
+                                      fontWeight: FontWeight.bold)
+                                  : null),
+                        ),
+                        InkWell(
+                          onTap: () => openTeam(context, t.id),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TeamBadge(t, size: 18),
+                                  const SizedBox(width: 4),
+                                  Text(t.abbreviation,
+                                      style: theme.textTheme.labelLarge),
+                                ]),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 56,
+                          child: Text(
+                            text?.call(p.season) ?? '${value(p.season)}',
+                            textAlign: TextAlign.right,
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ),
+                      ]),
+                    ),
+                  ),
+              ]),
+      ),
+    );
+  }
+}
+
 class _Leaders extends StatelessWidget {
   const _Leaders();
 
   @override
   Widget build(BuildContext context) {
     final league = GameScope.of(context).league!;
-
-    Widget board(String title, String column, num Function(StatLine) value,
-        {bool goalies = false, String Function(StatLine)? text}) {
-      final list = league.leaders(value, goalies: goalies);
-      return Panel(
-        title: title,
-        child: list.isEmpty
-            ? const Text('No games played yet.')
-            : StatTable(
-                leftColumns: 2,
-                columns: ['Player', 'Team', 'GP', column],
-                highlight: (i) => list[i].$2.id == league.userTeamId,
-                onTap: (i) => openPlayer(context, list[i].$1.id, list[i].$2.id),
-                rows: [
-                  for (final (p, t) in list)
-                    [
-                      p.name,
-                      TeamBadge(t, size: 22),
-                      p.season.gp,
-                      text?.call(p.season) ?? '${value(p.season)}',
-                    ]
-                ],
-              ),
-      );
-    }
-
     return PageList(children: [
-      board('Points', 'P', (s) => s.points),
-      board('Goals', 'G', (s) => s.goals),
-      board('Assists', 'A', (s) => s.assists),
-      board('Save percentage', 'SV%', (s) => s.savePct,
-          goalies: true, text: (s) => s.savePct.toStringAsFixed(3)),
-      board('Goalie wins', 'W', (s) => s.wins, goalies: true),
+      Wrap(spacing: 12, children: [
+        _LeaderCard(league: league, title: 'Points', value: (s) => s.points),
+        _LeaderCard(league: league, title: 'Goals', value: (s) => s.goals),
+        _LeaderCard(league: league, title: 'Assists', value: (s) => s.assists),
+        _LeaderCard(
+            league: league, title: 'Plus/minus', value: (s) => s.plusMinus),
+        _LeaderCard(
+            league: league,
+            title: 'Shooting %',
+            value: (s) => s.shootingPct,
+            qualifies: (s) => s.shots >= 10,
+            text: (s) => '${s.shootingPct.toStringAsFixed(1)}%'),
+        _LeaderCard(league: league, title: 'Shots', value: (s) => s.shots),
+        _LeaderCard(league: league, title: 'Hits', value: (s) => s.hits),
+        _LeaderCard(league: league, title: 'Blocks', value: (s) => s.blocks),
+        _LeaderCard(
+            league: league,
+            title: 'Penalty minutes',
+            value: (s) => s.pim),
+        _LeaderCard(
+            league: league,
+            title: 'Save %',
+            value: (s) => s.savePct,
+            goalies: true,
+            text: (s) => s.savePct.toStringAsFixed(3)),
+        // Lower is better, so the ranking uses the negative.
+        _LeaderCard(
+            league: league,
+            title: 'Goals against average',
+            value: (s) => -s.goalsAgainstAverage,
+            goalies: true,
+            text: (s) => s.goalsAgainstAverage.toStringAsFixed(2)),
+        _LeaderCard(
+            league: league,
+            title: 'Goalie wins',
+            value: (s) => s.wins,
+            goalies: true),
+        _LeaderCard(
+            league: league,
+            title: 'Shutouts',
+            value: (s) => s.shutouts,
+            goalies: true),
+      ]),
+      Panel(
+        title: 'Team stats',
+        child: _TeamStats(league),
+      ),
     ]);
+  }
+}
+
+/// Every club's season totals, sortable.
+class _TeamStats extends StatelessWidget {
+  const _TeamStats(this.league);
+  final LeagueView league;
+
+  @override
+  Widget build(BuildContext context) {
+    final table = league.standings();
+    final totals = [for (final t in table) TeamTotals(t)];
+    return StatTable(
+      leftColumns: 1,
+      columns: const [
+        'Team', 'GP', 'W', 'L', 'OTL', 'PTS', 'GF', 'GA', 'DIFF', 'PP%',
+        'Shots for', 'Shots against', 'Hits', 'Blocks', 'FO%',
+      ],
+      highlight: (i) => table[i].id == league.userTeamId,
+      onTap: (i) => openTeam(context, table[i].id),
+      keys: [
+        for (var i = 0; i < table.length; i++)
+          () {
+            final t = table[i];
+            final r = t.record;
+            final x = totals[i];
+            return <Comparable<dynamic>?>[
+              t.name, r.gp, r.wins, r.losses, r.otLosses, r.points,
+              r.goalsFor, r.goalsAgainst, r.goalDiff, r.ppPct, x.shots,
+              x.shotsAgainst, x.hits, x.blocks, x.faceoffPct,
+            ];
+          }()
+      ],
+      rows: [
+        for (var i = 0; i < table.length; i++)
+          () {
+            final t = table[i];
+            final r = t.record;
+            final x = totals[i];
+            return <Object>[
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                TeamBadge(t, size: 22),
+                const SizedBox(width: 6),
+                TeamName(t),
+              ]),
+              r.gp, r.wins, r.losses, r.otLosses, r.points,
+              r.goalsFor, r.goalsAgainst, r.goalDiff,
+              r.ppPct.toStringAsFixed(1),
+              x.shots, x.shotsAgainst, x.hits, x.blocks,
+              x.faceoffPct.toStringAsFixed(1),
+            ];
+          }()
+      ],
+    );
   }
 }
 
@@ -150,7 +323,10 @@ class _Playoffs extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final c in league.champions.reversed)
-                    Text('Season ${c.season}: ${c.teamName}'),
+                    Wrap(children: [
+                      Text('Season ${c.season}: '),
+                      ClubNameText(c.teamName),
+                    ]),
                 ],
               ),
       ),

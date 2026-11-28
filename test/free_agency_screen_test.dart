@@ -18,7 +18,7 @@ void main() {
         (tester) async {
       final server = app.TestServer();
       final game = await app.boot(tester, server, size);
-      await app.join(tester, 'alice', 'Aurora Bay Wardens');
+      await app.join(tester, 'alice');
       final league = server.league;
       final team = league.team('t0');
 
@@ -62,8 +62,10 @@ void main() {
 
       await show(find.text('Open free agency'));
       expect(
-          find.textContaining(
-              '${leaving.shortName} will leave when free agency opens'),
+          // Others, too unhappy to stay, may be named alongside.
+          find.textContaining(RegExp(
+              '${RegExp.escape(leaving.shortName)}.*'
+              'will leave when free agency opens')),
           findsOneWidget);
       expect(tester.takeException(), isNull);
       await app.scrollAndTap(tester, find.text('Open free agency'));
@@ -76,10 +78,14 @@ void main() {
       expect(find.text('Expiring after this season'), findsNothing);
 
       // Someone this club has room for.
-      final player = league.freeAgents.firstWhere((p) =>
-          validateBid(team, league.freeAgents, const {}, p, p.asking!,
-              league.config.salaryCap) ==
-          null);
+      final cap = league.config.salaryCap;
+      final player = league.freeAgents.firstWhere(
+          (p) => maxBid(team, league.freeAgents, const {}, p, cap) != null);
+      // The window starts at what they earned before, within what fits.
+      final offer = ContractTerms(
+          player.previousSalary.clamp(minSalary,
+              maxBid(team, league.freeAgents, const {}, player, cap)!),
+          3);
       final row = find.byKey(ValueKey('free-${player.id}'));
       Finder inRow(String text) =>
           find.descendant(of: row, matching: find.text(text));
@@ -87,13 +93,13 @@ void main() {
       await show(inRow('Bid'));
       await app.scrollAndTap(tester, inRow('Bid'));
       expect(find.byType(BidDialog), findsOneWidget);
-      expect(find.text('Asking ${describeTerms(player.asking!)}.'),
+      expect(find.textContaining('is not known'),
           findsOneWidget);
       expect(tester.takeException(), isNull);
       await app.tap(tester, find.text('Place bid'));
       expect(find.byType(BidDialog), findsNothing);
-      expect(league.bids['t0'], {player.id: player.asking});
-      await show(inRow('Your bid: ${describeTerms(player.asking!)}'));
+      expect(league.bids['t0'], {player.id: offer});
+      await show(inRow('Your bid: ${describeTerms(offer)}'));
 
       await app.scrollAndTap(tester, inRow('Withdraw'));
       expect(league.bids['t0'], isEmpty);
@@ -109,13 +115,18 @@ void main() {
       await show(name);
       await app.scrollAndTap(tester, name);
       expect(find.text('Career statistics'), findsOneWidget);
-      expect(find.textContaining('Free agent. Wants'), findsOneWidget);
+      expect(find.textContaining('Free agent. Earned'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await app.tap(tester, find.byType(BackButton));
 
       final start = find.text('Close bidding and start season 2');
       await show(start);
       await app.scrollAndTap(tester, start);
+      await app.settle(tester, 6);
+      if (league.phase == SeasonPhase.finalCuts) {
+        // Over the cap: the deadline cuts for us.
+        league.advanceTo(league.nextSeasonStartMs);
+      }
       await app.settle(tester, 6);
       expect((league.season, league.phase), (2, SeasonPhase.regular));
       expect(find.text('Expiring after this season'), findsOneWidget);

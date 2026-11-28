@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-
-import '../screens/role_guide_screen.dart';
 import 'team_logo.dart';
+import 'mascot_logo.dart';
 import 'package:hockey_core/hockey_core.dart';
+
+export 'estimate.dart';
 
 String formatWait(int ms) {
   if (ms <= 0) return 'now';
@@ -29,6 +30,70 @@ String ordinal(int n) {
   };
 }
 
+String signed(int n) => n > 0 ? '+$n' : '$n';
+
+
+/// How fresh a player is, from full (green) down to worn out (red).
+Color conditionColor(double condition) => condition >= 70
+    ? const Color(0xFF66BB6A)
+    : condition >= tiredBelow
+        ? const Color(0xFFFFA726)
+        : const Color(0xFFEF5350);
+
+/// Condition as a bar. [before], if given, shows where it started, so that
+/// what a game took out of someone can be seen.
+class ConditionBar extends StatelessWidget {
+  const ConditionBar(this.condition,
+      {super.key, this.before, this.width = 90, this.height = 8});
+
+  final double condition;
+  final double? before;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final from = before;
+    final percent = '${condition.round()}%';
+    Widget fill(double value, Color color) => FractionallySizedBox(
+          widthFactor: (value / 100).clamp(0.0, 1.0),
+          heightFactor: 1,
+          child: ColoredBox(color: color),
+        );
+    return Semantics(
+      label: 'Condition $percent',
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(height / 2),
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: ColoredBox(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: Stack(alignment: Alignment.centerLeft, children: [
+                if (from != null && from > condition)
+                  fill(from, const Color(0x66EF5350)),
+                // Rest shows as a pale stretch past where they were.
+                if (from != null && from < condition) ...[
+                  fill(condition, const Color(0xFFC8E6C9)),
+                  fill(from, conditionColor(from)),
+                ] else
+                  fill(condition, conditionColor(condition)),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(percent,
+            style: TextStyle(
+                fontSize: height + 3,
+                fontWeight: FontWeight.w600,
+                color: conditionColor(condition))),
+      ]),
+    );
+  }
+}
+
 /// Shows why an order was refused, if it was.
 Future<void> reportOrder(BuildContext context, Future<String?> order) async {
   final messenger = ScaffoldMessenger.of(context);
@@ -49,7 +114,10 @@ class TeamBadge extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         width: size * 1.5,
         height: size,
-        child: TeamLogo.has(team.id)
+        child: team.mascot != null && mascotNamed(team.mascot!) != null
+            ? Center(
+                child: MascotLogo(mascotNamed(team.mascot!)!, size: size))
+            : TeamLogo.has(team.id)
             ? Center(child: TeamLogo(team.id, size: size))
             : Container(
                 alignment: Alignment.center,
@@ -66,29 +134,6 @@ class TeamBadge extends StatelessWidget {
                       fontWeight: FontWeight.bold),
                 ),
               ),
-      );
-}
-
-class RoleChip extends StatelessWidget {
-  const RoleChip(this.role, {super.key});
-  final Role role;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-        message: '${role.label}: tap to learn more',
-        child: InkWell(
-          onTap: () => showRole(context, role),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(role.code,
-                style: const TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w600)),
-          ),
-        ),
       );
 }
 
@@ -144,29 +189,106 @@ class PageList extends StatelessWidget {
       );
 }
 
-/// A compact table that scrolls sideways on narrow screens.
-class StatTable extends StatelessWidget {
+/// A compact table that scrolls sideways on narrow screens. Tap a heading to
+/// sort by it. A cell that is a widget (an icon, say) sorts by its [keys]
+/// entry instead, when one is given; null keys sort last.
+class StatTable extends StatefulWidget {
   const StatTable({
     super.key,
     required this.columns,
     required this.rows,
+    this.keys,
     this.leftColumns = 1,
     this.highlight,
     this.onTap,
+    this.initialSort,
+    this.initialAscending = false,
   });
 
   final List<String> columns;
+
+  /// What each cell is, in the order shown.
   final List<List<Object>> rows;
+
+  /// How each cell sorts, parallel to [rows].
+  final List<List<Comparable<dynamic>?>>? keys;
 
   /// How many leading columns are text and align left.
   final int leftColumns;
+
+  /// Each callback gets a row's place in [rows], whatever the order shown.
   final bool Function(int row)? highlight;
   final void Function(int row)? onTap;
+
+  /// The column the table starts sorted by, if any.
+  final int? initialSort;
+  final bool initialAscending;
+
+  @override
+  State<StatTable> createState() => _StatTableState();
+}
+
+class _StatTableState extends State<StatTable> {
+  int? _column;
+  bool _ascending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _column = widget.initialSort;
+    _ascending = widget.initialAscending;
+  }
+
+  Comparable<dynamic>? _key(int row, int col) {
+    final keys = widget.keys;
+    if (keys != null) return keys[row][col];
+    final value = widget.rows[row][col];
+    if (value is num) return value;
+    if (value is String) return value;
+    return null;
+  }
+
+  bool _sortable(int col) {
+    final keys = widget.keys;
+    if (keys != null) return keys.any((r) => r[col] != null);
+    return widget.rows.any((r) => r[col] is num || r[col] is String);
+  }
+
+  List<int> _order() {
+    final order = [for (var r = 0; r < widget.rows.length; r++) r];
+    final col = _column;
+    if (col == null) return order;
+    order.sort((a, b) {
+      final ka = _key(a, col);
+      final kb = _key(b, col);
+      if (ka == null || kb == null) {
+        if (ka == null && kb == null) return a.compareTo(b);
+        return ka == null ? 1 : -1;
+      }
+      final c = ka is String && kb is String
+          ? ka.toLowerCase().compareTo(kb.toLowerCase())
+          : ka.compareTo(kb);
+      if (c != 0) return _ascending ? c : -c;
+      return a.compareTo(b);
+    });
+    return order;
+  }
+
+  void _sortBy(int col) => setState(() {
+        if (_column == col) {
+          _ascending = !_ascending;
+        } else {
+          _column = col;
+          // Names start A to Z; numbers start with the highest.
+          _ascending = col < widget.leftColumns;
+        }
+      });
 
   @override
   Widget build(BuildContext context) {
     final accent =
         Theme.of(context).colorScheme.primary.withValues(alpha: .18);
+    final order = _order();
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
@@ -176,19 +298,26 @@ class StatTable extends StatelessWidget {
         headingRowHeight: 34,
         dataRowMinHeight: 32,
         dataRowMaxHeight: 36,
+        sortColumnIndex: _column,
+        sortAscending: _ascending,
         columns: [
-          for (var i = 0; i < columns.length; i++)
-            DataColumn(label: Text(columns[i]), numeric: i >= leftColumns),
+          for (var i = 0; i < widget.columns.length; i++)
+            DataColumn(
+              label: Text(widget.columns[i]),
+              numeric: i >= widget.leftColumns,
+              onSort: _sortable(i) ? (_, _) => _sortBy(i) : null,
+            ),
         ],
         rows: [
-          for (var r = 0; r < rows.length; r++)
+          for (final r in order)
             DataRow(
-              color: highlight?.call(r) ?? false
+              color: widget.highlight?.call(r) ?? false
                   ? WidgetStatePropertyAll(accent)
                   : null,
-              onSelectChanged: onTap == null ? null : (_) => onTap!(r),
+              onSelectChanged:
+                  widget.onTap == null ? null : (_) => widget.onTap!(r),
               cells: [
-                for (final value in rows[r])
+                for (final value in widget.rows[r])
                   DataCell(value is Widget ? value : Text('$value'))
               ],
             ),

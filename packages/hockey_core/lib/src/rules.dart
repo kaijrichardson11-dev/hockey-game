@@ -5,7 +5,10 @@ library;
 import 'dart:math' as math;
 
 import 'models/contract.dart';
+import 'models/operations.dart';
 import 'models/player.dart';
+import 'models/scouting.dart';
+import 'models/trade.dart';
 import 'models/team.dart';
 
 const minute = 60 * 1000;
@@ -15,13 +18,14 @@ const hour = 60 * minute;
 class LeagueConfig {
   const LeagueConfig({
     this.teamCount = 16,
-    this.roundRobinCycles = 2,
+    this.roundRobinCycles = 1,
     this.playoffTeams = 8,
     this.seriesLength = 3,
     this.roundIntervalMinutes = 18 * 60,
     this.firstRoundDelayMinutes = 18 * 60,
     this.periodRealSeconds = 20,
     this.salaryCap = 60000,
+    this.draftPickSeconds = 120,
   })  : assert(teamCount % 2 == 0),
         assert(playoffTeams <= teamCount),
         assert(playoffTeams & (playoffTeams - 1) == 0),
@@ -35,7 +39,7 @@ class LeagueConfig {
   final int playoffTeams;
   final int seriesLength;
 
-  /// 18 hours gives a season of about one month with the other defaults.
+  /// 18 hours gives a season of about two or three weeks with the other defaults.
   final int roundIntervalMinutes;
   final int firstRoundDelayMinutes;
 
@@ -45,6 +49,9 @@ class LeagueConfig {
 
   /// The most a club may pay its players per season, in thousands.
   final int salaryCap;
+
+  /// How long a manager has to make a draft pick before it is made for them.
+  final int draftPickSeconds;
 
   int get matchMs => periodRealSeconds * 3 * 1000;
 
@@ -59,6 +66,7 @@ class LeagueConfig {
         'delay': firstRoundDelayMinutes,
         'period': periodRealSeconds,
         'cap': salaryCap,
+        'pick': draftPickSeconds,
       };
 
   static LeagueConfig fromJson(Map<String, dynamic> j) => LeagueConfig(
@@ -70,22 +78,31 @@ class LeagueConfig {
         firstRoundDelayMinutes: j['delay'] as int,
         periodRealSeconds: j['period'] as int? ?? 20,
         salaryCap: j['cap'] as int? ?? 60000,
+        draftPickSeconds: j['pick'] as int? ?? 120,
       );
 }
 
-/// After the playoffs come two steps: [offseason], the last chance to re-sign,
-/// then [freeAgency], when clubs bid for everyone who was left unsigned.
+/// After the playoffs come the [draft], then [offseason], the last chance to
+/// re-sign, then [freeAgency], when clubs bid for everyone who was left
+/// unsigned. If a manager's club is then over the salary cap, [finalCuts]
+/// gives it time to get under before the season.
 enum SeasonPhase {
   regular('Regular season'),
   playoffs('Playoffs'),
+  draft('Draft'),
   offseason('Offseason'),
-  freeAgency('Free agency');
+  freeAgency('Free agency'),
+  finalCuts('Final cuts');
 
   const SeasonPhase(this.label);
   final String label;
 
   /// Whether the season's games are over.
-  bool get betweenSeasons => this == offseason || this == freeAgency;
+  bool get betweenSeasons => index >= draft.index;
+
+  /// Whether the contracts in force are for a season already played, so only
+  /// next season's salary cap matters.
+  bool get seasonSpent => this == draft || this == offseason;
 }
 
 class Series {
@@ -131,18 +148,38 @@ class Series {
 }
 
 class NewsItem {
-  NewsItem(this.timeMs, this.text, [this.teamId]);
+  NewsItem(this.timeMs, this.text,
+      [this.teamId, this.link, this.lines = const []]);
   final int timeMs;
   final String text;
 
   /// The club this is addressed to, or null for league-wide news.
   final String? teamId;
 
-  Map<String, dynamic> toJson() => {'t': timeMs, 'text': text, 'team': teamId};
+  /// Where in the app to go about this, such as "lines" or "game:s1-r0-g2".
+  final String? link;
+
+  /// Stories under a headline, as in the weekly newsletter.
+  final List<String> lines;
+
+  Map<String, dynamic> toJson() => {
+        't': timeMs,
+        'text': text,
+        'team': teamId,
+        if (link != null) 'link': link,
+        if (lines.isNotEmpty) 'lines': lines,
+      };
 
   static NewsItem fromJson(Map<String, dynamic> j) => NewsItem(
-      j['t'] as int, j['text'] as String, j['team'] as String?);
+      j['t'] as int,
+      j['text'] as String,
+      j['team'] as String?,
+      j['link'] as String?,
+      [...((j['lines'] as List?) ?? const []).cast<String>()]);
 }
+
+/// How many regular season rounds each weekly newsletter covers.
+const roundsPerWeek = 5;
 
 class Champion {
   Champion(this.season, this.teamId, this.teamName);
@@ -184,6 +221,25 @@ List<Team> sortStandings(Iterable<Team> teams) {
   return table;
 }
 
+/// The budget [team] would get if the year ended with the standings and playoff
+/// [series] as they are.
+int allowanceAfterSeason(
+    Team team, List<Team> standings, List<Series> series, int playoffTeams) {
+  final won = [
+    for (final s in series)
+      if (s.decided && s.winnerId == team.id) s
+  ];
+  // The final is the one series of the last stage.
+  final stages = playoffTeams.bitLength - 1;
+  return nextAllowance(
+    rank: standings.indexWhere((t) => t.id == team.id) + 1,
+    teamCount: standings.length,
+    seriesWon: won.length,
+    champion: won.any((s) => s.stage == stages - 1),
+    arenaLevel: team.operations.level(Facility.arena),
+  );
+}
+
 List<(Player, Team)> rankLeaders(
     Iterable<Team> teams, num Function(StatLine) value,
     {int count = 10, bool goalies = false, bool playoffs = false}) {
@@ -214,11 +270,9 @@ List<(Player, Team)> rankLeaders(
 String? validatePlan(Team team, GamePlan plan) {
   bool shaped(List<List<String>> g, int rows, int cols) =>
       g.length == rows && g.every((r) => r.length == cols);
-  if (!shaped(plan.forwardLines, 4, 3) ||
+  if (!shaped(plan.forwardLines, 3, 3) ||
       !shaped(plan.defensePairs, 3, 2) ||
-      plan.goalies.length != 2 ||
-      !shaped(plan.powerPlay, 2, 5) ||
-      !shaped(plan.penaltyKill, 2, 4)) {
+      plan.goalies.length != 2) {
     return 'The lineup has the wrong number of lines or slots.';
   }
   final t = plan.tactics;
@@ -227,7 +281,7 @@ String? validatePlan(Team team, GamePlan plan) {
       t.pressure > 5 ||
       t.physicality < 1 ||
       t.physicality > 3 ||
-      (shadow != null && (shadow < 0 || shadow > 3)) ||
+      (shadow != null && (shadow < 0 || shadow > 2)) ||
       t.pullGoalieAt < 0 ||
       t.pullGoalieAt > 1200) {
     return 'A tactical setting is out of range.';
@@ -251,16 +305,31 @@ String? validatePlan(Team team, GamePlan plan) {
     return null;
   }
 
-  bool skater(Player p) => p.position != Position.g;
+  if (plan.shootout.length > shootoutPicks ||
+      plan.shootout.toSet().length != plan.shootout.length) {
+    return 'The shootout order takes up to $shootoutPicks different skaters.';
+  }
+  for (final id in plan.shootout) {
+    final p = team.maybePlayer(id);
+    if (p == null || p.position == Position.g) {
+      return 'Only your skaters can be in the shootout order.';
+    }
+  }
+  final letters = <String>{};
+  for (final e in plan.roles.entries) {
+    final p = team.maybePlayer(e.value);
+    if (p == null || p.position == Position.g) {
+      return 'The ${e.key.label.toLowerCase()} has to be one of your skaters.';
+    }
+    if (e.key.isLetter && !letters.add(e.value)) {
+      return '${p.name} cannot wear two letters.';
+    }
+  }
   return check(plan.forwardLines.expand((l) => l), (p) => p.position.isForward,
           'the forward lines') ??
       check(plan.defensePairs.expand((l) => l), (p) => p.position == Position.d,
           'the defense pairs') ??
-      check(plan.goalies, (p) => p.position == Position.g, 'the goalies') ??
-      [
-        for (final u in plan.powerPlay) check(u, skater, 'the power play'),
-        for (final u in plan.penaltyKill) check(u, skater, 'the penalty kill'),
-      ].whereType<String>().firstOrNull;
+      check(plan.goalies, (p) => p.position == Position.g, 'the goalies');
 }
 
 /// Identifies the round (or step between seasons) waiting to be started.
@@ -269,15 +338,24 @@ String leagueRoundKey(int season, SeasonPhase phase, int roundIndex) =>
 
 // ------------------------------------------------------------ the salary cap
 
-/// This season's salaries.
-int payroll(Team team) =>
-    team.roster.fold(0, (sum, p) => sum + p.contract.salary);
+/// How far past the cap a club may commit between seasons. It must be back
+/// under the cap itself before the season starts.
+int capCeiling(int cap) => cap + cap ~/ 4;
 
-/// Salaries already promised for next season.
+/// What cut players cost [season] seasons from now.
+int deadMoney(Team team, [int season = 0]) => team.deadCap.fold(
+    0, (sum, d) => sum + (d.amounts.length > season ? d.amounts[season] : 0));
+
+/// This season's salaries, including what cut players still cost.
+int payroll(Team team) =>
+    team.roster.fold(0, (sum, p) => sum + p.contract.salary) +
+    deadMoney(team);
+
+/// Money already promised for next season.
 int committedNextSeason(Team team) => team.roster.fold(0, (sum, p) {
       final c = p.contract;
       return sum + (c.extension?.salary ?? (c.expiring ? 0 : c.salary));
-    });
+    }) + deadMoney(team, 1);
 
 /// Players with nothing signed for next season.
 int unsignedPlayers(Team team) =>
@@ -291,11 +369,11 @@ int nextSeasonMinimum(Team team) =>
 /// No single player may take more than this.
 int maxSalary(int cap) => cap ~/ 5;
 
-/// The most that can be offered to [player] while leaving room to fill every
-/// other spot.
+/// The most that can be offered to [player] without next season passing the
+/// ceiling, counting every other open spot at the minimum.
 int maxOffer(Team team, Player player, int cap) {
   final rest = nextSeasonMinimum(team) - minSalary;
-  return math.min(cap - rest, maxSalary(cap));
+  return math.min(capCeiling(cap) - rest, maxSalary(cap));
 }
 
 /// Returns why [terms] cannot be offered to [player], or null when they can.
@@ -308,7 +386,10 @@ String? validateOffer(
   if (contract.extension != null) {
     return '${player.name} has already signed a new deal.';
   }
-  if (contract.rejections >= maxRejections) {
+  if (player.refusesToResign) {
+    return '${player.name} is too unhappy to talk about a new deal.';
+  }
+  if (contract.talksOver) {
     return '${player.name} will not talk again this season.';
   }
   if (terms.years < 1 || terms.years > maxContractYears) {
@@ -319,7 +400,286 @@ String? validateOffer(
         '${formatMoney(maxSalary(cap))}.';
   }
   if (terms.salary > maxOffer(team, player, cap)) {
-    return "That would not leave room under next season's salary cap.";
+    return 'That would put next season more than '
+        '${formatMoney(capCeiling(cap) - cap)} over the salary cap.';
+  }
+  final next = [
+    for (final p in team.roster)
+      if (p.id == player.id)
+        terms.salary
+      else
+        p.contract.extension?.salary ??
+            (p.contract.expiring ? minSalary : p.contract.salary)
+  ];
+  final total = next.fold(0, (a, b) => a + b) + deadMoney(team, 1);
+  if (total - cuttable(next) > cap) return _noWayBack;
+  return null;
+}
+
+// -------------------------------------------------------------------- cuts
+
+/// What cutting [player] leaves on the cap, season by season: half of what
+/// their contract still owes, including a new deal already signed.
+List<int> deadFromCutting(Player player) {
+  final c = player.contract;
+  return [
+    for (var i = 0; i < c.years; i++) deadShare(c.salary),
+    if (c.extension != null)
+      for (var i = 0; i < c.extension!.years; i++)
+        deadShare(c.extension!.salary),
+  ];
+}
+
+/// This season's payroll after cutting [player], with a call-up in the spot.
+int payrollAfterCut(Team team, Player player) =>
+    payroll(team) -
+    player.contract.salary +
+    deadShare(player.contract.salary) +
+    minSalary;
+
+/// How much of [salary] a club must still count if it does its best to be rid
+/// of it: the whole thing, or what a cut leaves plus a call-up.
+int leastCost(int salary) => math.min(salary, deadShare(salary) + minSalary);
+
+/// How much cutting could take off a payroll made of [salaries].
+int cuttable(Iterable<int> salaries) =>
+    salaries.fold(0, (sum, s) => sum + s - leastCost(s));
+
+const _noWayBack =
+    'You could not get back under the cap afterwards, even by cutting.';
+
+/// Returns why [player] cannot be cut, or null when they can.
+String? validateCut(Team team, Player player, int cap, SeasonPhase phase) {
+  final now = payroll(team);
+  final limit = phase.betweenSeasons && phase != SeasonPhase.finalCuts
+      ? capCeiling(cap)
+      : cap;
+  // The season just played no longer counts against anything.
+  if (!phase.seasonSpent &&
+      payrollAfterCut(team, player) > math.max(limit, now)) {
+    return 'Cutting them would cost more than it saves, and there is no cap '
+        'room for that.';
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ trades
+
+/// The most players and picks either club may send in one trade.
+const maxTradePlayers = 3;
+
+/// How many unanswered offers a manager may have out at once.
+const maxOpenOffers = 5;
+
+/// The fewest and most players a roster may hold in each group, so that a full
+/// lineup with a spare can always be dressed.
+const rosterLimits = {
+  Position.c: (11, 15),
+  Position.d: (8, 11),
+  Position.g: (2, 3),
+};
+
+/// What a trade does to one club's roster. Rosters stay the same size, so a
+/// club taking more players than it sends releases depth players to make room,
+/// and one taking fewer brings up call-ups.
+class TradeRoster {
+  const TradeRoster(this.released, this.callUps, this.payroll, this.nextSeason);
+
+  /// Who is let go to make room.
+  final List<Player> released;
+
+  /// The positions call-ups will fill.
+  final List<Position> callUps;
+
+  final int payroll;
+  final int nextSeason;
+}
+
+/// Works out [club]'s side of sending [out] for [back]. Returns it, or the
+/// reason it cannot be done.
+(TradeRoster?, String?) tradeRoster(
+    Team club, List<Player> out, List<Player> back) {
+  final staying = [
+    for (final p in club.roster)
+      if (!out.contains(p)) p
+  ];
+  int count(Position group, Iterable<Position> positions) =>
+      positions.where((p) => sameGroup(p, group)).length;
+  List<Position> positions(Iterable<Player> players) =>
+      [for (final p in players) p.position];
+
+  final released = <Player>[];
+  var extra = back.length - out.length;
+  if (extra > 0) {
+    final spare = [
+      for (final p in staying)
+        if (p.contract.salary <= depthSalary) p
+    ]..sort((a, b) => a.rank != b.rank
+        ? a.rank.compareTo(b.rank)
+        : a.id.compareTo(b.id));
+    for (final p in spare) {
+      if (extra == 0) break;
+      final group = p.position.isForward ? Position.c : p.position;
+      final left = count(group, positions([...staying, ...back]));
+      if (left <= rosterLimits[group]!.$1) continue;
+      staying.remove(p);
+      released.add(p);
+      extra--;
+    }
+    if (extra > 0) {
+      return (
+        null,
+        'The ${club.name} have no room. To take an extra player they must be '
+            'able to release someone earning ${formatMoney(depthSalary)} or '
+            'less.'
+      );
+    }
+  }
+
+  final callUps = <Position>[];
+  var short = out.length - back.length;
+  if (short > 0) {
+    // First replace those who leave without a like player coming in.
+    final unmatched = positions(back);
+    final gone = <Position>[];
+    for (final p in out) {
+      final match = unmatched.indexWhere((x) => sameGroup(x, p.position));
+      if (match < 0) {
+        gone.add(p.position);
+      } else {
+        unmatched.removeAt(match);
+      }
+    }
+    for (final p in [...gone, ...positions(out)].take(short)) {
+      callUps.add(p);
+    }
+  }
+
+  final shape = [...positions(staying), ...positions(back), ...callUps];
+  for (final entry in rosterLimits.entries) {
+    final n = count(entry.key, shape);
+    final (fewest, most) = entry.value;
+    if (n < fewest || n > most) {
+      final name = _plural(groupName(entry.key));
+      return (
+        null,
+        'The ${club.name} would have $n $name. A club needs $fewest to $most.'
+      );
+    }
+  }
+
+  final after = [...staying, ...back];
+  final fill = callUps.length * minSalary;
+  return (
+    TradeRoster(
+      released,
+      callUps,
+      after.fold(0, (s, p) => s + p.contract.salary) +
+          fill +
+          deadMoney(club),
+      after.fold(0, (s, p) {
+            final c = p.contract;
+            return s +
+                (c.extension?.salary ?? (c.expiring ? minSalary : c.salary));
+          }) +
+          fill +
+          deadMoney(club, 1),
+    ),
+    null
+  );
+}
+
+/// Returns why [from] cannot send [give] to [to] in return for [get], or null
+/// when the trade is allowed. Each is a list of player and pick ids. A trade
+/// may never push a club further over the limit that applies at this time of
+/// year.
+String? validateTrade(Team from, Team to, List<String> give, List<String> get,
+    int cap, SeasonPhase phase, PickBook picks,
+    {int cashGive = 0, int cashGet = 0}) {
+  if (from.id == to.id) return 'Choose another club to trade with.';
+  if (cashGive < 0 ||
+      cashGet < 0 ||
+      cashGive > maxTradeCash ||
+      cashGet > maxTradeCash) {
+    return 'Money in a trade is up to ${formatMoney(maxTradeCash)} each way.';
+  }
+  // Money alone can stand for one side of the trade.
+  if ((give.isEmpty && cashGive == 0) || (get.isEmpty && cashGet == 0)) {
+    return 'Choose something from each club.';
+  }
+  if (cashGive > from.operations.left) {
+    return 'The ${from.name} cannot afford ${formatMoney(cashGive)}.';
+  }
+  if (cashGet > to.operations.left) {
+    return 'The ${to.name} cannot afford ${formatMoney(cashGet)}.';
+  }
+  if (give.length > maxTradePlayers || get.length > maxTradePlayers) {
+    return 'A trade can move $maxTradePlayers players and picks each way at '
+        'most.';
+  }
+  bool holds(Team club, String id) {
+    final pick = PickRef.parse(id);
+    return pick == null
+        ? club.maybePlayer(id) != null
+        : picks.tradable(pick, draftRounds) && picks.ownerOf(pick) == club.id;
+  }
+
+  if (give.toSet().length != give.length ||
+      get.toSet().length != get.length ||
+      !give.every((id) => holds(from, id)) ||
+      !get.every((id) => holds(to, id))) {
+    return 'One of those is no longer that club\'s to trade.';
+  }
+  List<Player> players(Team club, List<String> ids) => [
+        for (final id in ids)
+          if (PickRef.parse(id) == null) club.player(id)
+      ];
+  final out = players(from, give);
+  final back = players(to, get);
+
+  final spending = phase.betweenSeasons && phase != SeasonPhase.finalCuts
+      ? capCeiling(cap)
+      : cap;
+  for (final (club, leaving, arriving) in [(from, out, back), (to, back, out)]) {
+    final (result, problem) = tradeRoster(club, leaving, arriving);
+    if (result == null) return problem;
+    final over = !phase.seasonSpent &&
+        result.payroll > math.max(spending, payroll(club));
+    final overNext = result.nextSeason >
+        math.max(capCeiling(cap), nextSeasonMinimum(club));
+    if (over || overNext) {
+      return 'The ${club.name} would be too far over the salary cap.';
+    }
+  }
+  return null;
+}
+
+// --------------------------------------------------------------- call-ups
+
+/// Who would make way for [prospect]: the lowest-rated player in the same
+/// group earning [depthSalary] or less. Null when there is nobody.
+Player? makesWay(Team team, Player prospect) =>
+    replaceable(team, prospect.position).firstOrNull;
+
+/// Returns why [team] cannot call up [prospect], or null when it can.
+String? validateCallUp(
+    Team team, Player prospect, int cap, SeasonPhase phase) {
+  final out = makesWay(team, prospect);
+  if (out == null) {
+    return 'Nobody can make way: a called-up prospect replaces a '
+        '${groupName(prospect.position)} earning '
+        '${formatMoney(depthSalary)} or less.';
+  }
+  final before = nextSeasonMinimum(team);
+  final after = before -
+      (out.contract.extension?.salary ??
+          (out.contract.expiring ? minSalary : out.contract.salary)) +
+      minSalary;
+  if (after > math.max(capCeiling(cap), before) ||
+      (!phase.seasonSpent &&
+          payroll(team) - out.contract.salary + minSalary >
+              math.max(phase.betweenSeasons && phase != SeasonPhase.finalCuts ? capCeiling(cap) : cap, payroll(team)))) {
+    return 'There is no room under the salary cap.';
   }
   return null;
 }
@@ -329,6 +689,14 @@ String? validateOffer(
 /// Rosters are full, so a signed free agent takes the place of someone earning
 /// no more than this, such as a call-up holding an open spot.
 const depthSalary = 1000;
+
+/// How many players every club carries.
+const rosterSize = 24;
+
+/// How a full roster divides: forwards, defensemen and goalies.
+const rosterForwards = 13;
+const rosterDefense = 9;
+const rosterGoalies = 2;
 
 /// Forwards can stand in for each other; defensemen and goalies cannot.
 bool sameGroup(Position a, Position b) =>
@@ -350,8 +718,8 @@ List<Player> replaceable(Team team, Position position,
             p.contract.salary <= depthSalary &&
             !keep.contains(p.id))
           p
-    ]..sort((a, b) => a.overall != b.overall
-        ? a.overall.compareTo(b.overall)
+    ]..sort((a, b) => a.rank != b.rank
+        ? a.rank.compareTo(b.rank)
         : a.id.compareTo(b.id));
 
 /// The highest next season's payroll can reach, whichever of [bids] win.
@@ -411,9 +779,18 @@ String? validateBid(
         : 'You can bid for $spots ${spots == 1 ? name : _plural(name)} at '
             'most. Withdraw another bid first.';
   }
-  if (payrollWithBids(team, all) > cap) {
-    return 'If all your bids won, you would be over the salary cap.';
+  if (payrollWithBids(team, all) > capCeiling(cap)) {
+    return 'If all your bids won, you would be too far over the salary cap.';
   }
+  if (payrollWithBids(team, all) -
+          cuttable([
+            for (final p in team.roster) p.contract.salary,
+            for (final (_, offer) in all) offer.salary,
+          ]) >
+      cap) {
+    return _noWayBack;
+  }
+
   return null;
 }
 

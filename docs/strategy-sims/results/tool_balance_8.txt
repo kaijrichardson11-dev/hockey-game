@@ -1,0 +1,8 @@
+Games: 960 in 5630 ms
+Per team per game: goals 3.09, shots 30.22, PIM 6.55, hits 26.52, blocks 10.98, PP chances 2.99
+Save %: 0.902
+PP %: 16.5
+Overtime: 16.7%, shootout: 8.4%, home wins: 56.7%
+Injuries per game: 0.15
+Season leaders: points [31, 28, 28, 22, 21, 24, 27, 28], goals [25, 20, 21, 13, 12, 16, 16, 17]
+Standings points: best [23, 27, 26, 27, 24, 27, 25, 27], worst [5, 5, 2, 7, 4, 4, 7, 2]

@@ -3,9 +3,13 @@
 /// so everything explained here really happens in games.
 library;
 
+import 'dart:math' as math;
+
+import 'line_jobs.dart';
 import 'models/player.dart';
 import 'role_pairs.dart';
 
+export 'line_jobs.dart';
 export 'role_pairs.dart';
 
 class Synergy {
@@ -15,7 +19,8 @@ class Synergy {
   final double score;
 
   /// 1 to 10, ranked against every possible group with the same number of
-  /// forwards and defensemen. 4 or 5 is typical; high ratings are rare.
+  /// forwards and defensemen in the same place in the lineup, so every line
+  /// can score highly. 4 or 5 is typical; high ratings are rare.
   final int rating;
 
   /// Every interaction in the group, most helpful first.
@@ -77,9 +82,54 @@ double _overlap(Role role) => Role.defense.contains(role) ? -.025 : -.035;
 /// A larger group has many more pairs, so each counts for less.
 double _scale(int size) => size <= 3 ? 1 : (size == 4 ? .65 : .5);
 
+/// Share of a second skill's helpful pairings that counts toward the group.
+const dualShare = .5;
+
+/// What one two-skill player's second role adds: how well it works with the
+/// others of its group on the ice. Only helpful pairings count.
+double _secondSkillValue(List<Role> roles, Role primary, Role second) {
+  final group = Role.forwards.contains(second) ? Role.forwards : Role.defense;
+  final others = [
+    for (final r in roles)
+      if (group.contains(r)) r
+  ]..remove(primary);
+  var sum = 0.0;
+  for (final r in others) {
+    sum += math.max(0, _pairValues[second.index][r.index]);
+  }
+  return sum * dualShare;
+}
+
 /// Just [Synergy.score], without the explanations. The engine calls this at
-/// every line change, so it has to be quick.
-double synergyScore(List<Role> roles, {int teamPlayers = 0}) {
+/// every line change, so it has to be quick. [duals] are players with a second
+/// skill, as (primary role, second role).
+double synergyScore(List<Role> roles,
+    {int teamPlayers = 0,
+    LineSlot? slot,
+    List<(Role, Role)> duals = const []}) {
+  // Forwards and defensemen do not affect each other: each side is judged
+  // among its own.
+  final forwards = [
+    for (final r in roles)
+      if (Role.forwards.contains(r)) r
+  ];
+  final defense = [
+    for (final r in roles)
+      if (Role.defense.contains(r)) r
+  ];
+  var second = 0.0;
+  for (final (primary, skill) in duals) {
+    second += _secondSkillValue(roles, primary, skill);
+  }
+  return (_pairings(forwards) + _pairings(defense))
+          .clamp(-.1, .13)
+          .toDouble() +
+      (slot == null ? 0 : lineJobScore(slot, roles)) +
+      teamPlayers * _teamPlayerBonus +
+      second;
+}
+
+double _pairings(List<Role> roles) {
   var sum = 0.0;
   for (var i = 0; i < roles.length; i++) {
     final role = roles[i];
@@ -95,21 +145,20 @@ double synergyScore(List<Role> roles, {int teamPlayers = 0}) {
       }
     }
   }
-  return (sum * _scale(roles.length)).clamp(-.1, .13).toDouble() +
-      teamPlayers * _teamPlayerBonus;
+  return sum * _scale(roles.length);
 }
 
-final Map<(int, int), List<double>> _distributions = {};
+final Map<(int, int, LineSlot?), List<double>> _distributions = {};
 
 /// The score of every possible assignment of roles to this many forwards and
 /// defensemen, lowest first.
-List<double> _distribution(int forwards, int defense) =>
-    _distributions.putIfAbsent((forwards, defense), () {
+List<double> _distribution(int forwards, int defense, LineSlot? slot) =>
+    _distributions.putIfAbsent((forwards, defense, slot), () {
       final scores = <double>[];
       final chosen = <Role>[];
       void fill(int f, int d) {
         if (f == 0 && d == 0) {
-          scores.add(synergyScore(chosen));
+          scores.add(synergyScore(chosen, slot: slot));
           return;
         }
         for (final role in f > 0 ? Role.forwards : Role.defense) {
@@ -142,12 +191,16 @@ int _below(List<double> sorted, double value) {
   return low;
 }
 
-int _ratingFor(double score, List<Role> roles) {
+int _ratingFor(double score, List<Role> roles, LineSlot? slot,
+    {bool dual = false}) {
   final defense = roles.where(Role.defense.contains).length;
-  final all = _distribution(roles.length - defense, defense);
+  final all = _distribution(roles.length - defense, defense, slot);
   // Sums taken in a different order can differ in the last decimal places.
   const slack = 1e-9;
-  if (score >= all.last - slack) return 10;
+  // Only a two-skill player can take a group past the best single-role group.
+  if (score >= all.last - slack) {
+    return dual && score > all.last + slack ? 11 : 10;
+  }
   if (score <= all.first + slack) return 1;
   final beaten = _below(all, score - slack);
   final tied = _below(all, score + slack) - beaten;
@@ -158,8 +211,13 @@ int _ratingFor(double score, List<Role> roles) {
 
 /// [roles] is any group of skaters: a forward line, a pair, or a five-man unit.
 /// [teamPlayers] is how many of them have the Team Player trait, which only
-/// their own manager knows.
-Synergy synergyFor(Iterable<Role> roles, {int teamPlayers = 0}) {
+/// their own manager knows. [slot] is the forward line or pair they make up,
+/// whose job counts too; leave it null for special teams.
+Synergy synergyFor(Iterable<Role> roles,
+    {int teamPlayers = 0,
+    LineSlot? slot,
+    int outOfPosition = 0,
+    List<(Role, Role)> duals = const []}) {
   final list = roles.toList();
   final counts = <Role, int>{};
   for (final r in list) {
@@ -178,6 +236,12 @@ Synergy synergyFor(Iterable<Role> roles, {int teamPlayers = 0}) {
                 : 'Players doing the same job get in each other\'s way.',
             _overlap(entry.key) * (entry.value - 1),
             [entry.key, entry.key]),
+    for (final (primary, second) in duals)
+      SynergyNote(
+          'Two skills: ${primary.label} and ${second.label}',
+          'Their second job fits the others on the ice.',
+          _secondSkillValue(list, primary, second),
+          [primary, second]),
     if (teamPlayers > 0)
       SynergyNote(
           teamPlayers == 1 ? 'Team Player' : '$teamPlayers Team Players',
@@ -185,17 +249,31 @@ Synergy synergyFor(Iterable<Role> roles, {int teamPlayers = 0}) {
           teamPlayers * _teamPlayerBonus),
   ]..sort((a, b) => b.value.compareTo(a.value));
 
-  final score = synergyScore(list, teamPlayers: teamPlayers);
-  final rating = _ratingFor(score, list);
+  final score = synergyScore(list,
+      teamPlayers: teamPlayers, slot: slot, duals: duals);
+  // Playing out of position is not ruinous, only not ideal.
+  final rating = (_ratingFor(score, list, slot, dual: duals.isNotEmpty) -
+          outOfPosition * outOfPositionPoints)
+      .clamp(1, duals.isEmpty ? 10 : 11);
   return Synergy(score, rating, notes);
 }
 
-/// What a goalie style gains or loses from the defensemen on the ice. Positive
-/// makes shots less likely to go in.
-double goalieFitScore(Role goalie, Iterable<Role> onIce) {
-  var sum = 0.0;
-  for (final fit in goalieFits) {
-    if (fit.goalie == goalie && onIce.contains(fit.defense)) sum += fit.value;
+/// The positions along a forward line, in the order a game plan lists them.
+const lineSpots = [Position.lw, Position.c, Position.rw];
+
+/// Points each player in the wrong spot takes off a forward line's rating.
+const outOfPositionPoints = 3;
+
+/// What each one takes from the line's play at even strength.
+const outOfPositionPenalty = .012;
+
+/// How many of a forward line, listed from left wing to right wing, are not in
+/// their own position.
+int playersOutOfPosition(List<Position> line) {
+  var count = 0;
+  for (var i = 0; i < line.length && i < lineSpots.length; i++) {
+    if (line[i] != lineSpots[i]) count++;
   }
-  return sum;
+  return count;
 }
+

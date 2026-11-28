@@ -6,16 +6,6 @@ import '../widgets/common.dart';
 class RoadmapScreen extends StatelessWidget {
   const RoadmapScreen({super.key, required this.title, required this.items});
 
-  const RoadmapScreen.development({super.key})
-      : title = 'Development',
-        items = const [
-          'Six minor leagues with their own statistics',
-          'One assignable scout per minor league and private reports',
-          'The draft',
-          'Training, player development, ageing and morale',
-          'Playbooks, play mastery and the play editor',
-        ];
-
   const RoadmapScreen.world({super.key})
       : title = 'World',
         items = const [

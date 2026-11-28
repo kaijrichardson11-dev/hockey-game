@@ -2,6 +2,8 @@
 //   dart run bin/server.dart [--dev] [--port 8080] [--host 127.0.0.1]
 //                            [--data <folder>] [--web <folder>]
 //                            [--round-minutes 1080]  (new worlds only)
+//                            [--behind-cloudflare]  (needs --host 127.0.0.1)
+// The port defaults to the PORT environment variable, then 8080.
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
@@ -25,8 +27,18 @@ Future<void> main(List<String> args) async {
     ..createSync(recursive: true);
   final webDir = Directory(option('web') ?? '${root.parent.path}/build/web');
   final host = option('host') ?? '127.0.0.1';
-  final port = int.parse(option('port') ?? '8080');
+  final port =
+      int.parse(option('port') ?? Platform.environment['PORT'] ?? '8080');
   final dev = args.contains('--dev');
+  final behindCloudflare = args.contains('--behind-cloudflare');
+  if (behindCloudflare &&
+      host != '127.0.0.1' &&
+      host != 'localhost' &&
+      host != '::1') {
+    // Only a tunnel on this machine may be trusted to report visitor addresses.
+    stderr.writeln('--behind-cloudflare needs --host 127.0.0.1.');
+    exit(64);
+  }
 
   // Two servers on one database would overwrite each other's world.
   final lock = File('${dataDir.path}/server.lock').openSync(mode: FileMode.write);
@@ -46,7 +58,8 @@ Future<void> main(List<String> args) async {
   final world = WorldService.open(db,
       config: LeagueConfig(roundIntervalMinutes: roundMinutes),
       log: stdout.writeln);
-  final api = Api(world, config: ApiConfig(devMode: dev));
+  final api = Api(world,
+      config: ApiConfig(devMode: dev, behindCloudflare: behindCloudflare));
 
   final Handler? files = webDir.existsSync()
       ? createStaticHandler(webDir.path, defaultDocument: 'index.html')
