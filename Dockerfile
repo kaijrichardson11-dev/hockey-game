@@ -5,6 +5,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Keep in step with the Flutter version used for development.
 RUN git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git /flutter
 ENV PATH="/flutter/bin:${PATH}"
+# Hosted builders such as Render's cannot give unpacked files their original
+# owner, which makes tar fail while Flutter unpacks its downloads.
+ENV TAR_OPTIONS="--no-same-owner"
 RUN flutter config --no-analytics --enable-web && flutter precache --web
 
 WORKDIR /src
