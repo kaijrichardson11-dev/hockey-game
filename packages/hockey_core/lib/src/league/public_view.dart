@@ -133,4 +133,7 @@ Map<String, dynamic> publicLeague(
       'series': [for (final s in league.series) s.toJson()],
       'news': [for (final n in league.newsFor(viewerTeamId)) n.toJson()],
       'champions': [for (final c in league.champions) c.toJson()],
+      'awards': [for (final a in league.awards) a.toJson()],
+      'teamSeasons': [for (final s in league.teamSeasons) s.toJson()],
+      'hallOfFame': [for (final h in league.hallOfFame) h.toJson()],
     };

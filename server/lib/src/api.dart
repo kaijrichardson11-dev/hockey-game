@@ -167,9 +167,6 @@ class Api {
         }
         world.submitPlan(teamId, plan);
         return _json({'ok': true});
-      case 'POST api/plan/auto':
-        world.useCoachPlan(teamId);
-        return _json({'ok': true});
       case 'POST api/plan/tonight':
         final body = await _body(request);
         // Null clears the lines for the next game.

@@ -47,8 +47,7 @@ deletes all accounts.
   spread widely: about 15% of a new league is 80 or better and about a quarter
   is under 60. Salaries and scoring are worked out on a narrower scale
   (`scale.dart`). A world made before this is widened when it loads. The
-  attributes behind them stay hidden. "Use the coach's lines" picks by estimate
-  and ignores role fit.
+  attributes behind them stay hidden.
 - **A match takes about a minute:** three 20-second periods, plus any overtime.
   Underneath, the engine plays full 20-minute periods, so statistics look like
   hockey (ice time is shown in hockey minutes). Change `periodRealSeconds` in

@@ -3,6 +3,7 @@ library;
 
 import '../codec.dart';
 import '../models/contract.dart';
+import '../models/history.dart';
 import '../models/operations.dart';
 import '../models/team.dart';
 import '../models/player.dart';
@@ -100,6 +101,9 @@ class LeagueView {
     required this.series,
     required this.news,
     required this.champions,
+    this.awards = const [],
+    this.teamSeasons = const [],
+    this.hallOfFame = const [],
   });
 
   factory LeagueView.fromJson(Map<String, dynamic> j) {
@@ -136,6 +140,9 @@ class LeagueView {
       series: list('series', Series.fromJson),
       news: list('news', NewsItem.fromJson),
       champions: list('champions', Champion.fromJson),
+      awards: list('awards', SeasonAward.fromJson),
+      teamSeasons: list('teamSeasons', TeamSeason.fromJson),
+      hallOfFame: list('hallOfFame', HallOfFameEntry.fromJson),
     );
   }
 
@@ -225,6 +232,11 @@ class LeagueView {
   /// Newest first: this club's inbox plus league-wide news.
   final List<NewsItem> news;
   final List<Champion> champions;
+
+  /// Awards, the history of each club, and the hall of fame.
+  final List<SeasonAward> awards;
+  final List<TeamSeason> teamSeasons;
+  final List<HallOfFameEntry> hallOfFame;
 
   Team get userTeam => team(userTeamId);
 

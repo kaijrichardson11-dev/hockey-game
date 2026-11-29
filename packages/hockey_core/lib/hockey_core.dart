@@ -8,6 +8,7 @@ export 'src/client/team_profile.dart';
 export 'src/league/league.dart' show engineVersion;
 export 'src/match_data.dart';
 export 'src/models/contract.dart';
+export 'src/models/history.dart';
 export 'src/models/identity.dart';
 export 'src/models/operations.dart';
 export 'src/models/player.dart';

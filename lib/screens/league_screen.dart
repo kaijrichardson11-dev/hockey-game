@@ -4,6 +4,7 @@ import 'package:hockey_core/hockey_core.dart';
 import '../game_controller.dart';
 import '../widgets/common.dart';
 import '../widgets/team_name.dart';
+import 'history_panels.dart';
 import 'player_screen.dart';
 import 'team_page.dart';
 
@@ -315,6 +316,7 @@ class _Playoffs extends StatelessWidget {
             ],
           ),
         ),
+      ...historyPanels(context, league),
       Panel(
         title: 'Champions',
         child: league.champions.isEmpty

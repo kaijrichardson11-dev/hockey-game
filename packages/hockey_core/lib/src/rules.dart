@@ -595,7 +595,7 @@ class TradeRoster {
 /// year.
 String? validateTrade(Team from, Team to, List<String> give, List<String> get,
     int cap, SeasonPhase phase, PickBook picks,
-    {int cashGive = 0, int cashGet = 0}) {
+    {int cashGive = 0, int cashGet = 0, bool partnerBudget = true}) {
   if (from.id == to.id) return 'Choose another club to trade with.';
   if (cashGive < 0 ||
       cashGet < 0 ||
@@ -610,7 +610,9 @@ String? validateTrade(Team from, Team to, List<String> give, List<String> get,
   if (cashGive > from.operations.left) {
     return 'The ${from.name} cannot afford ${formatMoney(cashGive)}.';
   }
-  if (cashGet > to.operations.left) {
+  // Another club's budget is private: the app cannot see it, so it passes
+  // [partnerBudget] false and the server checks it.
+  if (partnerBudget && cashGet > to.operations.left) {
     return 'The ${to.name} cannot afford ${formatMoney(cashGet)}.';
   }
   if (give.length > maxTradePlayers || get.length > maxTradePlayers) {

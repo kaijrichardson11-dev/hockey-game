@@ -4,6 +4,7 @@ import 'package:hockey_core/hockey_core.dart';
 import '../game_controller.dart';
 import '../widgets/common.dart';
 import '../widgets/role_icon.dart';
+import 'history_panels.dart';
 import 'player_screen.dart';
 
 /// Opens a club's page: its record, its totals and its whole roster.
@@ -78,6 +79,7 @@ class TeamPage extends StatelessWidget {
             ),
           ]),
         ),
+        franchisePanel(context, league, teamId),
         Panel(
           title: 'Team stats',
           child: StatTable(

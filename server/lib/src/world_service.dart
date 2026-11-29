@@ -329,26 +329,6 @@ class WorldService {
   void setNeeds(String teamId, List<Role> roles) =>
       _order(() => league.setNeeds(teamId, roles));
 
-  void useCoachPlan(String teamId) => _order(() {
-        final team = league.team(teamId);
-        final fresh =
-            autoPlan(team, round: league.currentRound?.index ?? 0);
-        return league.submitPlan(
-          teamId,
-          GamePlan(
-            forwardLines: fresh.forwardLines,
-            defensePairs: fresh.defensePairs,
-            goalies: fresh.goalies,
-            powerPlay: fresh.powerPlay,
-            penaltyKill: fresh.penaltyKill,
-            roles: fresh.roles,
-            shootout: fresh.shootout,
-            tactics: team.plan.tactics,
-            automation: team.plan.automation,
-          ),
-        );
-      });
-
   // ----------------------------------------------- development clock control
 
   void setSpeed(double value) {

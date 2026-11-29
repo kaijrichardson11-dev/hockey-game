@@ -6,6 +6,7 @@ import '../generator.dart';
 import '../match_data.dart';
 import '../models/identity.dart';
 import '../models/contract.dart';
+import '../models/history.dart';
 import '../models/operations.dart';
 import '../models/player.dart';
 import '../models/ratings.dart';
@@ -143,6 +144,12 @@ class League {
   /// The last game update whose changes went to every inbox.
   int announcedUpdate = latestGameUpdate;
   final List<Champion> champions = [];
+
+  /// Awards given after each season, the history of every club, and the
+  /// players the hall of fame has taken in.
+  final List<SeasonAward> awards = [];
+  final List<TeamSeason> teamSeasons = [];
+  final List<HallOfFameEntry> hallOfFame = [];
 
   /// Players left unsigned, until free agency closes.
   final List<Player> freeAgents = [];
@@ -2229,6 +2236,9 @@ class League {
       'news': [for (final n in news) n.toJson()],
       'announced': announcedUpdate,
       'champions': [for (final c in champions) c.toJson()],
+      'awards': [for (final a in awards) a.toJson()],
+      'teamSeasons': [for (final s in teamSeasons) s.toJson()],
+      'hallOfFame': [for (final h in hallOfFame) h.toJson()],
     };
   }
 
@@ -2538,6 +2548,12 @@ class League {
     league.announcedUpdate =
         state['announced'] as int? ?? unnoticedUpdates;
     league.champions.addAll(maps(state['champions']).map(Champion.fromJson));
+    league.awards.addAll(
+        maps(state['awards'] ?? const []).map(SeasonAward.fromJson));
+    league.teamSeasons.addAll(
+        maps(state['teamSeasons'] ?? const []).map(TeamSeason.fromJson));
+    league.hallOfFame.addAll(
+        maps(state['hallOfFame'] ?? const []).map(HallOfFameEntry.fromJson));
     // Computer clubs from before they scouted hire their scouts now.
     for (final t in league.teams) {
       if (!league.managed.contains(t.id)) league._computerScouts(t);
@@ -2871,6 +2887,8 @@ class League {
       final winner = team(current.single.winnerId);
       winner.championships++;
       champions.add(Champion(season, winner.id, winner.name));
+      awards.addAll(_awardsFor(season));
+      teamSeasons.addAll(_teamSeasonsFor(winner.id, stage));
       _post(closedAt, 'The ${winner.name} are Season $season champions!');
       // A world that began before the minor leagues may have nobody to pick.
       final holdDraft = prospects.isNotEmpty;
@@ -3050,6 +3068,7 @@ class League {
     if (retired.isEmpty) return retired;
     final heirs = <String, String>{};
     for (final p in retired) {
+      _induct(p, t);
       t.roster.remove(p);
       _vault.remove(p.id);
       final callUp = _newCallUp(t, p.position);
@@ -3059,6 +3078,100 @@ class League {
     t.roster.sort((a, b) => a.lastName.compareTo(b.lastName));
     _reline(t, heirs);
     return retired;
+  }
+
+  /// The season's awards, picked from the league's own statistics. A player
+  /// must have played [awardGames] games to be picked.
+  List<SeasonAward> _awardsFor(int season) {
+    final skaters = [
+      for (final t in teams)
+        for (final p in t.roster)
+          if (p.position != Position.g && p.season.gp >= awardGames) (p, t)
+    ];
+    final goalies = [
+      for (final t in teams)
+        for (final p in t.roster)
+          if (p.position == Position.g &&
+              p.season.gp >= awardGames &&
+              p.season.shotsAgainst >= 100)
+            (p, t)
+    ];
+    final found = <SeasonAward>[];
+
+    // The best of [from] by [score], ties going to the lower id.
+    void award(String title, Iterable<(Player, Team)> from, num Function(Player) score,
+        String Function(Player) detail) {
+      (Player, Team)? best;
+      for (final e in from) {
+        final b = best;
+        if (b == null ||
+            score(e.$1) > score(b.$1) ||
+            (score(e.$1) == score(b.$1) && e.$1.id.compareTo(b.$1.id) < 0)) {
+          best = e;
+        }
+      }
+      if (best == null) return;
+      found.add(SeasonAward(season, title, best.$1.id, best.$1.name,
+          best.$2.name, detail(best.$1)));
+    }
+
+    String line(Player p) =>
+        '${p.season.points} points in ${p.season.gp} games '
+        '(${p.season.goals} goals)';
+    award('Scoring champion', skaters, (p) => p.season.points * 100 + p.season.goals,
+        line);
+    award('Most valuable player', skaters,
+        (p) => p.season.points * 2 + p.season.plusMinus, line);
+    award(
+        'Best defenseman',
+        skaters.where((e) => e.$1.position == Position.d),
+        (p) => p.season.points * 100 + p.season.goals,
+        line);
+    award(
+        'Rookie of the year',
+        skaters.where((e) => e.$1.age <= 21),
+        (p) => p.season.points * 100 + p.season.goals,
+        line);
+    award('Top goalie', goalies, (p) => p.season.savePct,
+        (p) => '${p.season.savePct.toStringAsFixed(3)} save percentage in '
+            '${p.season.gp} games');
+    return found;
+  }
+
+  /// How every club did this season, for the history of each franchise.
+  /// [finalStage] is the stage the final was played in.
+  List<TeamSeason> _teamSeasonsFor(String championId, int finalStage) => [
+        for (final t in teams)
+          () {
+            final r = t.record;
+            final played =
+                series.where((s) => s.highId == t.id || s.lowId == t.id);
+            final result = t.id == championId
+                ? 'Champions'
+                : played.any((s) => s.stage == finalStage)
+                    ? 'Lost in the final'
+                    : played.isNotEmpty
+                        ? 'Lost in the playoffs'
+                        : 'Missed the playoffs';
+            return TeamSeason(season, t.id, t.name, r.wins, r.losses,
+                r.otLosses, r.points, result);
+          }(),
+      ];
+
+  /// Takes a player who is retiring into the hall of fame, if they have won an
+  /// award or their career reached [hallOfFamePoints]. Their history already
+  /// includes the season just finished.
+  void _induct(Player p, Team t) {
+    var games = 0, goals = 0, assists = 0;
+    for (final s in p.history) {
+      games += s.stats.gp;
+      goals += s.stats.goals;
+      assists += s.stats.assists;
+    }
+    final won = awards.where((a) => a.playerId == p.id).length;
+    if (won == 0 && goals + assists < hallOfFamePoints) return;
+    hallOfFame.add(HallOfFameEntry(season, p.id, p.name, p.position.code,
+        t.name, games, goals, assists, won));
   }
 
   /// Tells a club who has retired. Everyone is told when a player who was good

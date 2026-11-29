@@ -160,7 +160,11 @@ class _TradesTabState extends State<TradesTab>
         : ready
             ? validateTrade(team, partner, [...give], [...take],
                 league.config.salaryCap, league.phase, league.pickBook,
-                cashGive: cashGive, cashGet: cashGet)
+                cashGive: cashGive,
+                cashGet: cashGet,
+                // A club's budget is private to it, so the server checks the
+                // other club can pay.
+                partnerBudget: false)
             : null;
     final manager = league.managers[partner.id];
     final budget = team.operations.left;

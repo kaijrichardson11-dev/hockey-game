@@ -9,6 +9,69 @@ import '../widgets/team_name.dart';
 import 'match_screen.dart';
 import 'plan_screen.dart';
 
+/// Who is hurt, how long each will miss, and that a replacement plays for them
+/// in the lineup until they are back.
+class _InjuryReport extends StatelessWidget {
+  const _InjuryReport({
+    required this.league,
+    required this.injured,
+    required this.round,
+  });
+  final LeagueView league;
+  final List<Player> injured;
+  final int round;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final sorted = [...injured]
+      ..sort((a, b) => b.returnRound.compareTo(a.returnRound));
+    return Panel(
+      title: 'Injury report (${injured.length})',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'A replacement plays for each injured player in the lineup until '
+            'they are back.',
+            style: theme.textTheme.bodySmall,
+          ),
+          for (final p in sorted)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${p.name}  ${p.position.code}',
+                          style: theme.textTheme.titleSmall),
+                      Text(p.injury ?? 'Injured',
+                          style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                Text(
+                  () {
+                    final out = p.returnRound - round;
+                    return '$out ${out == 1 ? 'game' : 'games'} out';
+                  }(),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.error,
+                      fontWeight: FontWeight.w700),
+                ),
+              ]),
+            ),
+          TextButton(
+            onPressed: () => openLink(context, 'lines'),
+            child: Text(linkLabel('lines')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 
@@ -247,6 +310,8 @@ class DashboardScreen extends StatelessWidget {
             ],
           ),
         ),
+      if (injured.isNotEmpty)
+        _InjuryReport(league: league, injured: injured, round: round),
       if (attention)
         Panel(
           title: 'Needs attention',
@@ -270,11 +335,6 @@ class DashboardScreen extends StatelessWidget {
                     'Unsigned after this season: ${unsignedPlayers(team)} '
                     'player${unsignedPlayers(team) == 1 ? '' : 's'}.',
                     link: 'contracts'),
-              for (final p in injured)
-                Prompt(
-                    '${p.name} is injured. Games to miss: '
-                    '${p.returnRound - round}.',
-                    link: 'lines'),
               for (final p in tired)
                 Row(children: [
                   Expanded(
