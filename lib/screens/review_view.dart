@@ -37,6 +37,11 @@ class ReviewView extends StatelessWidget {
         title: review.title,
         child: Text(review.headline, style: theme.textTheme.titleLarge),
       ),
+      if (review.decisive.isNotEmpty)
+        Panel(
+          title: 'What decided it',
+          child: Text(review.decisive),
+        ),
       if (review.stories.isNotEmpty)
         points('Storylines', review.stories, Icons.auto_awesome,
             const Color(0xFFFFCA28)),

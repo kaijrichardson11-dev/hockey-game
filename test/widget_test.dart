@@ -549,6 +549,7 @@ void main() {
 
       Future<void> enter(String label, String text) async {
         await toTop();
+        await reach(field(label));
         await tester.enterText(field(label), text);
         await tester.pump();
       }

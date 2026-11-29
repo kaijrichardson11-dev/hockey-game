@@ -101,18 +101,37 @@ class Knowledge {
   /// The best scout to have had a look.
   int best;
 
+  /// The range the scouts last reported, as [low, high, future low, future
+  /// high], with the overall and potential it was for. A new look can only
+  /// narrow it, unless the player has changed since.
+  List<num>? held;
+
   void watched(int stars) {
     visits++;
     points += const [.6, .8, 1.0, 1.2, 1.45][stars - 1];
     if (stars > best) best = stars;
   }
 
-  List<num> toJson() => [visits, points, best];
+  /// Records what the scouts now report, for the next look to narrow.
+  void hold(ScoutReport report, {required num overall, required num potential}) {
+    held = [
+      report.low,
+      report.high,
+      report.futureLow,
+      report.futureHigh,
+      overall,
+      potential,
+    ];
+  }
+
+  List<num> toJson() => [visits, points, best, if (held != null) ...held!];
 
   static Knowledge fromJson(Object? json) {
     final v = json as List;
-    return Knowledge(
+    final k = Knowledge(
         v[0] as int, (v[1] as num).toDouble(), v[2] as int);
+    if (v.length > 3) k.held = [for (final x in v.skip(3)) x as num];
+    return k;
   }
 }
 
@@ -164,6 +183,14 @@ List<(String, double)> _skills(Player p, Ratings r) => p.position == Position.g
         ('Defense', r.defending),
       ];
 
+/// The part of [fresh] that is also inside [held]. Both always hold the truth,
+/// so they overlap, and a later look can only narrow what was reported.
+(int, int) _within((int, int) fresh, (int, int) held) {
+  final low = math.max(fresh.$1, held.$1);
+  final high = math.min(fresh.$2, held.$2);
+  return low <= high ? (low, high) : fresh;
+}
+
 /// What a club reports about [p]. The truth is always inside each range,
 /// rarely in the middle of it. Ranges start 10 to 16 points wide and close in
 /// as scouts watch, further for better scouts. Strong play pushes a range up
@@ -176,8 +203,10 @@ ScoutReport scoutReport(String secret, String teamId, Player p, Ratings r,
   final start = 5 +
       _luck(secret, 'width:$teamId:${p.id}').$1 * 3;
   final floor = known == null ? start : _narrowest[known.best - 1];
-  final half =
-      floor + (start - floor) * math.exp(-(known?.points ?? 0) / 2.2);
+  // Each look takes at least a point off each side, down to the narrowest a
+  // scout of that quality reaches. Rounding to whole points then always shows
+  // a tighter range.
+  final half = math.max(floor, start - (known?.points ?? 0) * 2.0);
   // The scouts' own lean shifts now and then as they see more.
   final lean = _luck(
       secret, 'report:$teamId:${p.id}:${(visits + 1) ~/ 2}');
@@ -191,10 +220,18 @@ ScoutReport scoutReport(String secret, String teamId, Player p, Ratings r,
     );
   }
 
-  final now = range(p.overall.toDouble(), half, lean.$1);
-  if (known == null) return ScoutReport(now.$1, now.$2, 0, 0, 0);
+  final fresh = range(p.overall.toDouble(), half, lean.$1);
+  if (known == null) return ScoutReport(fresh.$1, fresh.$2, 0, 0, 0);
   final ceiling = math.max(p.overall.toDouble(), r.potential);
-  final future = range(ceiling, half * 1.5 + 1, lean.$2);
+  final freshFuture = range(ceiling, half * 1.5 + 1, lean.$2);
+  // A look only narrows what was reported before, while the player is the same.
+  final held = known.held;
+  final now = held != null && held[4] == p.overall && held[5] == r.potential
+      ? _within(fresh, (held[0].toInt(), held[1].toInt()))
+      : fresh;
+  final future = held != null && held[4] == p.overall && held[5] == r.potential
+      ? _within(freshFuture, (held[2].toInt(), held[3].toInt()))
+      : freshFuture;
 
   // A better scout sees sooner which way someone is heading.
   final needed = known.best >= 5

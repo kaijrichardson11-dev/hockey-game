@@ -123,6 +123,7 @@ class _DebugScreenState extends State<DebugScreen> {
           style: theme.textTheme.bodySmall,
         ),
         _clockPanel(),
+        _draftPanel(),
         _accountPanel(),
         _serverPanel(),
         _tourPanel(),
@@ -171,6 +172,23 @@ class _DebugScreenState extends State<DebugScreen> {
       ]),
     );
   }
+
+  Widget _draftPanel() => Panel(
+        title: 'Draft',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text(
+              'A mock draft works like the end-of-season draft, with every club '
+              'picking once a round, whatever has been traded. It uses a new '
+              'class, most of it already scouted, and replaces this season\'s '
+              'class. Use it after the playoffs.'),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => reportOrder(context, _game.mockDraft()),
+            icon: const Icon(Icons.groups),
+            label: const Text('Start a mock draft'),
+          ),
+        ]),
+      );
 
   Widget _accountPanel() => Panel(
         title: 'Account',

@@ -87,11 +87,12 @@ void main() {
         expect(p.player.season.gp, 0);
       }
       expect({for (final p in league.prospects) p.player.name}, hasLength(96));
-      // Few are good enough to rival the pros.
+      // A few are good enough to rival the pros, and most of the last round is
+      // in the 50s, as in a real draft.
       final overalls = [for (final p in league.prospects) p.player.overall]
         ..sort();
-      expect(overalls[48], inInclusiveRange(42, 56));
-      expect(overalls.last, inInclusiveRange(60, 86));
+      expect(overalls[48], inInclusiveRange(50, 62));
+      expect(overalls.last, inInclusiveRange(70, 95));
     });
 
     test('their statistics build up through the regular season', () {
@@ -192,7 +193,10 @@ void main() {
       league.pick('t0', choice.id);
       league.advanceTo(league.worldMs);
 
-      final mine = league.team('t0').prospects.single;
+      final mine = league
+          .team('t0')
+          .prospects
+          .firstWhere((p) => p.id == choice.id);
       expect(mine.id, choice.id);
       expect(mine.overall, greaterThan(0));
       expect(league.team('t0').roster, hasLength(rosterSize));
@@ -230,8 +234,13 @@ void main() {
       final league = newLeague('three');
       finishDraft(league);
       for (final t in league.teams) {
-        expect(t.prospects, hasLength(3), reason: t.name);
-        for (final p in t.prospects) {
+        // Each club drafts three, on top of the three it gained at the start.
+        final drafted = {
+          for (final d in league.draft!.picks)
+            if (d.teamId == t.id) d.playerId
+        };
+        expect(drafted, hasLength(3), reason: t.name);
+        for (final p in t.prospects.where((p) => drafted.contains(p.id))) {
           expect(p.history.single.seasonLabel, 'Season 1');
           expect(p.season.gp, 0);
         }
@@ -261,7 +270,8 @@ void main() {
       final league = newLeague('private')..claim('t1');
       finishDraft(league);
       final view = viewOf(league, 't0');
-      expect(view.userTeam.prospects, hasLength(3));
+      // Three drafted and three gained at the start of the season.
+      expect(view.userTeam.prospects, hasLength(6));
       expect(view.userTeam.prospects.first.overall, greaterThan(0));
       expect(view.team('t1').prospects, isEmpty);
       final wire = jsonEncode(publicLeague(league, 't0', const {}));

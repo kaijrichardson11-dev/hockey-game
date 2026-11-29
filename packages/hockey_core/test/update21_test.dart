@@ -93,7 +93,11 @@ void main() {
       final plan = team.plan.copy();
       final out = plan.forwardLines[1][1];
       league.submitTonight('t0', plan);
-      league.cut('t0', out);
+      league.cut('t0', out,
+          prospectId: team.prospects
+              .where((p) => sameGroup(p.position, team.player(out).position))
+              .firstOrNull
+              ?.id);
       expect(team.maybePlayer(out), isNull);
       expect(
           team.tonight!.forwardLines.expand((l) => l), isNot(contains(out)));

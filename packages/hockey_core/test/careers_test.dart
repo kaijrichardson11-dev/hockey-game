@@ -191,7 +191,8 @@ void main() {
       final start = average();
       for (var year = 0; year < 10; year++) {
         startNextSeason(league);
-        expect(average(), closeTo(start, 4), reason: 'season ${league.season}');
+        // Better draft classes lift the league a little over the years.
+        expect(average(), closeTo(start, 6), reason: 'season ${league.season}');
         for (final t in league.teams) {
           expect(payroll(t), lessThanOrEqualTo(league.config.salaryCap));
           expect(t.roster, hasLength(rosterSize));

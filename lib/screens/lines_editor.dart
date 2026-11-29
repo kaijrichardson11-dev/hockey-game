@@ -113,13 +113,6 @@ class LinesEditor extends StatelessWidget {
               ],
             ]),
           ),
-          if (!tonight)
-            IconButton(
-              tooltip: "Use the coach's lines",
-              // The coaches' opinion of each player stays on the server.
-              onPressed: () => reportOrder(context, game.useCoachLines()),
-              icon: const Icon(Icons.auto_fix_high),
-            ),
           IconButton(
             tooltip: 'Role guide',
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -580,7 +573,7 @@ class PlayerCard extends StatelessWidget {
                             fontSize: 11,
                             color: theme.colorScheme.onSurfaceVariant)),
                   const SizedBox(width: 4),
-                  RoleIcon(player.role, size: 18),
+                  RoleIcons(player, size: 18),
                 ]),
                 PlayerStatus(player, gamesOut: gamesOut),
               ],

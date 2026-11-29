@@ -201,7 +201,10 @@ class Api {
         });
       case 'POST api/contract/cut':
         final body = await _body(request);
-        world.cut(teamId, _field<String>(body, 'playerId'));
+        // The prospect who takes the spot, when the club has any.
+        final prospect = body['prospectId'];
+        world.cut(teamId, _field<String>(body, 'playerId'),
+            prospectId: prospect is String ? prospect : null);
         return _json({'ok': true});
 
       case 'POST api/contract/letgo':
@@ -301,6 +304,9 @@ class Api {
       case 'POST api/play':
         final body = await _body(request);
         world.play(teamId, _field<String>(body, 'round'));
+        return _json({'ok': true});
+      case 'POST api/dev/mock-draft':
+        world.mockDraft(teamId);
         return _json({'ok': true});
       case 'POST api/dev/clock':
         return _devClock(await _body(request));

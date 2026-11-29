@@ -122,7 +122,7 @@ class TeamPage extends StatelessWidget {
               for (final p in roster)
                 [
                   p.name, p.position.code,
-                  RoleIcon(p.role),
+                  RoleIcons(p),
                   RatingTag(p),
                   CeilingTag(p),
                   TrendIcon(p),

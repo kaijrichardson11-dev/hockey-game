@@ -93,7 +93,9 @@ void main() {
       await app.settle(tester, 8);
       await visit('Development');
       await tab('Draft');
-      await show(find.text('Top prospects'));
+      // The draft tab lists the picks, not the prospects.
+      await show(find.text('The draft'));
+      expect(find.text('Top prospects'), findsNothing);
       expect(league.reportsFor('t0'), isNotEmpty);
       expect(tester.takeException(), isNull);
       await tab('Scouting');
@@ -109,6 +111,8 @@ void main() {
       expect(find.text('Draft day'), findsOneWidget);
       await visit('Development');
       // The draft room opens first on draft day.
+      // Before it starts, the order of picks is listed round by round.
+      await show(find.text('Round 1'));
       await press(find.text('Start the draft'));
       await app.settle(tester, 8);
       expect(league.draft!.started, isTrue);
@@ -127,7 +131,8 @@ void main() {
       expect(find.text('Draft ${wanted.player.name}?'), findsOneWidget);
       await app.tap(tester, find.widgetWithText(FilledButton, 'Draft').last);
       await app.settle(tester, 6);
-      expect(team.prospects.single.id, wanted.id);
+      // The club's three from the start of the season are on the list too.
+      expect(team.prospects.where((p) => p.id == wanted.id), hasLength(1));
       expect(tester.takeException(), isNull);
 
       // Out of time for the other two.
@@ -135,7 +140,8 @@ void main() {
         league.advanceTo(league.nextSeasonStartMs);
       }
       await app.settle(tester, 8);
-      expect(team.prospects, hasLength(3));
+      // Three drafted, and three gained at the start of the season.
+      expect(team.prospects, hasLength(6));
       await show(find.text('Season 1 draft results'));
       expect(tester.takeException(), isNull);
 
@@ -147,7 +153,7 @@ void main() {
           matching: find.text('Release')));
       await app.tap(
           tester, find.widgetWithText(FilledButton, 'Release').last);
-      expect(team.prospects, hasLength(2));
+      expect(team.prospects, hasLength(5));
 
       final ready = team.prospects.firstWhere((p) =>
           validateCallUp(team, p, league.config.salaryCap, league.phase) ==

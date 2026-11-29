@@ -142,12 +142,13 @@ const Map<Role, Map<Attr, double>> _roleProfile = {
   Role.goalie: {},
 };
 
-/// A season's draft class: sixteen young players in each minor league.
-List<Prospect> generateDraftClass({
+/// One draft class, with the prospect in each slot at the level in [levels].
+List<Prospect> _draftClass({
   required String secret,
   required int season,
   required Iterable<Team> teams,
   required RatingsVault vault,
+  required List<double> levels,
 }) {
   final names = {
     for (final t in teams)
@@ -166,8 +167,7 @@ List<Prospect> generateDraftClass({
         fixedRole: position == Position.d
             ? Rng.keyed(secret, '$key:role').pick(Role.defense)
             : null,
-        // Most are well short of the pros; a few are nearly ready.
-        level: 50 + spread.gaussian(0, 4.5),
+        level: levels[league * _classPositions.length + i],
         age: (identity) => identity.range(17, 19),
         nameIsFree: (first, last) => names.add('$first $last'),
         idIsFree: (id) => !vault.containsKey(id),
@@ -177,6 +177,94 @@ List<Prospect> generateDraftClass({
       result.add(Prospect(
           player, league, minorLeagues[league].clubs[i % 4]));
     }
+  }
+  return result;
+}
+
+/// A season's draft class: sixteen young players in each minor league. Each
+/// prospect is aimed at an overall by their place in the class, dealt out at
+/// random so the leagues tell nothing about who is good.
+List<Prospect> generateDraftClass({
+  required String secret,
+  required int season,
+  required Iterable<Team> teams,
+  required RatingsVault vault,
+}) {
+  final classSize = minorLeagues.length * _classPositions.length;
+  final places = [for (var i = 0; i < classSize; i++) i];
+  Rng.keyed(secret, 'class:$season:places').shuffle(places);
+  final noise = Rng.keyed(secret, 'class:$season:aim');
+  final aims = [
+    for (final place in places)
+      _classTarget(place, classSize) + noise.gaussian(0, 3),
+  ];
+  // Ratings come out wider than the levels they are made from. One trial of the
+  // class shows how far each prospect lands from their aim, and the levels are
+  // corrected by that much.
+  final trial = _draftClass(
+      secret: secret,
+      season: season,
+      teams: teams,
+      vault: Map.of(vault),
+      levels: aims);
+  return _draftClass(
+      secret: secret,
+      season: season,
+      teams: teams,
+      vault: vault,
+      levels: [
+        for (var slot = 0; slot < classSize; slot++)
+          aims[slot] + (aims[slot] - trial[slot].player.overall),
+      ]);
+}
+
+/// The overall a prospect in [place] of a class of [classSize] aims for. A few
+/// near the top are in the 70s and 80s, and by the end of the third round most
+/// are in the 50s, as in a real draft.
+double _classTarget(int place, int classSize) {
+  final rest = 1 - place / classSize;
+  return 56 + 28 * rest * rest * rest * rest;
+}
+
+/// Three prospects a club gains as each season begins. Most are well short of
+/// the pros. About one in five has the potential to become a star.
+List<Player> generateClubProspects({
+  required String secret,
+  required int season,
+  required Team team,
+  required Iterable<Team> teams,
+  required RatingsVault vault,
+}) {
+  final names = {
+    for (final t in teams)
+      for (final p in [...t.roster, ...t.prospects]) p.name
+  };
+  final result = <Player>[];
+  for (var i = 0; i < 3; i++) {
+    final key = 'club-prospect:$season:${team.id}:$i';
+    final spread = Rng.keyed(secret, '$key:level');
+    final bright = spread.chance(.2);
+    final position = Rng.keyed(secret, '$key:pos').pick(_classPositions);
+    final player = _createPlayer(
+      secret: secret,
+      identity: Rng.keyed(secret, key),
+      position: position,
+      fixedRole: position == Position.d
+          ? Rng.keyed(secret, '$key:role').pick(Role.defense)
+          : null,
+      level: bright ? 49 + spread.gaussian(0, 2) : 43 + spread.gaussian(0, 3),
+      age: (identity) => identity.range(18, 19),
+      nameIsFree: (first, last) => names.add('$first $last'),
+      idIsFree: (id) => !vault.containsKey(id),
+      vault: vault,
+    )..history.clear();
+    if (bright) {
+      final raw = vault[player.id]!;
+      vault[player.id] =
+          raw.withPotential(math.max(raw.potential, 80 + spread.nextDouble() * 8));
+    }
+    player.number = spread.range(2, 98);
+    result.add(player);
   }
   return result;
 }
@@ -236,7 +324,7 @@ class GeneratedLeague {
 /// shirt numbers) may hint at which players are the talented ones, and every
 /// hidden value comes from its own random stream.
 GeneratedLeague generateLeague(String secret, int teamCount,
-    {int salaryCap = 60000}) {
+    {int salaryCap = 104000}) {
   assert(teamCount >= 2 && teamCount <= _franchises.length);
   Rng stream(String purpose) => Rng.keyed(secret, purpose);
   final vault = <String, Ratings>{};
@@ -403,6 +491,7 @@ Player generateCallUp({
   required Team team,
   required Iterable<Team> teams,
   required RatingsVault vault,
+  double level = 55,
 }) {
   final names = {
     for (final t in teams)
@@ -416,7 +505,7 @@ Player generateCallUp({
     fixedRole: position == Position.d
         ? Rng.keyed(secret, 'callup-role:$key').pick(Role.defense)
         : null,
-    level: 55,
+    level: level,
     age: (identity) => identity.range(19, 27),
     nameIsFree: (first, last) =>
         !names.contains('$first $last') &&

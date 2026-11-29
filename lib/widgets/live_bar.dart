@@ -14,6 +14,10 @@ class LiveBar extends StatelessWidget {
   /// Fits inside the top bar, with no border of its own.
   final bool compact;
 
+  /// The natural width of the whole bar. It shrinks as one piece when there is
+  /// less room, so the score stays in the middle.
+  static const _naturalWidth = 460.0;
+
   @override
   Widget build(BuildContext context) {
     final game = GameScope.of(context);
@@ -87,70 +91,94 @@ class LiveBar extends StatelessWidget {
                   border: Border(
                       bottom: BorderSide(color: theme.colorScheme.outline)),
                 ),
-          // Shrinks rather than overflow on the narrowest phones.
+          // Shrinks as one piece rather than overflow on the narrowest phones.
+          // The two sides take the same width, so the score sits in the middle.
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              // LIVE pill in the secondary colour, the gold of the clock.
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.secondary,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSecondary,
-                      shape: BoxShape.circle,
-                    ),
+            child: SizedBox(
+              width: _naturalWidth,
+              child: Row(children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      // LIVE pill in the secondary colour, the gold of the clock.
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.secondary,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child:
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.onSecondary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text('LIVE',
+                              style: TextStyle(
+                                  color: theme.colorScheme.onSecondary,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: .8)),
+                        ]),
+                      ),
+                      const SizedBox(width: 10),
+                      side(awayId),
+                    ]),
                   ),
-                  const SizedBox(width: 6),
-                  Text('LIVE',
+                ),
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: theme.colorScheme.outline),
+                  ),
+                  child: Text('$away  $home',
                       style: TextStyle(
-                          color: theme.colorScheme.onSecondary,
+                          color: theme.colorScheme.onSurface,
+                          fontSize: 24,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: .8)),
-                ]),
-              ),
-              const SizedBox(width: 10),
-              side(awayId),
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: theme.colorScheme.outline),
+                          fontFeatures: digits)),
                 ),
-                child: Text('$away  $home',
-                    style: TextStyle(
-                        color: theme.colorScheme.onSurface,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: digits)),
-              ),
-              side(homeId),
-              const SizedBox(width: 10),
-              // The clock in the club's highlight.
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary,
-                  borderRadius: BorderRadius.circular(12),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      side(homeId),
+                      const SizedBox(width: 10),
+                      // The clock in the club's highlight.
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(clock,
+                            style: TextStyle(
+                                color: theme.colorScheme.onPrimary,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: digits)),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(Icons.chevron_right,
+                          size: 18, color: theme.colorScheme.onSurfaceVariant),
+                    ]),
+                  ),
                 ),
-                child: Text(clock,
-                    style: TextStyle(
-                        color: theme.colorScheme.onPrimary,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: digits)),
-              ),
-              const SizedBox(width: 6),
-              Icon(Icons.chevron_right,
-                  size: 18, color: theme.colorScheme.onSurfaceVariant),
-            ]),
+              ]),
+            ),
           ),
         ),
       ),

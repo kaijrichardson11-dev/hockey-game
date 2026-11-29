@@ -16,6 +16,14 @@ String _percent(num part, num whole) =>
 
 String _count(int n, String thing) => '$n $thing${n == 1 ? '' : 's'}';
 
+/// "Ann", "Ann and Bo", or "Ann, Bo, Cy and 2 more". [ps] is never empty.
+String _listed(List<Player> ps) {
+  final names = [for (final p in ps.take(3)) p.name];
+  if (ps.length > 3) return '${names.join(', ')} and ${ps.length - 3} more';
+  if (names.length == 1) return names.first;
+  return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+}
+
 /// Looks over [side]'s game and picks out what matters. [before] is each
 /// player's condition going in. [earlier] is each player's season statistics
 /// before this game. The condition on [team]'s players is already afterwards.
@@ -53,6 +61,57 @@ GameReview reviewGame({
   int total(int Function(StatLine) of) =>
       lines.fold(0, (s, e) => s + of(e.$2));
 
+  // The penalty takers, the most penalized first.
+  final sinner = [
+    for (final (p, s) in lines)
+      if (s.pim > 0) (p, s)
+  ]..sort((a, b) => b.$2.pim.compareTo(a.$2.pim));
+
+  // What decided the game, in goals: special teams, the goalie, and everything
+  // else at even strength. Together the three make up the margin.
+  final ppNet = side.ppGoals - other.ppGoals;
+  final goalies = [
+    for (final (p, s) in lines)
+      if (p.position == Position.g && s.shotsAgainst >= 10) (p, s)
+  ]..sort((a, b) => b.$2.shotsAgainst.compareTo(a.$2.shotsAgainst));
+  final goalie = goalies.firstOrNull;
+  // A typical goalie stops about .905 of the shots against him.
+  final goalieNet = goalie == null
+      ? 0.0
+      : goalie.$2.shotsAgainst * (1 - .905) - goalie.$2.goalsAgainst;
+  final evenNet = (side.goals - other.goals) - ppNet - goalieNet;
+  final biggest = [
+    ('special', ppNet.toDouble()),
+    ('goalie', goalieNet),
+    ('even', evenNet),
+  ]..sort((a, b) => b.$2.abs().compareTo(a.$2.abs()));
+  final String decisive;
+  if (biggest.first.$2.abs() < 1) {
+    decisive = 'No one factor decided it: the margin came from all over the '
+        'game.';
+  } else if (biggest.first.$1 == 'special') {
+    decisive = ppNet > 0
+        ? 'The power play decided it: ${_count(side.ppGoals, 'goal')}, and '
+            'the penalty kill let in ${other.ppGoals}.'
+        : 'The penalty kill decided it: ${_count(other.ppGoals, 'goal')} got '
+            'past it, and the power play scored ${side.ppGoals}.';
+  } else if (biggest.first.$1 == 'goalie') {
+    final g = goalie!;
+    final sv = g.$2.savePct.toStringAsFixed(3);
+    final shots = _count(g.$2.shotsAgainst, 'shot');
+    decisive = goalieNet > 0
+        ? '${g.$1.name} decided it: ${g.$2.saves} of $shots stopped ($sv), '
+            'about ${_count(goalieNet.round(), 'goal')} better than usual.'
+        : '${g.$1.name} decided it: ${g.$2.saves} of $shots stopped ($sv), '
+            'about ${_count((-goalieNet).round(), 'goal')} worse than usual.';
+  } else {
+    decisive = evenNet > 0
+        ? 'Even strength decided it: your lines were '
+            '${_count(evenNet.round(), 'goal')} ahead at full strength.'
+        : 'Even strength decided it: your lines were '
+            '${_count((-evenNet).round(), 'goal')} behind at full strength.';
+  }
+
   final shotGap = side.shotsOnGoal - other.shotsOnGoal;
   if (shotGap >= 6) {
     well(shotGap / 4,
@@ -79,8 +138,11 @@ GameReview reviewGame({
   }
 
   final minutes = total((s) => s.pim);
+  final sinnerNote = sinner.isEmpty
+      ? ''
+      : ' ${sinner.first.$1.name} took ${_count(sinner.first.$2.pim, 'minute')}.';
   if (minutes >= 12) {
-    poorly(minutes / 5, 'Too many penalties: $minutes minutes.');
+    poorly(minutes / 5, 'Too many penalties: $minutes minutes.$sinnerNote');
   } else if (minutes <= 2) {
     well(1.2, 'A disciplined night with hardly a penalty.');
   }
@@ -91,7 +153,17 @@ GameReview reviewGame({
     if (won_ >= taken * .56) {
       well(1.4, 'Your centres won ${_percent(won_, taken)} of faceoffs.');
     } else if (won_ <= taken * .44) {
-      poorly(1.4, 'You won only ${_percent(won_, taken)} of faceoffs.');
+      // Name the centre who lost the most draws.
+      final centres = [
+        for (final (p, s) in lines)
+          if (p.position == Position.c && s.faceoffsTaken >= 5) (p, s)
+      ]..sort((a, b) => (a.$2.faceoffsWon / a.$2.faceoffsTaken)
+          .compareTo(b.$2.faceoffsWon / b.$2.faceoffsTaken));
+      final centre = centres.firstOrNull;
+      poorly(
+          1.4,
+          'You won only ${_percent(won_, taken)} of faceoffs.'
+          '${centre == null ? '' : ' ${centre.$1.name} won ${centre.$2.faceoffsWon} of ${centre.$2.faceoffsTaken}.'}');
     }
   }
 
@@ -116,6 +188,22 @@ GameReview reviewGame({
         '${byLine.last.$2}).');
   }
 
+  // What to do about a goalie who had a bad night: start a better one, or cut
+  // the shots against him.
+  String goalieAdvice(Player starter) {
+    final backups = [
+      for (final p in team.roster)
+        if (p.position == Position.g && p.id != starter.id) p
+    ]..sort((a, b) => b.overall.compareTo(a.overall));
+    if (backups.isEmpty) return '';
+    final backup = backups.first;
+    return backup.overall > starter.overall
+        ? 'Start ${backup.name} next game: rated ${backup.overall}, against '
+            '${starter.name} at ${starter.overall}.'
+        : 'No other goalie is rated higher than ${starter.name}, so keep '
+            'shots down in front of him.';
+  }
+
   final stories = <(double, String)>[];
   for (final (p, s) in lines) {
     if (p.position == Position.g) {
@@ -126,7 +214,7 @@ GameReview reviewGame({
       } else if (s.savePct < .87) {
         poorly(2 + (.87 - s.savePct) * 60,
             'Goaltending: ${p.name} stopped ${s.saves} of '
-            '${s.shotsAgainst}.');
+            '${s.shotsAgainst}. ${goalieAdvice(p)}');
       }
       if (s.goalsAgainst == 0) {
         stories.add((6, '${p.name} posted a shutout.'));
@@ -177,8 +265,8 @@ GameReview reviewGame({
   ];
   if (tiredStarters.length >= 2) {
     poorly(tiredStarters.length * .8,
-        '${tiredStarters.length} skaters started tired. Rest them or roll '
-        'your lines more evenly.');
+        '${_listed(tiredStarters)} started tired. Rest them, or roll your '
+        'lines more evenly.');
   }
 
   // How each line did, and who stood out.
@@ -229,19 +317,25 @@ GameReview reviewGame({
           '${s.plusMinus}'
   ];
 
-  // There are always three things to work on. These smaller points fill in
-  // when nothing louder happened: all are true of this game, and each is
-  // weighted below the real problems, the worst first.
+  // These smaller points fill in when nothing louder happened: all are true of
+  // this game, and each is weighted below the real problems, the worst first.
   void also(double weight, String text) =>
       improve.add((weight.clamp(0.0, .99), text));
   final goalShare =
       side.shotsOnGoal == 0 ? 0.0 : side.goals / side.shotsOnGoal;
   if (goalShare < .12) {
+    final cold = [
+      for (final (p, s) in lines)
+        if (p.position != Position.g && s.shots >= 3 && s.goals == 0) (p, s)
+    ]..sort((a, b) => b.$2.shots.compareTo(a.$2.shots));
     also(
         .5 + (.12 - goalShare) * 4,
-        'Finishing: ${_count(side.goals, 'goal')} from '
-        '${_count(side.shotsOnGoal, 'shot')}. Sharpshooters beside a '
-        'Playmaker help.');
+        cold.isEmpty
+            ? 'Finishing: ${_count(side.goals, 'goal')} from '
+                '${_count(side.shotsOnGoal, 'shot')}. Sharpshooters beside a '
+                'Playmaker help.'
+            : '${cold.first.$1.name} had ${_count(cold.first.$2.shots, 'shot')} '
+                'and no goal. Try him on a line with a Playmaker.');
   }
   if (shotGap > -6 && other.shotsOnGoal >= 22) {
     also(
@@ -252,18 +346,28 @@ GameReview reviewGame({
   if (minutes > 2 && minutes < 12) {
     also(
         minutes * .06,
-        'Penalties cost you $minutes minutes. Calmer physical play means '
+        'Penalties cost you $minutes minutes.$sinnerNote Calmer play means '
         'fewer.');
   }
   if (side.ppGoals == 0 && side.ppChances > 0 && side.ppChances < 3) {
     also(
         .55,
         'The power play did not score in '
-        '${_count(side.ppChances, 'chance')}. Check who your quarterback is.');
+        '${_count(side.ppChances, 'chance')}.'
+        '${skaters.isEmpty ? '' : ' Put ${skaters.first.$1.name}, your best '
+            'skater tonight, on the first unit.'}');
   }
   if (other.ppGoals == 1) {
-    also(.6,
-        'The penalty kill gave up a goal. Check who your anchor is.');
+    final blockers = [
+      for (final (p, s) in lines)
+        if (p.position != Position.g && s.blocks > 0) (p, s)
+    ]..sort((a, b) => b.$2.blocks.compareTo(a.$2.blocks));
+    also(
+        .6,
+        blockers.isEmpty
+            ? 'The penalty kill gave up a goal. Check who is killing penalties.'
+            : 'The penalty kill gave up a goal. Keep ${blockers.first.$1.name} '
+                'on it: he had ${_count(blockers.first.$2.blocks, 'block')}.');
   }
   if (taken >= 10) {
     final share = total((s) => s.faceoffsWon) / taken;
@@ -277,11 +381,31 @@ GameReview reviewGame({
           .compareTo(b.points * 4 + b.shots + b.plus);
       return d != 0 ? d : a.line - b.line;
     });
-  also(
-      .4,
-      'Line ${quiet.first.line} offered the least: '
-      '${_count(quiet.first.goals, 'goal')}, '
-      '${_count(quiet.first.shots, 'shot')}. Try a different mix of roles.');
+  final quietLine = dressed.forwardLines[quiet.first.line - 1];
+  final quietest = [
+    for (final id in quietLine)
+      if (sim.stats[id] != null && team.maybePlayer(id) != null)
+        (team.player(id), sim.stats[id]!)
+  ]..sort((a, b) => a.$2.shots.compareTo(b.$2.shots));
+  final spare = [
+    for (final p in team.roster)
+      if (p.position.isForward &&
+          sim.stats[p.id] == null &&
+          p.returnRound <= sim.round &&
+          p.condition >= tiredBelow)
+        p
+  ]..sort((a, b) => b.overall.compareTo(a.overall));
+  if (quietest.isNotEmpty) {
+    final weak = quietest.first;
+    also(
+        .4,
+        spare.isEmpty
+            ? '${weak.$1.name} had ${_count(weak.$2.shots, 'shot')} on line '
+                '${quiet.first.line}. Try a different mix of roles.'
+            : '${weak.$1.name} had ${_count(weak.$2.shots, 'shot')} on line '
+                '${quiet.first.line}. ${spare.first.name} (overall '
+                '${spare.first.overall}) sat out; try him there.');
+  }
   final worst = skaters.isEmpty ? null : skaters.last;
   if (worst != null && worst.$2.plusMinus < 0) {
     also(.38,
@@ -294,8 +418,8 @@ GameReview reviewGame({
   if (worn.isNotEmpty) {
     also(
         .25 + worn.length * .03,
-        '${_count(worn.length, 'skater')} finished below $tiredBelow% condition. Plan '
-        'who to rest.');
+        '${_listed(worn)} finished below $tiredBelow% condition. Rest them '
+        'next game.');
   }
   final defenseShots = [
     for (final (p, s) in lines)
@@ -305,8 +429,47 @@ GameReview reviewGame({
       .1,
       'Your defense added ${_count(defenseShots, 'shot')}. An Offensive '
       'Defenseman adds more from the point.');
-  also(.05,
-      'Compare your line ratings: a better mix of roles helps every shift.');
+  // The unit (a forward line or a defense pair) with the worst combined +/-.
+  // Its weakest member goes out for a healthy bench player in the same group
+  // who rates higher: the named swap that would help most.
+  int plusOf(List<String> ids) =>
+      ids.fold(0, (s, id) => s + (sim.stats[id]?.plusMinus ?? 0));
+  final units = [
+    for (var i = 0; i < dressed.forwardLines.length; i++)
+      ('Line ${i + 1}', dressed.forwardLines[i]),
+    for (var i = 0; i < dressed.defensePairs.length; i++)
+      ('Pair ${i + 1}', dressed.defensePairs[i]),
+  ]..sort((a, b) => plusOf(a.$2).compareTo(plusOf(b.$2)));
+  final unit = units.first;
+  final members = [
+    for (final id in unit.$2)
+      if (sim.stats[id] != null && team.maybePlayer(id) != null)
+        team.player(id)
+  ]..sort((a, b) =>
+      sim.stats[a.id]!.plusMinus.compareTo(sim.stats[b.id]!.plusMinus));
+  final slumper = members.firstOrNull;
+  final benchers = slumper == null
+      ? const <Player>[]
+      : [
+          for (final p in team.roster)
+            if (p.position != Position.g &&
+                sim.stats[p.id] == null &&
+                p.returnRound <= sim.round &&
+                p.condition >= tiredBelow &&
+                sameGroup(p.position, slumper.position) &&
+                p.overall > slumper.overall)
+              p
+        ]..sort((a, b) => b.overall.compareTo(a.overall));
+  final bench = benchers.firstOrNull;
+  final unitPlus = plusOf(unit.$2);
+  String signed(int n) => n > 0 ? '+$n' : '$n';
+  also(
+      bench != null && slumper != null && unitPlus <= -2 ? 7.0 : .05,
+      bench == null || slumper == null
+          ? 'Compare your line ratings: a better mix of roles helps every shift.'
+          : '${unit.$1} was ${signed(unitPlus)}. Swap ${bench.name} (overall '
+              '${bench.overall}) in for ${slumper.name} (overall '
+              '${slumper.overall}, ${signed(sim.stats[slumper.id]!.plusMinus)}).');
 
   final sitting = <String>[
     for (final e in side.lineup.replacements.entries)
@@ -362,6 +525,7 @@ GameReview reviewGame({
     fixtureId: sim.id,
     title: title,
     headline: headline,
+    decisive: decisive,
     good: top(good),
     improve: top(improve),
     stories: top(stories),

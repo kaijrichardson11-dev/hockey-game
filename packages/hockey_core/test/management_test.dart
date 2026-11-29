@@ -144,8 +144,8 @@ void main() {
         ('t0', [a[0].id], [a[1].id]),
         ('nowhere', [a[0].id], [b[0].id]),
         ('t1', <String>[], <String>[]),
-        ('t1', [for (final p in a.take(4)) p.id],
-            [for (final p in b.take(4)) p.id]),
+        ('t1', [for (final p in a.take(6)) p.id],
+            [for (final p in b.take(6)) p.id]),
         ('t1', [b[0].id], [b[1].id]),
         ('t1', [a[0].id, a[0].id], [b[0].id, b[1].id]),
         // Two goalies for two forwards leaves only one goalie.

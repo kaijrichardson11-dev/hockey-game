@@ -206,6 +206,8 @@ Map<String, dynamic> teamToJson(Team t, {required bool private}) => {
       ],
       if (private) 'plan': t.plan.toJson(),
       if (private) 'tonight': t.tonight?.toJson(),
+      if (private) 'lastRoster': t.lastRoster,
+      if (private) 'projected': t.projectedStrength,
       if (private) 'ops': t.operations.toJson(),
       if (private)
         'prospects': [
@@ -227,6 +229,10 @@ Team teamFromJson(Map<String, dynamic> j) {
   )
     ..championships = j['championships'] as int
     ..mascot = j['mascot'] as String?
+    ..lastRoster = [
+      for (final id in (j['lastRoster'] as List?) ?? const []) id as String
+    ]
+    ..projectedStrength = (j['projected'] as num?)?.toDouble() ?? 0
     ..record = recordFromJson(j['record']);
   final plan = j['plan'];
   if (plan != null) {

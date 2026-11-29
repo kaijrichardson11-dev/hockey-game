@@ -197,7 +197,7 @@ class _TradesTabState extends State<TradesTab>
                 key: ValueKey('$side-${p.id}'),
                 chosen: chosen.contains(p.id),
                 onTap: () => _toggle(chosen, p.id),
-                icon: RoleIcon(p.role, size: 18),
+                icon: RoleIcons(p, size: 18),
                 title: '${p.name}  ${p.position.code}',
                 subtitle: 'Age ${p.age}  •  '
                     '${formatMoney(p.contract.salary)}, '
@@ -676,7 +676,7 @@ class _Assets extends StatelessWidget {
           for (final id in ids)
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (league.team(holder).maybePlayer(id) case final player?) ...[
-                RoleIcon(player.role, size: 18),
+                RoleIcons(player, size: 18),
                 const SizedBox(width: 3),
               ],
               Flexible(child: Text(_assetLabel(league, holder, id))),

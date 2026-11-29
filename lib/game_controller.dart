@@ -512,8 +512,13 @@ class GameController extends ChangeNotifier {
     return (reply, problem);
   }
 
-  Future<String?> cut(String playerId) =>
-      _order(() => api.post('contract/cut', {'playerId': playerId}));
+  /// Releases a player. A prospect of the same position moves up into the spot,
+  /// and [prospectId] says which one.
+  Future<String?> cut(String playerId, {String? prospectId}) => _order(() =>
+      api.post('contract/cut', {
+        'playerId': playerId,
+        'prospectId': ?prospectId,
+      }));
 
   Future<String?> setLetGo(String playerId, bool letGo) => _order(() =>
       api.post('contract/letgo', {'playerId': playerId, 'letGo': letGo}));
@@ -728,11 +733,6 @@ class GameController extends ChangeNotifier {
     _changed();
   }
 
-  Future<String?> useCoachLines() {
-    lineDraft = null;
-    return _order(() => api.post('plan/auto'));
-  }
-
   /// Asks for the next round to start. It does at once, unless other managers
   /// with games in it have yet to ask.
   Future<String?> play() {
@@ -740,6 +740,9 @@ class GameController extends ChangeNotifier {
     return _order(() => api.post('play', {'round': round}));
   }
 
+
+  /// Debug tools: a draft held the way the end of a season is, for testing.
+  Future<String?> mockDraft() => _order(() => api.post('dev/mock-draft', {}));
 
   Future<String?> finishRound() =>
       _order(() => api.post('dev/clock', {'action': 'finishRound'}));

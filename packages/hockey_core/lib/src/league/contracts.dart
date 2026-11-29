@@ -13,6 +13,24 @@ import '../scale.dart';
 
 int _toStep(num salary) => (salary / salaryStep).round() * salaryStep;
 
+/// The cap was [_oldCap] and is now [_newCap]. Salaries grow with it, and the
+/// biggest grow most, so that clubs still spend the same share of the cap. The
+/// smallest salaries stay where they were.
+const _oldCap = 60000;
+const _newCap = 104000;
+const _oldTopSalary = 12000.0;
+
+/// Salaries grow more the higher they are, up to this share of the way from the
+/// smallest to the biggest. Above it, all grow by the full cap increase.
+const _knee = .35;
+
+/// A salary written for the old cap, moved to the new one.
+int rescaleSalary(double old) {
+  final x = ((old - minSalary) / (_oldTopSalary - minSalary)).clamp(0.0, 1.0);
+  final factor = math.pow(_newCap / _oldCap, math.min(1.0, x / _knee));
+  return _toStep(minSalary + (old - minSalary) * factor);
+}
+
 /// The going rate for a player of this overall and age.
 int marketSalary(int overall, int age) {
   final talent = math.max(0.0, narrowOverall(overall.toDouble()) - 50) / 35;
@@ -25,7 +43,7 @@ int marketSalary(int overall, int age) {
               : age <= 34
                   ? .88
                   : .72;
-  return _toStep(minSalary + 11500 * talent * talent * prime);
+  return rescaleSalary(minSalary + 11500 * talent * talent * prime);
 }
 
 /// The contract length a player of this age is looking for.
@@ -166,7 +184,7 @@ Contract startingContract(String secret, Player player) {
   final rng = Rng.keyed(secret, 'contract:${player.id}');
   final salary = _toStep(marketSalary(player.overall, player.age) *
           (1 + rng.gaussian(0, .13).clamp(-.28, .28)))
-      .clamp(minSalary, 12000);
+      .clamp(minSalary, rescaleSalary(_oldTopSalary));
   final roll = rng.nextDouble();
   final years = roll < .35
       ? 1

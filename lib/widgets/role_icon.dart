@@ -71,3 +71,23 @@ class RoleIcon extends StatelessWidget {
         ),
       );
 }
+
+/// A player's role, and beside it the second skill of a rare two-skill player,
+/// so that both show wherever the player is listed.
+class RoleIcons extends StatelessWidget {
+  const RoleIcons(this.player, {super.key, this.size = 22});
+  final Player player;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final second = player.secondRole;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      RoleIcon(player.role, size: size),
+      if (second != null) ...[
+        SizedBox(width: size * .1),
+        RoleIcon(second, size: size),
+      ],
+    ]);
+  }
+}

@@ -145,7 +145,7 @@ class _LeagueScoutingTabState extends State<LeagueScoutingTab> {
                 TeamBadge(team, size: 22),
                 const SizedBox(width: 6),
               ],
-              RoleIcon(p.role, size: 18),
+              RoleIcons(p, size: 18),
               const SizedBox(width: 4),
               Expanded(
                 child: InkWell(

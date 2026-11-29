@@ -75,7 +75,7 @@ class RosterView extends StatelessWidget {
           rows: [
             for (final p in skaters)
               [
-                p.name, p.position.code, RoleIcon(p.role), RatingTag(p),
+                p.name, p.position.code, RoleIcons(p), RatingTag(p),
                 TrendIcon(p), CeilingTag(p),
                 p.age, p.season.gp,
                 p.season.goals, p.season.assists, p.season.points,
@@ -112,7 +112,7 @@ class RosterView extends StatelessWidget {
                 Row(mainAxisSize: MainAxisSize.min, children: [
                   Text(p.name),
                   const SizedBox(width: 6),
-                  RoleIcon(p.role, size: 18),
+                  RoleIcons(p, size: 18),
                 ]),
                 RatingTag(p), TrendIcon(p), CeilingTag(p), p.age,
                 p.season.gp,

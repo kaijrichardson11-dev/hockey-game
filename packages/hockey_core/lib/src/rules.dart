@@ -24,7 +24,7 @@ class LeagueConfig {
     this.roundIntervalMinutes = 18 * 60,
     this.firstRoundDelayMinutes = 18 * 60,
     this.periodRealSeconds = 20,
-    this.salaryCap = 60000,
+    this.salaryCap = 104000,
     this.draftPickSeconds = 120,
   })  : assert(teamCount % 2 == 0),
         assert(playoffTeams <= teamCount),
@@ -466,7 +466,7 @@ String? validateCut(Team team, Player player, int cap, SeasonPhase phase) {
 // ------------------------------------------------------------------ trades
 
 /// The most players and picks either club may send in one trade.
-const maxTradePlayers = 3;
+const maxTradePlayers = 5;
 
 /// How many unanswered offers a manager may have out at once.
 const maxOpenOffers = 5;

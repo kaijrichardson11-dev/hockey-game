@@ -57,9 +57,13 @@ class GameReview {
     this.lineNotes = const [],
     this.best = const [],
     this.rested = const [],
+    this.decisive = '',
   });
 
   final String fixtureId;
+
+  /// What decided the game, in one sentence with the numbers behind it.
+  final String decisive;
 
   /// Which game: "Round 4".
   final String title;
@@ -89,6 +93,7 @@ class GameReview {
         'fixture': fixtureId,
         'title': title,
         'headline': headline,
+        'decisive': decisive,
         'good': good,
         'improve': improve,
         'stories': stories,
@@ -106,6 +111,7 @@ class GameReview {
       fixtureId: j['fixture'] as String,
       title: j['title'] as String,
       headline: j['headline'] as String,
+      decisive: (j['decisive'] as String?) ?? '',
       good: strings('good'),
       improve: strings('improve'),
       stories: strings('stories'),

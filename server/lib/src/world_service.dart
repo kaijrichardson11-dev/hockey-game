@@ -245,8 +245,8 @@ class WorldService {
     return answer;
   }
 
-  void cut(String teamId, String playerId) =>
-      _order(() => league.cut(teamId, playerId));
+  void cut(String teamId, String playerId, {String? prospectId}) => _order(
+      () => league.cut(teamId, playerId, prospectId: prospectId));
 
   void setLetGo(String teamId, String playerId, bool letGo) =>
       _order(() => league.setLetGo(teamId, playerId, letGo));
@@ -312,6 +312,10 @@ class WorldService {
 
   void releaseProspect(String teamId, String prospectId) =>
       _order(() => league.releaseProspect(teamId, prospectId));
+
+  /// Debug tools: see [League.startMockDraft].
+  void mockDraft(String teamId) =>
+      _order(() => league.startMockDraft(teamId));
 
   void play(String teamId, String roundKey) =>
       _order(() => league.play(teamId, roundKey));

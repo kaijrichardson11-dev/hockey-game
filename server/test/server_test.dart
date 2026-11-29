@@ -651,13 +651,24 @@ void main() {
           .userTeam
           .roster
           .reduce((a, b) => a.contract.salary >= b.contract.salary ? a : b);
-      Future<int> cut(String token, Object? id) async => (await h.send(
-              'POST', 'api/contract/cut',
-              token: token, json: {'playerId': id, 'team': 't0'}))
-          .status;
+      Future<int> cut(String token, Object? id, {Object? prospect}) async =>
+          (await h.send('POST', 'api/contract/cut',
+                  token: token,
+                  json: {
+                    'playerId': id,
+                    'team': 't0',
+                    if (prospect != null) 'prospectId': prospect,
+                  }))
+              .status;
+      // The spot goes to a prospect in the same position, when there is one.
+      final pick = (await h.league(alice))
+          .userTeam
+          .prospects
+          .where((p) => sameGroup(p.position, mine.position))
+          .firstOrNull;
       expect(await cut(bob, mine.id), 400);
       expect(await cut(alice, 5), 400);
-      expect(await cut(alice, mine.id), 200);
+      expect(await cut(alice, mine.id, prospect: pick?.id), 200);
       final team = (await h.league(bob)).team('t0');
       expect(team.maybePlayer(mine.id), isNull);
       expect(team.deadCap.single.name, mine.name);
@@ -1099,7 +1110,8 @@ void main() {
       }
       view = await server.league(token);
       expect(view.phase, SeasonPhase.offseason);
-      expect(view.userTeam.prospects, hasLength(3));
+      // Three drafted, and three gained at the start of the season.
+      expect(view.userTeam.prospects, hasLength(6));
       expect(view.userTeam.prospects.every((p) => p.overall > 0), isTrue);
       expect(view.draftClass, isEmpty);
 

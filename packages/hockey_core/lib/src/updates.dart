@@ -70,6 +70,38 @@ const gameUpdates = [
     'Computer clubs judge trades by their own scouts. Players they have not '
         'watched are judged by their contracts.',
   ]),
+  GameUpdate(24, 'Update 24: the cap, prospects and staff', [
+    'The salary cap is \$104M. Salaries grew with it: the smallest stay about '
+        'where they were, and the biggest grew the most.',
+    'Each club gains three prospects as a season begins. Most are far off, '
+        'but some could become stars.',
+    'Cutting a player: you pick one of your prospects in the same position to '
+        'take the spot. With none left, a really poor free player does.',
+    'Some of your staff leave each season, between one in ten and four in ten.',
+    'Before each season, your inbox gets a projection: where your lineup '
+        'rates against the league, and what changed in the offseason.',
+  ]),
+  GameUpdate(25, 'Update 25: two skills, scouting and reviews', [
+    'Two-skill players show both of their roles everywhere, not just the '
+        'first.',
+    'Each look a scout takes narrows what the club is told about a player.',
+    'Game reviews say what decided the game, and name who to change.',
+    'Each season\'s new prospects are a little better.',
+    'The live score is centred in the top bar.',
+    'The coaches\' lines button is gone from the lines screen.',
+  ]),
+  GameUpdate(26, 'Update 26: the draft room, bigger trades and sharper reviews', [
+    'The draft tab shows how many picks you have and the order of every pick. '
+        'It no longer lists prospects.',
+    'The live draft is redone: a clock card for the club on the clock, the '
+        'latest picks, and a card for each prospect.',
+    'Trades can move up to five players and picks each way.',
+    'Draft classes start with a few players in the 70s and 80s. Most of the '
+        'last round is in the 50s.',
+    'Game reviews name who to change: a line or pair to swap, a goalie to '
+        'start, or a centre who lost the faceoffs.',
+    'Debug tools can start a mock draft, with every club picking each round.',
+  ]),
 ];
 
 /// Worlds saved before notices existed have not been told about any update

@@ -25,6 +25,17 @@ League copyOf(League league) => League.fromState(
 String pickId(int season, int round, String team) =>
     PickRef(season, round, team).id;
 
+/// Cuts [playerId] the way a manager would: with the first prospect of the
+/// same group to take the spot, if the club has one.
+Map<String, dynamic> cutFor(League league, String teamId, String playerId) {
+  final club = league.team(teamId);
+  final player = club.player(playerId);
+  final pick = club.prospects
+      .where((p) => sameGroup(p.position, player.position))
+      .firstOrNull;
+  return league.cut(teamId, playerId, prospectId: pick?.id);
+}
+
 void main() {
   group('careers', () {
     test('players start to slip at different ages', () {
@@ -53,8 +64,11 @@ void main() {
       final league = newLeague('spend');
       for (var year = 0; year < 5; year++) {
         final cap = league.config.salaryCap;
-        for (final t in league.teams) {
-          expect(payroll(t), greaterThan(cap * .85), reason: t.name);
+        // Most clubs spend most of the cap, but not all of them the same.
+        final shares = [for (final t in league.teams) payroll(t) / cap];
+        expect(shares.where((s) => s > .85), hasLength(greaterThan(10)));
+        for (final s in shares) {
+          expect(s, greaterThan(.7));
         }
         finishSeason(league);
         final squeezed = league.teams.where((t) {
@@ -63,7 +77,8 @@ void main() {
               .fold(0, (s, p) => s + p.asking!.salary - minSalary);
           return nextSeasonMinimum(t) + wanted > cap;
         });
-        expect(squeezed.length, greaterThan(8));
+        // Some clubs are held back by the cap, but not all of them.
+        expect(squeezed.length, inInclusiveRange(2, 14));
         startNextSeason(league);
       }
     });
@@ -132,7 +147,7 @@ void main() {
       final years = player.contract.years;
       final before = payroll(team);
 
-      league.cut('t0', player.id);
+      cutFor(league, 't0', player.id);
 
       expect(team.maybePlayer(player.id), isNull);
       expect(team.roster, hasLength(rosterSize));
@@ -155,18 +170,18 @@ void main() {
       final league = newLeague('market-cut');
       finishSeason(league);
       final player = dearest(league.team('t0'));
-      league.cut('t0', player.id);
+      cutFor(league, 't0', player.id);
       openFreeAgency(league);
       expect(league.freeAgents.map((p) => p.id), contains(player.id));
       final again = dearest(league.team('t0'));
-      league.cut('t0', again.id);
+      cutFor(league, 't0', again.id);
       expect(league.freeAgents.map((p) => p.id), contains(again.id));
     });
 
     test('someone cut during the season is gone', () {
       final league = newLeague('gone');
       final player = dearest(league.team('t0'));
-      league.cut('t0', player.id);
+      cutFor(league, 't0', player.id);
       expect(league.freeAgents, isEmpty);
       expect(() => league.cut('t0', player.id), throwsArgumentError);
       expect(
@@ -181,11 +196,26 @@ void main() {
       final team = league.team('t0');
       final cap = league.config.salaryCap;
       for (final p in league.freeAgents) {
+        // Well above the asking price first, so that the club wins them; the
+        // most the rules allow otherwise.
+        final generous = ContractTerms(
+            (p.asking!.salary * 1.3 / salaryStep).round() * salaryStep,
+            p.asking!.years);
         final most = maxBid(
             team, league.freeAgents, league.bids['t0'] ?? const {}, p, cap);
-        if (most != null) {
-          league.placeBid('t0', p.id, ContractTerms(most, p.asking!.years));
-        }
+        final terms = validateBid(team, league.freeAgents,
+                    league.bids['t0'] ?? const {}, p, generous, cap) ==
+                null
+            ? generous
+            : most == null
+                ? null
+                : ContractTerms(most, p.asking!.years);
+        if (terms != null) league.placeBid('t0', p.id, terms);
+      }
+      // Bidding alone may find no one to replace; then take on a big contract,
+      // which leaves the club over the cap all the same.
+      if (payroll(team) <= cap) {
+        team.roster.first.contract = Contract(cap ~/ 4, 2);
       }
       league.advanceTo(league.nextSeasonStartMs);
       expect(league.phase, SeasonPhase.finalCuts);
@@ -206,7 +236,7 @@ void main() {
         final worth = [...team.roster]..sort((a, b) =>
             (payroll(team) - payrollAfterCut(team, b))
                 .compareTo(payroll(team) - payrollAfterCut(team, a)));
-        league.cut('t0', worth.first.id);
+        cutFor(league, 't0', worth.first.id);
       }
       final season = league.season;
       league.play('t0', league.roundKey);
@@ -376,11 +406,11 @@ void main() {
           .offerContract(
               't0', expiring.first.id, const ContractTerms(minSalary, 1))
           .$1);
-      record(league.cut('t0', dearest(team).id));
+      record(cutFor(league, 't0', dearest(team).id));
       record(league.proposeTrade(
           't0', 't1', [pickId(2, 1, 't0')], [pickId(3, 1, 't1')]).$1!);
       record(league.answerTrade('t1', league.tradeOffers.last.id, true));
-      record(league.cut('t0', dearest(team).id));
+      record(cutFor(league, 't0', dearest(team).id));
       final copy = League.fromState(
           jsonDecode(checkpoint) as Map<String, dynamic>,
           secret: league.secret,

@@ -29,7 +29,7 @@ import 'trades.dart';
 
 /// Bump when the generator, simulation or league rules change. Stored results
 /// are unaffected; only a round that was in progress would play out differently.
-const engineVersion = 22;
+const engineVersion = 24;
 
 /// Condition everyone gets back between one game and the next, before staff
 /// and facilities add to it.
@@ -117,6 +117,7 @@ class League {
     league._refreshAskingPrices();
     league._buildSeason(config.firstRoundDelayMinutes * minute);
     league._newDraftClass();
+    league._addClubProspects();
     return league;
   }
 
@@ -650,13 +651,17 @@ class League {
     }
   }
 
-  Player _newCallUp(Team club, Position position) => _attach(generateCallUp(
+  /// A free player for a spot. [poor] ones are really weak: the last resort
+  /// when a club has no prospect left to move up.
+  Player _newCallUp(Team club, Position position, {bool poor = false}) =>
+      _attach(generateCallUp(
         secret: secret,
         key: '$season:x${_callUps++}',
         position: position,
         team: club,
         teams: teams,
         vault: _vault,
+        level: poor ? 40 : 55,
       )..asking = const ContractTerms(minSalary, 2));
 
   void _swap(Team from, Team to, List<String> give, List<String> get, int timeMs,
@@ -815,8 +820,10 @@ class League {
   // -------------------------------------------------------------------- cuts
 
   /// Releases a player. Half of what their contract still owes stays on the
-  /// cap, and a call-up takes the spot.
-  Map<String, dynamic> cut(String teamId, String playerId) {
+  /// cap. The manager picks one of their prospects to move up into the spot.
+  /// With no prospects left, a free player who is really poor takes it.
+  Map<String, dynamic> cut(String teamId, String playerId,
+      {String? prospectId}) {
     final club = team(teamId);
     final player = club.maybePlayer(playerId);
     if (player == null) {
@@ -827,15 +834,58 @@ class League {
     }
     final problem = validateCut(club, player, config.salaryCap, phase);
     if (problem != null) throw ArgumentError(problem);
-    return _order({'type': 'cut', 'team': teamId, 'player': playerId});
+    final eligible = _prospectsFor(club, player);
+    if (prospectId != null && !eligible.any((p) => p.id == prospectId)) {
+      throw ArgumentError('That prospect cannot take this spot.');
+    }
+    if (prospectId == null && eligible.isNotEmpty) {
+      throw ArgumentError('Pick one of your prospects to take the spot.');
+    }
+    return _order({
+      'type': 'cut',
+      'team': teamId,
+      'player': playerId,
+      'prospect': prospectId,
+    });
   }
 
-  void _cut(Team club, String playerId, int timeMs, {bool forced = false}) {
+  /// A prospect moves up to the roster on the same contract as a call-up.
+  Player _promoteProspect(Team club, Player player) {
+    club.prospects.remove(player);
+    _freshStart(player, 70);
+    player
+      ..contract = Contract(minSalary, entryContractYears)
+      ..condition = 100;
+    _freeNumber(club, player);
+    return player;
+  }
+
+  /// The prospects who can take [player]'s spot: the same group, so that the
+  /// roster keeps its forwards, defense and goalies.
+  List<Player> _prospectsFor(Team club, Player player) => [
+        for (final p in club.prospects)
+          if (sameGroup(p.position, player.position)) p
+      ];
+
+  void _cut(Team club, String playerId, int timeMs,
+      {bool forced = false, String? prospectId}) {
     final player = club.player(playerId);
     final dead = deadFromCutting(player);
     club.deadCap.add(DeadCap(player.name, dead));
     club.roster.remove(player);
-    final callUp = _newCallUp(club, player.position);
+    final eligible = _prospectsFor(club, player);
+    final Player callUp;
+    if (eligible.isEmpty) {
+      // Out of prospects for this spot: a free player, and a really poor one.
+      callUp = _newCallUp(club, player.position, poor: true);
+    } else {
+      // Unless a manager picked one, the best placed prospect moves up.
+      callUp = _promoteProspect(
+          club,
+          prospectId == null
+              ? eligible.reduce((a, b) => a.rank >= b.rank ? a : b)
+              : eligible.firstWhere((p) => p.id == prospectId));
+    }
     club.roster
       ..add(callUp)
       ..sort((a, b) => a.lastName.compareTo(b.lastName));
@@ -1070,12 +1120,163 @@ class League {
   Map<String, dynamic> scoutCancel(String teamId, String playerId) =>
       _order({'type': 'scoutCancel', 'team': teamId, 'player': playerId});
 
+  /// One look by [teamId]'s scouts at [p], and what they now report.
+  void _watch(String teamId, Player p, int stars) {
+    final seen = knowledge[teamId] ??= {};
+    final k = (seen[p.id] ??= Knowledge())..watched(stars);
+    final ratings = _vault[p.id]!;
+    // What the scouts now report, which the next look can only narrow.
+    k.hold(scoutReport(secret, teamId, p, ratings, k),
+        overall: p.overall, potential: ratings.potential);
+  }
+
+  /// Development only: holds a draft the way the end of a season does, for
+  /// testing. Every club picks once in each round, whatever has been traded.
+  /// The class is a fresh one, and the managers' clubs have mostly scouted it.
+  /// It replaces this season's class.
+  Map<String, dynamic> startMockDraft(String teamId) {
+    if (phase == SeasonPhase.draft && (draft?.started ?? false)) {
+      throw ArgumentError('The draft is under way.');
+    }
+    if (phase != SeasonPhase.draft && phase != SeasonPhase.offseason) {
+      throw ArgumentError(
+          'A mock draft is held between seasons, after the playoffs.');
+    }
+    return _order({'type': 'mockDraft', 'team': teamId});
+  }
+
+  /// The work of [startMockDraft], as it is replayed from a stored command.
+  void _runMockDraft() {
+    _dropDraftClass(const {});
+    prospects.addAll(generateDraftClass(
+        secret: '$secret/mock/$revision',
+        season: season,
+        teams: teams,
+        vault: _vault));
+    for (final x in prospects) {
+      _attach(x.player);
+    }
+    final rng = Rng.keyed(secret, 'mock-scouting:$revision');
+    for (final id in managed) {
+      for (final p in prospects) {
+        if (!rng.chance(.85)) continue;
+        for (var looks = 1 + rng.range(0, 2); looks > 0; looks--) {
+          _watch(id, p.player, 3);
+        }
+      }
+    }
+    draft = Draft(season, _draftOrder(), mock: true);
+    phase = SeasonPhase.draft;
+    ready.clear();
+    revision++;
+  }
+
   void _newDraftClass() {
     _dropDraftClass(const {});
     prospects.addAll(generateDraftClass(
         secret: secret, season: season, teams: teams, vault: _vault));
     for (final x in prospects) {
       _attach(x.player);
+    }
+  }
+
+  /// Before a season: how a club's lineup rates against the league as its
+  /// scouts see it, what the offseason changed, and where that leaves the club.
+  void _projectSeason(Team club, int timeMs) {
+    final strengths = {
+      for (final t in teams)
+        t.id: lineupStrength(t.roster, (p) => _clubEstimate(club.id, p)),
+    };
+    final order = strengths.entries.toList()
+      ..sort((a, b) => b.value != a.value
+          ? b.value.compareTo(a.value)
+          : a.key.compareTo(b.key));
+    final rank = order.indexWhere((e) => e.key == club.id) + 1;
+    final now = strengths[club.id]!;
+    final current = {for (final p in club.roster) p.id};
+    final before = club.lastRoster.toSet();
+    String names(Iterable<String> ids) => [
+          for (final id in ids)
+            if (_playerNamed(id) case final p?) p.shortName
+        ].take(5).join(', ');
+    final arrived = names(current.where((id) => !before.contains(id)));
+    final left = names(before.where((id) => !current.contains(id)));
+    final playoffs = config.playoffTeams;
+    final outlook = rank <= playoffs - 2
+        ? 'expect the playoffs'
+        : rank <= playoffs + 2
+            ? 'the playoffs are a close call'
+            : 'the playoffs are a long shot';
+    final change = now - club.projectedStrength;
+    _post(
+        timeMs,
+        [
+          'Season $season projection: after the offseason, your lineup rates '
+              '${_ordinal(rank)} of ${teams.length}, so $outlook.',
+          if (club.projectedStrength > 0)
+            'Strength is ${change >= 0 ? 'up' : 'down'} '
+                '${change.abs().round()} on last season.',
+          if (arrived.isNotEmpty) 'New faces: $arrived.',
+          if (left.isNotEmpty) 'Gone: $left.',
+        ].join(' '),
+        club.id,
+        'roster');
+    club.lastRoster = [for (final p in club.roster) p.id];
+    club.projectedStrength = now;
+  }
+
+  String _ordinal(int n) {
+    if (n % 100 >= 11 && n % 100 <= 13) return '${n}th';
+    return switch (n % 10) {
+      1 => '${n}st',
+      2 => '${n}nd',
+      3 => '${n}rd',
+      _ => '${n}th',
+    };
+  }
+
+  /// Each season some of a club's staff leave. Each member's chance is somewhere
+  /// between 10 and 40 percent, set for the club that season.
+  void _staffLeaves(Team t) {
+    final chance =
+        .1 + .3 * Rng.keyed(secret, 'staff-exit:$season:${t.id}').nextDouble();
+    for (final role in StaffRole.values) {
+      final member = t.operations.staff[role];
+      if (member == null) continue;
+      if (!Rng.keyed(secret, 'staff-leaves:$season:${t.id}:${role.name}')
+          .chance(chance)) {
+        continue;
+      }
+      t.operations.staff.remove(role);
+      if (managed.contains(t.id)) {
+        _post(
+            _nextSeasonStart,
+            '${member.name}, your ${role.label.toLowerCase()}, has left the '
+            'club. Hire a replacement.',
+            t.id,
+            'staff');
+      }
+    }
+  }
+
+  /// Each club gains three prospects as a season begins, and managers are told.
+  void _addClubProspects() {
+    for (final t in teams) {
+      final fresh = generateClubProspects(
+          secret: secret, season: season, team: t, teams: teams, vault: _vault);
+      t.prospects.addAll(fresh);
+      for (final p in fresh) {
+        _attach(p);
+      }
+      if (managed.contains(t.id)) {
+        _post(
+            _nextSeasonStart,
+            'Three new prospects joined your list: '
+            '${[for (final p in fresh) '${p.name} (${p.position.code})'].join(', ')}. '
+            'Scouts will tell you more.',
+            t.id,
+            'draft');
+      }
     }
   }
 
@@ -1109,7 +1310,7 @@ class League {
       // asked for is always given.
       final taken = <String>{};
       void look(Player p, Scout scout) {
-        (seen[p.id] ??= Knowledge()).watched(scout.stars);
+        _watch(id, p, scout.stars);
         taken.add(p.id);
         room[scout.id] = room[scout.id]! - 1;
       }
@@ -1422,11 +1623,14 @@ class League {
     if (!d.started) {
       if (ms < _nextSeasonStart) return false;
       worldMs = math.max(worldMs, _nextSeasonStart);
-      // From here on, a pick belongs to whoever holds it now.
-      final book = pickBook;
-      for (var i = 0; i < d.order.length; i++) {
-        d.order[i] = book
-            .ownerOf(PickRef(d.season, i ~/ teams.length + 1, d.order[i]));
+      // From here on, a pick belongs to whoever holds it now. A mock draft
+      // ignores trades.
+      if (!d.mock) {
+        final book = pickBook;
+        for (var i = 0; i < d.order.length; i++) {
+          d.order[i] = book
+              .ownerOf(PickRef(d.season, i ~/ teams.length + 1, d.order[i]));
+        }
       }
       d.started = true;
       ready.clear();
@@ -1769,6 +1973,15 @@ class League {
           ..wagesSpent = 0;
         _post(worldMs, 'Welcome, GM. Check your lines before the next game.',
             teamId, 'lines');
+        // Before the first game of a season, the new manager gets the projection
+        // straight away.
+        if (phase == SeasonPhase.regular &&
+            currentRoundIndex == 0 &&
+            !rounds[0].opened) {
+          _projectSeason(team(teamId), worldMs);
+        }
+      case 'mockDraft':
+        _runMockDraft();
       case 'play':
         ready.add(teamId);
         if (ready.containsAll(playingManagers())) {
@@ -1816,7 +2029,8 @@ class League {
             ..turnedDown.add(terms);
         }
       case 'cut':
-        _cut(team(teamId), c['player'] as String, worldMs);
+        _cut(team(teamId), c['player'] as String, worldMs,
+            prospectId: c['prospect'] as String?);
       case 'letGo':
         team(teamId).player(c['player'] as String).contract.letGo =
             c['value'] as bool;
@@ -2907,6 +3121,9 @@ class League {
     _refreshAskingPrices();
     // Contracts have changed, so earlier offers no longer mean what they did.
     tradeOffers.clear();
+    for (final t in teams) {
+      _staffLeaves(t);
+    }
     _renewBudgets(allowances);
     for (final t in teams) {
       if (managed.contains(t.id)) continue;
@@ -3081,11 +3298,15 @@ class League {
     // The new season also waits to be started.
     _buildSeason(_nextSeasonStart + config.roundInterval);
     _newDraftClass();
+    _addClubProspects();
     for (final t in teams) {
       if (managed.contains(t.id)) continue;
       _computerCallUps(t);
       // Players have changed over the summer, so computer clubs pick again.
       _reline(t);
+    }
+    for (final t in teams) {
+      if (managed.contains(t.id)) _projectSeason(t, _nextSeasonStart);
     }
     _post(_nextSeasonStart, 'Season $season is under way.');
   }

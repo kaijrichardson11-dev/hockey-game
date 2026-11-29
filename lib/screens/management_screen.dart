@@ -186,19 +186,64 @@ class _CutButton extends StatelessWidget {
     Future<void> cut() async {
       final dead = deadFromCutting(player);
       final change = payrollAfterCut(team, player) - payroll(team);
-      final yes = await confirmAction(
-        context,
-        title: 'Cut ${player.name}?',
-        message: '${formatMoney(dead.first)} a season stays on your cap for '
-            '${_seasons(dead.length)}. A call-up takes the spot at '
-            '${formatMoney(minSalary)}. Payroll now '
-            '${change <= 0 ? 'falls by ${formatMoney(-change)}' : 'rises by ${formatMoney(change)}'}. '
-            'This cannot be undone.',
-        action: 'Cut',
-      );
-      if (yes && context.mounted) {
-        await reportOrder(context, game.cut(player.id));
+      // The prospects who can take the spot: those at the same position group.
+      final eligible = [
+        for (final p in team.prospects)
+          if (sameGroup(p.position, player.position)) p
+      ];
+      final String? pick;
+      if (eligible.isNotEmpty) {
+        // The manager picks which prospect moves up.
+        final chosen = await showDialog<String>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text('Cut ${player.name}?'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Pick the prospect who takes the spot. '
+                    '${formatMoney(dead.first)} a season stays on your cap.'),
+                const SizedBox(height: 8),
+                for (final p in eligible)
+                  Card(
+                    child: ListTile(
+                      key: ValueKey('take-${p.id}'),
+                      title: Text('${p.name}  ${p.position.code}  •  ${p.age}'),
+                      subtitle: Text(p.report == null
+                          ? 'Not watched by your scouts yet'
+                          : 'Your scouts rate them ${p.report!.low}-'
+                              '${p.report!.high}'),
+                      onTap: () => Navigator.pop(context, p.id),
+                    ),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel')),
+            ],
+          ),
+        );
+        if (chosen == null || !context.mounted) return;
+        pick = chosen;
+      } else {
+        // No prospect plays this position: a free player takes the spot.
+        final yes = await confirmAction(
+          context,
+          title: 'Cut ${player.name}?',
+          message: '${formatMoney(dead.first)} a season stays on your cap for '
+              '${_seasons(dead.length)}. No prospect plays this position, so '
+              'a free player who is really poor takes the spot. Payroll now '
+              '${change <= 0 ? 'falls by ${formatMoney(-change)}' : 'rises by ${formatMoney(change)}'}. '
+              'This cannot be undone.',
+          action: 'Cut',
+        );
+        if (!yes || !context.mounted) return;
+        pick = null;
       }
+      await reportOrder(context, game.cut(player.id, prospectId: pick));
     }
 
     return Tooltip(

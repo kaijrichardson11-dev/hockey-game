@@ -299,6 +299,11 @@ class Team {
   /// clubs from before the Team Builder, which keep their old look.
   String? mascot;
 
+  /// The roster as the last season began, and how strong the projection made
+  /// it. Private to the club: they show what changed in the offseason.
+  List<String> lastRoster = [];
+  double projectedStrength = 0;
+
   /// ARGB. The mascot's main colour once one is built.
   int color;
   final List<Player> roster;

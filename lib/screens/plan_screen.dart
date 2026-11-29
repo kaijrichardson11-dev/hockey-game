@@ -252,7 +252,7 @@ class _LinesSummary extends StatelessWidget {
               children: [
                 for (final p in players)
                   Row(mainAxisSize: MainAxisSize.min, children: [
-                    RoleIcon(p.role, size: 18),
+                    RoleIcons(p, size: 18),
                     const SizedBox(width: 3),
                     Text(p.lastName, style: theme.textTheme.bodySmall),
                   ]),
@@ -414,7 +414,7 @@ class _Scouting extends StatelessWidget {
             rows: [
               for (final p in threats)
                 [
-                  p.name, RoleIcon(p.role), RatingTag(p), stats(p).gp, stats(p).goals,
+                  p.name, RoleIcons(p), RatingTag(p), stats(p).gp, stats(p).goals,
                   stats(p).assists, stats(p).points,
                 ]
             ],
@@ -435,7 +435,7 @@ class _Scouting extends StatelessWidget {
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(p.name),
                         const SizedBox(width: 6),
-                        RoleIcon(p.role, size: 18),
+                        RoleIcons(p, size: 18),
                       ]),
                       RatingTag(p),
                       stats(p).gp,

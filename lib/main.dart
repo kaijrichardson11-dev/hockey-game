@@ -161,7 +161,6 @@ class _ShellState extends State<_Shell> {
             const SizedBox(width: 12),
             const Expanded(
               child: Align(
-                alignment: Alignment.centerLeft,
                 child: LiveBar(compact: true),
               ),
             ),
