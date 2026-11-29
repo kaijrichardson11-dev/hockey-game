@@ -258,7 +258,7 @@ class _DraftTabState extends State<DraftTab> {
     ];
     return PageList(children: [
       Panel(
-        title: 'Season ${draft.season} draft',
+        title: draft.starting ? 'Starting draft' : 'Season ${draft.season} draft',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -590,7 +590,9 @@ class _Results extends StatelessWidget {
   Widget build(BuildContext context) {
     final league = GameScope.of(context).league!;
     return Panel(
-      title: 'Season ${draft.season} draft results',
+      title: draft.starting
+          ? 'Starting draft results'
+          : 'Season ${draft.season} draft results',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [for (final p in draft.picks) _pickLine(league, p)],

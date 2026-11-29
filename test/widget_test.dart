@@ -19,8 +19,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shelf/shelf.dart' as shelf;
 
 class TestServer {
-  TestServer() {
-    world = WorldService.open(Database.memory(), secret: 'widget-test');
+  /// The screens are tested on a season in progress, unless a test asks for a
+  /// new league and its starting draft.
+  TestServer({bool startingDraft = false}) {
+    world = WorldService.open(Database.memory(),
+        secret: 'widget-test', startingDraft: startingDraft);
     // Offer t0, t1 and t14 first, so tests know what they can pick.
     world.shuffleClubs = (ids) {
       const first = ['t0', 't1', 't14'];

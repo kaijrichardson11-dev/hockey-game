@@ -95,6 +95,15 @@ class _LeagueGamesState extends State<_LeagueGames> {
   @override
   Widget build(BuildContext context) {
     final league = GameScope.of(context).league!;
+    // A new league has no schedule until its starting draft is over.
+    if (league.rounds.isEmpty) {
+      return const PageList(children: [
+        Panel(
+          title: 'No games yet',
+          child: Text('The schedule comes out once the starting draft is over.'),
+        ),
+      ]);
+    }
     final current =
         league.currentRound?.index ?? league.rounds.length - 1;
     final index = (chosen ?? current).clamp(0, league.rounds.length - 1);
@@ -143,7 +152,11 @@ class _MySchedule extends StatelessWidget {
         .toList()
         .reversed;
     return PageList(children: [
-      if (upcoming.isEmpty) const Text('No games left on your schedule.'),
+      if (league.rounds.isEmpty)
+        const Text('No games yet. The schedule comes out once the starting '
+            'draft is over.')
+      else if (upcoming.isEmpty)
+        const Text('No games left on your schedule.'),
       for (final (r, f) in upcoming) _GameRow(r, f),
       if (played.isNotEmpty)
         Padding(

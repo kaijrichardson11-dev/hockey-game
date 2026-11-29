@@ -187,14 +187,19 @@ class DashboardScreen extends StatelessWidget {
         )
       else if (league.phase == SeasonPhase.draft)
         Panel(
-          title: 'Draft day',
+          // A new league's starting draft comes before any champion.
+          title: league.draft?.starting ?? false ? 'Starting draft' : 'Draft day',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(children: [
-                ClubNameText(league.champions.last.teamName),
-                const Text(' won the title.'),
-              ]),
+              if (league.draft?.starting ?? false)
+                const Text('Before the first season, every club drafts: two '
+                    'picks each round, in a random order.')
+              else
+                Wrap(children: [
+                  ClubNameText(league.champions.last.teamName),
+                  const Text(' won the title.'),
+                ]),
               const SizedBox(height: 4),
               if (!league.drafting) ...[
                 Prompt(
