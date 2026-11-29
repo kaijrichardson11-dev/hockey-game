@@ -31,7 +31,7 @@ import 'trades.dart';
 
 /// Bump when the generator, simulation or league rules change. Stored results
 /// are unaffected; only a round that was in progress would play out differently.
-const engineVersion = 27;
+const engineVersion = 28;
 
 /// Condition everyone gets back between one game and the next, before staff
 /// and facilities add to it.
@@ -100,6 +100,8 @@ class League {
   factory League.create({
     required String secret,
     LeagueConfig config = const LeagueConfig(),
+    // A new world starts with a draft, before its first season.
+    bool startingDraft = false,
   }) {
     final generated = generateLeague(secret, config.teamCount,
         salaryCap: config.salaryCap);
@@ -120,9 +122,13 @@ class League {
     }
     league._attachScouting();
     league._refreshAskingPrices();
-    league._buildSeason(config.firstRoundDelayMinutes * minute);
-    league._newDraftClass();
-    league._addClubProspects();
+    if (startingDraft) {
+      league._startingDraft(config.firstRoundDelayMinutes * minute);
+    } else {
+      league._buildSeason(config.firstRoundDelayMinutes * minute);
+      league._newDraftClass();
+      league._addClubProspects();
+    }
     return league;
   }
 
@@ -1282,6 +1288,70 @@ class League {
     revision++;
   }
 
+  /// A new world's starting draft, held before its first season. The class is
+  /// twice the usual size, and every club has two picks in each round, in an
+  /// order that is random each round.
+  void _startingDraft(int startMs) {
+    phase = SeasonPhase.draft;
+    rounds.clear();
+    series.clear();
+    currentRoundIndex = 0;
+    _nextSeasonStart = startMs;
+    prospects.addAll(generateDraftClass(
+        secret: secret,
+        season: season,
+        teams: teams,
+        vault: _vault,
+        copies: 2,
+        tag: ':start'));
+    for (final x in prospects) {
+      _attach(x.player);
+    }
+    _startingScouting();
+    draft = Draft(season, _startingOrder(), starting: true);
+  }
+
+  /// Before the starting draft, every club's scouts take two looks at each
+  /// prospect, and how good those looks are depends on the minor league (see
+  /// [startingCoverage]).
+  void _startingScouting() {
+    for (final t in teams) {
+      final stars = startingCoverage(secret, t.id);
+      for (final x in prospects) {
+        for (var look = 0; look < 2; look++) {
+          _watch(t.id, x.player, stars[x.league]);
+        }
+      }
+    }
+  }
+
+  /// The starting draft's order: in each round, every club twice, shuffled.
+  List<String> _startingOrder() {
+    final order = <String>[];
+    for (var round = 0; round < draftRounds; round++) {
+      final slots = [for (final t in teams) ...[t.id, t.id]];
+      Rng.keyed(secret, 'start-order:$round').shuffle(slots);
+      order.addAll(slots);
+    }
+    return order;
+  }
+
+  /// The starting draft is over. The first season's prospects arrive, and the
+  /// season is built to start a round after.
+  void _finishStartingDraft() {
+    _dropDraftClass({for (final p in draft!.picks) p.playerId});
+    ready.clear();
+    _nextSeasonStart = worldMs + config.roundInterval;
+    _newDraftClass();
+    _addClubProspects();
+    _buildSeason(worldMs + config.roundInterval);
+    _post(
+        worldMs,
+        'The starting draft is over. Season $season starts soon.',
+        null,
+        'draft');
+  }
+
   void _newDraftClass() {
     _dropDraftClass(const {});
     prospects.addAll(generateDraftClass(
@@ -1736,7 +1806,7 @@ class League {
       worldMs = math.max(worldMs, _nextSeasonStart);
       // From here on, a pick belongs to whoever holds it now. A mock draft
       // ignores trades.
-      if (!d.mock) {
+      if (!d.mock && !d.starting) {
         final book = pickBook;
         for (var i = 0; i < d.order.length; i++) {
           d.order[i] = book
@@ -1746,7 +1816,12 @@ class League {
       d.started = true;
       ready.clear();
       _dropStaleOffers();
-      _post(worldMs, 'The Season ${d.season} draft is under way.', null,
+      _post(
+          worldMs,
+          d.starting
+              ? 'The starting draft is under way.'
+              : 'The Season ${d.season} draft is under way.',
+          null,
           'draft');
       _nextSeasonStart = worldMs + _pickMs;
       return true;
@@ -1754,9 +1829,11 @@ class League {
     while (!d.done) {
       final id = d.onClock!;
       if (!managed.contains(id)) {
-        // Computer clubs never keep anyone waiting.
-        final best = _highest(available,
-            (p) => computerOpinion(secret, id, d.season, p, _vault[p.id]!));
+        // Computer clubs never keep anyone waiting. They pick by what their
+        // scouts have reported, as a manager's automatic pick does.
+        final reports = reportsFor(id);
+        final best = _highest(
+            available, (p) => autoPickScore(p, reports[p.id]));
         _makePick(best.id, worldMs);
         revision++;
         continue;
@@ -1768,6 +1845,10 @@ class League {
           _highest(available, (p) => autoPickScore(p, reports[p.id]));
       _makePick(best.id, worldMs, automatic: true);
       revision++;
+    }
+    if (d.starting) {
+      _finishStartingDraft();
+      return true;
     }
     _dropDraftClass({for (final p in d.picks) p.playerId});
     pickOwners.removeWhere((id, _) => PickRef.parse(id)!.season <= d.season);
@@ -3224,8 +3305,12 @@ class League {
         '(${p.season.goals} goals)';
     award('Scoring champion', skaters, (p) => p.season.points * 100 + p.season.goals,
         line);
+    // Most assists, with points to settle a tie.
+    String assists(Player p) =>
+        '${p.season.assists} assists and ${p.season.points} points in '
+        '${p.season.gp} games';
     award('Most valuable player', skaters,
-        (p) => p.season.points * 2 + p.season.plusMinus, line);
+        (p) => p.season.assists * 100 + p.season.points, assists);
     award(
         'Best defenseman',
         skaters.where((e) => e.$1.position == Position.d),

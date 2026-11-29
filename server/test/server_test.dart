@@ -45,7 +45,8 @@ class Harness {
     final world = WorldService.open(db ?? Database.memory(),
         realNow: time.call,
         secret: 'server-test',
-        config: const LeagueConfig(firstRoundDelayMinutes: 5));
+        config: const LeagueConfig(firstRoundDelayMinutes: 5),
+        startingDraft: false);
     // Most tests need to know which clubs will be on offer.
     world.shuffleClubs = predictableClubs;
     final api = Api(world,
@@ -232,7 +233,7 @@ void main() {
     late WorldService world;
     setUp(() {
       db = Database.memory();
-      world = WorldService.open(db, secret: 'offers');
+      world = WorldService.open(db, secret: 'offers', startingDraft: false);
     });
     tearDown(() => db.close());
 
@@ -1208,6 +1209,12 @@ void main() {
     await h.stop();
   });
 
+  test('a new world begins with the starting draft', () {
+    final world = WorldService.open(Database.memory(), secret: 'fresh');
+    expect(world.league.phase, SeasonPhase.draft);
+    expect(world.league.draft!.starting, isTrue);
+  });
+
   group('database', () {
     late Directory folder;
     setUp(() => folder = Directory.systemTemp.createTempSync('hockey_test'));
@@ -1311,7 +1318,8 @@ void main() {
     test('time passes while the server is off', () {
       final clock = FakeClock();
       var db = Database.open('${folder.path}/hockey.db');
-      WorldService.open(db, realNow: clock.call).saveClock();
+      WorldService.open(db, realNow: clock.call, startingDraft: false)
+          .saveClock();
       db.close();
 
       clock.pass(const Duration(days: 40));

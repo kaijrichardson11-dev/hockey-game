@@ -155,8 +155,15 @@ class DraftPick {
 
 class Draft {
   Draft(this.season, this.order,
-      {this.started = false, List<DraftPick>? picks, this.mock = false})
+      {this.started = false,
+      List<DraftPick>? picks,
+      this.mock = false,
+      this.starting = false})
       : picks = picks ?? [];
+
+  /// The draft a new world starts with, before its first season. Its picks are
+  /// not traded, and its order is fixed when it begins.
+  final bool starting;
 
   /// The season whose prospects are being picked.
   final int season;
@@ -179,6 +186,7 @@ class Draft {
         'order': order,
         'started': started,
         'mock': mock,
+        'starting': starting,
         'picks': [for (final p in picks) p.toJson()],
       };
 
@@ -187,6 +195,7 @@ class Draft {
         (j['order'] as List).cast(),
         started: j['started'] as bool,
         mock: (j['mock'] as bool?) ?? false,
+        starting: (j['starting'] as bool?) ?? false,
         picks: [for (final p in j['picks'] as List) DraftPick.fromJson(p)],
       );
 }

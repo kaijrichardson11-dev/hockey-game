@@ -161,39 +161,50 @@ const Map<Role, Map<Attr, double>> _roleProfile = {
 };
 
 /// One draft class, with the prospect in each slot at the level in [levels].
+/// There are [copies] of each minor league's players. The keys that make them
+/// begin with [tag] and the season, and the first copy keeps the keys it always
+/// had.
 List<Prospect> _draftClass({
   required String secret,
   required int season,
   required Iterable<Team> teams,
   required RatingsVault vault,
   required List<double> levels,
+  int copies = 1,
+  String tag = '',
 }) {
   final names = {
     for (final t in teams)
       for (final p in [...t.roster, ...t.prospects]) p.name
   };
   final result = <Prospect>[];
-  for (var league = 0; league < minorLeagues.length; league++) {
-    for (var i = 0; i < _classPositions.length; i++) {
-      final key = 'class:$season:$league:$i';
-      final position = _classPositions[i];
-      final spread = Rng.keyed(secret, '$key:level');
-      final player = _createPlayer(
-        secret: secret,
-        identity: Rng.keyed(secret, key),
-        position: position,
-        fixedRole: position == Position.d
-            ? Rng.keyed(secret, '$key:role').pick(Role.defense)
-            : null,
-        level: levels[league * _classPositions.length + i],
-        age: (identity) => identity.range(17, 19),
-        nameIsFree: (first, last) => names.add('$first $last'),
-        idIsFree: (id) => !vault.containsKey(id),
-        vault: vault,
-      )..history.clear();
-      player.number = spread.range(2, 98);
-      result.add(Prospect(
-          player, league, minorLeagues[league].clubs[i % 4]));
+  for (var copy = 0; copy < copies; copy++) {
+    for (var league = 0; league < minorLeagues.length; league++) {
+      for (var i = 0; i < _classPositions.length; i++) {
+        final key = copy == 0
+            ? 'class:$season$tag:$league:$i'
+            : 'class:$season$tag:$copy:$league:$i';
+        final position = _classPositions[i];
+        final spread = Rng.keyed(secret, '$key:level');
+        final slot =
+            (copy * minorLeagues.length + league) * _classPositions.length + i;
+        final player = _createPlayer(
+          secret: secret,
+          identity: Rng.keyed(secret, key),
+          position: position,
+          fixedRole: position == Position.d
+              ? Rng.keyed(secret, '$key:role').pick(Role.defense)
+              : null,
+          level: levels[slot],
+          age: (identity) => identity.range(17, 19),
+          nameIsFree: (first, last) => names.add('$first $last'),
+          idIsFree: (id) => !vault.containsKey(id),
+          vault: vault,
+        )..history.clear();
+        player.number = spread.range(2, 98);
+        result.add(Prospect(
+            player, league, minorLeagues[league].clubs[i % 4]));
+      }
     }
   }
   return result;
@@ -207,11 +218,13 @@ List<Prospect> generateDraftClass({
   required int season,
   required Iterable<Team> teams,
   required RatingsVault vault,
+  int copies = 1,
+  String tag = '',
 }) {
-  final classSize = minorLeagues.length * _classPositions.length;
+  final classSize = copies * minorLeagues.length * _classPositions.length;
   final places = [for (var i = 0; i < classSize; i++) i];
-  Rng.keyed(secret, 'class:$season:places').shuffle(places);
-  final noise = Rng.keyed(secret, 'class:$season:aim');
+  Rng.keyed(secret, 'class:$season$tag:places').shuffle(places);
+  final noise = Rng.keyed(secret, 'class:$season$tag:aim');
   final aims = [
     for (final place in places)
       _classTarget(place, classSize) + noise.gaussian(0, 3),
@@ -224,12 +237,16 @@ List<Prospect> generateDraftClass({
       season: season,
       teams: teams,
       vault: Map.of(vault),
-      levels: aims);
+      levels: aims,
+      copies: copies,
+      tag: tag);
   return _draftClass(
       secret: secret,
       season: season,
       teams: teams,
       vault: vault,
+      copies: copies,
+      tag: tag,
       levels: [
         for (var slot = 0; slot < classSize; slot++)
           aims[slot] + (aims[slot] - trial[slot].player.overall),

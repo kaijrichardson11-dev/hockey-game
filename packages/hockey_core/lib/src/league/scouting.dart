@@ -248,8 +248,12 @@ ScoutReport scoutReport(String secret, String teamId, Player p, Ratings r,
               : Trend.steady;
   final skills = _skills(p, r)..sort((a, b) => b.$2.compareTo(a.$2));
   final looked = visits >= 2;
+  // One look is enough to see whether a player is unhappy, short of ice time,
+  // or paid well. Trade targets are judged on these, so they must not wait for
+  // a second look, which most players never get.
+  final seen = visits >= 1;
   // Paid well under what the scouts think they are worth.
-  final cheap = looked &&
+  final cheap = seen &&
       p.contract.salary < marketSalary((now.$1 + now.$2) ~/ 2, p.age) * .8;
   return ScoutReport(
     now.$1,
@@ -260,8 +264,8 @@ ScoutReport scoutReport(String secret, String teamId, Player p, Ratings r,
     trend: trend,
     strengths: looked ? [skills[0].$1, skills[1].$1] : const [],
     weakness: looked ? skills.last.$1 : null,
-    shortOfIceTime: looked && shortOfIceTime,
-    mightMove: looked && mightMove,
+    shortOfIceTime: seen && shortOfIceTime,
+    mightMove: seen && mightMove,
     goodValue: cheap,
   );
 }
@@ -269,12 +273,14 @@ ScoutReport scoutReport(String secret, String teamId, Player p, Ratings r,
 /// Today matters, and what a player may become matters a little more.
 double _worth(double now, double future) => now * .45 + future * .55;
 
-/// How a computer club rates [prospect]. It judges imperfectly too.
-double computerOpinion(String secret, String teamId, int season,
-    Prospect prospect, Ratings ratings) {
-  final rng = Rng.keyed(secret, 'eye:$season:$teamId:${prospect.id}');
-  final now = prospect.player.overall.toDouble();
-  return _worth(now, math.max(now, ratings.potential)) + rng.gaussian(0, 3.5);
+/// How well a club's scouts know each minor league before the starting draft,
+/// as stars for the looks they take at its prospects (see [scoutReport]). Two
+/// leagues are known well, two okay and two badly, and which ones is random
+/// for each club.
+List<int> startingCoverage(String secret, String teamId) {
+  final stars = [5, 5, 3, 3, 1, 1];
+  Rng.keyed(secret, 'start-coverage:$teamId').shuffle(stars);
+  return stars;
 }
 
 /// How to rate [prospect] for a manager whose time ran out, using only what

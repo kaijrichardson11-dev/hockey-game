@@ -141,7 +141,46 @@ class _Form extends StatelessWidget {
   }
 }
 
-/// The top five in one category, as a card. Tap a player or a club.
+/// Cards in rows of three, each row centred, so a short last row sits in the
+/// middle. A narrower window gets two across, or one.
+class _CardGrid extends StatelessWidget {
+  const _CardGrid({required this.children});
+  final List<Widget> children;
+
+  static const _gap = 12.0;
+  static const _minWidth = 220.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) {
+          var across = 1;
+          for (final n in const [3, 2]) {
+            if (box.maxWidth >= n * _minWidth + (n - 1) * _gap) {
+              across = n;
+              break;
+            }
+          }
+          final width = (box.maxWidth - (across - 1) * _gap) / across;
+          return Column(children: [
+            for (var i = 0; i < children.length; i += across)
+              Padding(
+                padding: const EdgeInsets.only(bottom: _gap),
+                child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final (j, child)
+                          in children.skip(i).take(across).indexed) ...[
+                        if (j > 0) const SizedBox(width: _gap),
+                        SizedBox(width: width, child: child),
+                      ],
+                    ]),
+              ),
+          ]);
+        },
+      );
+}
+
+/// The top ten in one category, as a card. Tap a player or a club.
 class _LeaderCard extends StatelessWidget {
   const _LeaderCard({
     required this.league,
@@ -167,10 +206,9 @@ class _LeaderCard extends StatelessWidget {
     final list = league
         .leaders(value, goalies: goalies)
         .where((e) => qualifies?.call(e.$1.season) ?? true)
-        .take(5)
+        .take(10)
         .toList();
     return SizedBox(
-      width: 340,
       child: Panel(
         title: title,
         child: list.isEmpty
@@ -233,7 +271,7 @@ class _Leaders extends StatelessWidget {
   Widget build(BuildContext context) {
     final league = GameScope.of(context).league!;
     return PageList(children: [
-      Wrap(spacing: 12, children: [
+      _CardGrid(children: [
         _LeaderCard(league: league, title: 'Points', value: (s) => s.points),
         _LeaderCard(league: league, title: 'Goals', value: (s) => s.goals),
         _LeaderCard(league: league, title: 'Assists', value: (s) => s.assists),

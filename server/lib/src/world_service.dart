@@ -60,13 +60,17 @@ class WorldService {
     LeagueConfig config = const LeagueConfig(),
     String? secret,
     void Function(String message)? log,
+    // A new world begins with its starting draft. Tests that want a season
+    // straight away turn it off.
+    bool startingDraft = true,
   }) {
     final now = realNow ?? () => DateTime.now().millisecondsSinceEpoch;
     final stored = db.loadWorld();
 
     if (stored == null) {
       final newSecret = secret ?? randomHex(32);
-      final league = League.create(secret: newSecret, config: config);
+      final league = League.create(
+          secret: newSecret, config: config, startingDraft: startingDraft);
       db.createWorld(StoredWorld(
         secret: newSecret,
         engine: engineVersion,

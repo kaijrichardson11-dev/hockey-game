@@ -131,6 +131,18 @@ const gameUpdates = [
         'cost money.',
     'The pool of player names is bigger.',
   ]),
+  GameUpdate(30, 'Update 30: starting draft, trade targets and the MVP', [
+    'A new league begins with a draft before its first season: twice the usual '
+        'prospects, and two picks a round for every club, in a random order.',
+    'Before that draft, each club\'s scouts know two minor leagues well, two '
+        'okay and two badly.',
+    'Computer clubs draft by what their scouts have reported, not by the true '
+        'ratings.',
+    'Trade targets appear after one look at a player: an unhappy player, one '
+        'short of ice time, or one paid well shows up.',
+    'The most valuable player is the skater with the most assists.',
+    'The leaders page shows the top ten in each category, three across.',
+  ]),
 ];
 
 /// Worlds saved before notices existed have not been told about any update
