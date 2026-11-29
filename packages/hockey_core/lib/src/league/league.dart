@@ -30,7 +30,7 @@ import 'trades.dart';
 
 /// Bump when the generator, simulation or league rules change. Stored results
 /// are unaffected; only a round that was in progress would play out differently.
-const engineVersion = 24;
+const engineVersion = 26;
 
 /// Condition everyone gets back between one game and the next, before staff
 /// and facilities add to it.
@@ -296,8 +296,8 @@ class League {
       if (t.id == teamId) continue;
       if (t.city == city) return 'The $city name is already taken.';
       if (t.nickname == pick.name) return 'The ${pick.name} are already taken.';
-      if (t.abbreviation == pick.code) {
-        return 'The ${pick.name} code is already taken.';
+      if (t.abbreviation == clubCode(city, pick)) {
+        return 'The ${clubCode(city, pick)} code is already taken.';
       }
       if (t.color == pick.primary) return 'That colour is already taken.';
     }
@@ -337,7 +337,6 @@ class League {
         for (final m in mascots)
           {
             'name': m.name,
-            'code': m.code,
             'icon': m.icon,
             'palette': paletteOf(m),
             'takenBy': holderOf((t) => t.nickname == m.name),
@@ -1969,7 +1968,7 @@ class League {
           team(teamId)
             ..city = city
             ..nickname = pick.name
-            ..abbreviation = pick.code
+            ..abbreviation = clubCode(city, pick)
             ..color = pick.primary
             ..mascot = pick.name;
         }

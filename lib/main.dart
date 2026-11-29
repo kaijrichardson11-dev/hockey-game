@@ -12,8 +12,8 @@ import 'screens/games_screen.dart';
 import 'screens/inbox_screen.dart';
 import 'screens/league_screen.dart';
 import 'screens/management_screen.dart';
-import 'screens/roadmap_screen.dart';
 import 'screens/team_screen.dart';
+import 'screens/world_screen.dart';
 import 'theme/club_look.dart';
 import 'theme/hockey_theme.dart';
 import 'widgets/common.dart';
@@ -112,7 +112,7 @@ const _sections = <(String, IconData, Widget)>[
   ('Management', Icons.business_center, ManagementScreen()),
   ('Development', Icons.trending_up, DevelopmentScreen()),
   ('League', Icons.emoji_events, LeagueScreen()),
-  ('World', Icons.public, RoadmapScreen.world()),
+  ('World', Icons.public, WorldScreen()),
 ];
 
 class _ShellState extends State<_Shell> {

@@ -102,6 +102,24 @@ const gameUpdates = [
         'start, or a centre who lost the faceoffs.',
     'Debug tools can start a mock draft, with every club picking each round.',
   ]),
+  GameUpdate(27, 'Update 27: injuries, awards and club history', [
+    'The dashboard has an injury report: who is hurt, and how many games each '
+        'will miss.',
+    'Each season ends with awards: scoring champion, most valuable player, best '
+        'defenseman, rookie of the year and top goalie.',
+    'A player who wins an award, or scores 200 points in a career, joins the '
+        'hall of fame when they retires.',
+    'Every club\'s page has its franchise history, and the League tab has the '
+        'awards, the hall of fame and records.',
+    'The Team Builder crests are redrawn.',
+    'Asking another club for money in a trade is no longer refused by mistake.',
+  ]),
+  GameUpdate(28, 'Update 28: club codes', [
+    'A club\'s three letter code now comes from its city and its mascot: the '
+        'first letter of the city, then the first two letters of the mascot\'s '
+        'code. Dusktown Maples would be DMP.',
+    'A code that another club already uses is refused when you build your club.',
+  ]),
 ];
 
 /// Worlds saved before notices existed have not been told about any update

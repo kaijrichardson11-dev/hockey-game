@@ -37,7 +37,8 @@ void main() {
       final club = league.team('t0');
       expect(club.city, 'Harbor Mist');
       expect(club.nickname, 'Knights');
-      expect(club.abbreviation, mascotNamed('Knights')!.code);
+      expect(club.abbreviation, 'HKN');
+      expect(clubCode('Dusktown', mascotNamed('Maples')!), 'DMP');
       expect(club.color, mascotNamed('Knights')!.primary);
       expect(club.mascot, 'Knights');
       expect(league.managed, {'t1', 't0'});

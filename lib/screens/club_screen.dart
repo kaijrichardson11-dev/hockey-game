@@ -100,7 +100,7 @@ class _ClubScreenState extends State<ClubScreen> {
               Text('$city ${chosen.name}',
                   style: theme.textTheme.titleLarge,
                   textAlign: TextAlign.center),
-              Text(chosen.code, style: theme.textTheme.bodySmall),
+              Text(clubCode(city!, chosen), style: theme.textTheme.bodySmall),
               const SizedBox(height: 6),
               // The palette comes from the emblem's main colour.
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [

@@ -14,6 +14,12 @@ const cities = [
   'Bayview',
 ];
 
+/// A club's three letter code: the first letter of its city, then the first two
+/// letters of its mascot's code. Aurora Bay Avalanche is ABA; Dusktown Maples
+/// would be DMP.
+String clubCode(String city, Mascot mascot) =>
+    '${city[0]}${mascot.code.substring(0, 2)}';
+
 /// A mascot: the back of the name, its three letter code, the icon the app
 /// draws for it and the main colour the palette is derived from.
 class Mascot {
@@ -21,7 +27,8 @@ class Mascot {
 
   final String name;
 
-  /// Unique three letter abbreviation.
+  /// Unique three letter code. A club's abbreviation is built from it with its
+  /// city, see [clubCode].
   final String code;
 
   /// Which emblem the app draws. Unique to the mascot.
