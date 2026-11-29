@@ -104,6 +104,7 @@ class LeagueView {
     this.awards = const [],
     this.teamSeasons = const [],
     this.hallOfFame = const [],
+    this.powerOrder = const [],
   });
 
   factory LeagueView.fromJson(Map<String, dynamic> j) {
@@ -143,6 +144,7 @@ class LeagueView {
       awards: list('awards', SeasonAward.fromJson),
       teamSeasons: list('teamSeasons', TeamSeason.fromJson),
       hallOfFame: list('hallOfFame', HallOfFameEntry.fromJson),
+      powerOrder: ((j['power'] as List?) ?? const []).cast<String>(),
     );
   }
 
@@ -238,6 +240,10 @@ class LeagueView {
   final List<TeamSeason> teamSeasons;
   final List<HallOfFameEntry> hallOfFame;
 
+  /// Every club, best first, by the power rankings. Empty from an older server,
+  /// where the table can stand in.
+  final List<String> powerOrder;
+
   Team get userTeam => team(userTeamId);
 
   /// Sent with a request to start, naming what is to be started.
@@ -275,6 +281,25 @@ class LeagueView {
       ];
 
   List<Team> standings() => sortStandings(teams);
+
+  /// Whether each of [teamId]'s last [games] regular-season games was a win,
+  /// most recent first. Playoff games are left out.
+  List<bool> formOf(String teamId, {int games = 5}) {
+    final regular = rounds.length < config.regularGames
+        ? rounds.length
+        : config.regularGames;
+    final wins = <bool>[];
+    for (var i = regular - 1; i >= 0 && wins.length < games; i--) {
+      for (final f in rounds[i].games) {
+        if (f.status != GameStatus.finished || !f.involves(teamId)) continue;
+        final home = f.homeId == teamId;
+        final mine = (home ? f.homeGoals : f.awayGoals) ?? 0;
+        final theirs = (home ? f.awayGoals : f.homeGoals) ?? 0;
+        wins.add(mine > theirs);
+      }
+    }
+    return wins.take(games).toList();
+  }
 
   List<(Player, Team)> leaders(num Function(StatLine) value,
           {bool goalies = false}) =>

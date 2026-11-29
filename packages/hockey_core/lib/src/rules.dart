@@ -39,6 +39,9 @@ class LeagueConfig {
   final int playoffTeams;
   final int seriesLength;
 
+  /// Regular-season games each club plays.
+  int get regularGames => (teamCount - 1) * roundRobinCycles;
+
   /// 18 hours gives a season of about two or three weeks with the other defaults.
   final int roundIntervalMinutes;
   final int firstRoundDelayMinutes;
@@ -219,6 +222,40 @@ List<Team> sortStandings(Iterable<Team> teams) {
     return a.id.compareTo(b.id);
   });
   return table;
+}
+
+/// Where a club stands in the race for the playoffs.
+enum PlayoffRace { clinched, alive, eliminated }
+
+/// Each club's place in the playoff race. [table] is in standings order, and
+/// each club plays [games] regular-season games in all. A club has clinched
+/// when no more than [playoffTeams] - 1 others can still finish level with it
+/// or above. It is out when [playoffTeams] others already have more points
+/// than it can still reach. Once every club has played, the table decides.
+Map<String, PlayoffRace> playoffRace(List<Team> table,
+    {required int games, required int playoffTeams}) {
+  if (table.every((t) => t.record.gp >= games)) {
+    return {
+      for (final (i, t) in table.indexed)
+        t.id: i < playoffTeams ? PlayoffRace.clinched : PlayoffRace.eliminated,
+    };
+  }
+  int most(Team t) {
+    final left = games - t.record.gp;
+    return t.record.points + 2 * (left > 0 ? left : 0);
+  }
+
+  int least(Team t) => t.record.points;
+
+  PlayoffRace raceOf(Team t) {
+    final others = [for (final o in table) if (o.id != t.id) o];
+    final level = others.where((o) => most(o) >= least(t)).length;
+    if (level < playoffTeams) return PlayoffRace.clinched;
+    final ahead = others.where((o) => least(o) > most(t)).length;
+    return ahead >= playoffTeams ? PlayoffRace.eliminated : PlayoffRace.alive;
+  }
+
+  return {for (final t in table) t.id: raceOf(t)};
 }
 
 /// The budget [team] would get if the year ended with the standings and playoff

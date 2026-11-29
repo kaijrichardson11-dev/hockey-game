@@ -23,6 +23,7 @@ import '../updates.dart';
 import '../wear.dart';
 import 'careers.dart';
 import 'contracts.dart';
+import 'power.dart';
 import 'reports.dart';
 import 'schedule.dart';
 import 'scouting.dart';
@@ -30,7 +31,7 @@ import 'trades.dart';
 
 /// Bump when the generator, simulation or league rules change. Stored results
 /// are unaffected; only a round that was in progress would play out differently.
-const engineVersion = 26;
+const engineVersion = 27;
 
 /// Condition everyone gets back between one game and the next, before staff
 /// and facilities add to it.
@@ -258,6 +259,24 @@ class League {
   }
 
   List<Team> standings() => sortStandings(teams);
+
+  /// The clubs in the power rankings, best first. See [powerRanking].
+  List<String> powerOrder() => powerRanking(
+        secret: secret,
+        season: season,
+        teams: teams,
+        games: [
+          for (final round in rounds)
+            for (final f in round.games)
+              if (f.series == null && f.result != null)
+                (
+                  home: f.homeId,
+                  away: f.awayId,
+                  homeGoals: f.result!.home.goals,
+                  awayGoals: f.result!.away.goals,
+                ),
+        ],
+      );
 
   List<(Player, Team)> leaders(num Function(StatLine) value,
           {int count = 10, bool goalies = false}) =>

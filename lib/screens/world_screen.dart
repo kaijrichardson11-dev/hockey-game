@@ -14,7 +14,10 @@ class WorldScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final league = GameScope.of(context).league!;
     final theme = Theme.of(context);
-    final table = league.standings();
+    // The power rankings weigh more than the table: see powerRanking.
+    final power = league.powerOrder.isEmpty
+        ? league.standings()
+        : [for (final id in league.powerOrder) league.team(id)];
     final news = [
       for (final n in league.news)
         if (n.teamId == null) n
@@ -68,12 +71,13 @@ class WorldScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Clubs by points, then goal difference. Form is the last five '
-              'games, most recent first.',
+              'Ranked by how each club has played, not only its points: who it '
+              'beat, goals for and against, roster strength, and recent form. '
+              'Form is the last five games, most recent first.',
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 6),
-            for (final (i, team) in table.indexed) rankRow(i, team),
+            for (final (i, team) in power.indexed) rankRow(i, team),
           ],
         ),
       ),
@@ -150,13 +154,7 @@ class WorldScreen extends StatelessWidget {
 /// The last five results of [team], most recent first, as W and L.
 String _form(LeagueView league, Team team) {
   final letters = [
-    for (final (_, f) in league.resultsFor(team.id).take(5))
-      () {
-        final home = f.homeId == team.id;
-        final mine = (home ? f.homeGoals : f.awayGoals) ?? 0;
-        final theirs = (home ? f.awayGoals : f.homeGoals) ?? 0;
-        return mine > theirs ? 'W' : 'L';
-      }(),
+    for (final won in league.formOf(team.id)) won ? 'W' : 'L',
   ];
   return letters.isEmpty ? '-' : letters.join(' ');
 }

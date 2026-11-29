@@ -36,6 +36,13 @@ class _Standings extends StatelessWidget {
     final league = GameScope.of(context).league!;
     final table = league.standings();
     String manager(Team t) => league.managers[t.id] ?? 'Computer';
+    final race = playoffRace(
+      table,
+      games: league.config.regularGames,
+      playoffTeams: league.config.playoffTeams,
+    );
+    String formKey(Team t) =>
+        [for (final won in league.formOf(t.id)) won ? 'W' : 'L'].join();
     return PageList(children: [
       Panel(
         title: 'Standings',
@@ -43,7 +50,7 @@ class _Standings extends StatelessWidget {
           leftColumns: 3,
           columns: const [
             '#', 'Team', 'Manager', 'GP', 'W', 'L', 'OTL', 'PTS', 'GF', 'GA',
-            'DIFF', 'PP%',
+            'DIFF', 'PP%', 'Form',
           ],
           highlight: (i) => table[i].id == league.userTeamId,
           // Tap a club to see its roster and your scouts' view of it.
@@ -56,7 +63,7 @@ class _Standings extends StatelessWidget {
                 return <Comparable<dynamic>?>[
                   i + 1, t.name, manager(t), r.gp, r.wins, r.losses,
                   r.otLosses, r.points, r.goalsFor, r.goalsAgainst,
-                  r.goalDiff, r.ppPct,
+                  r.goalDiff, r.ppPct, formKey(t),
                 ];
               }()
           ],
@@ -71,17 +78,65 @@ class _Standings extends StatelessWidget {
                     TeamBadge(t, size: 22),
                     const SizedBox(width: 6),
                     TeamName(t),
+                    if (race[t.id] != PlayoffRace.alive)
+                      _RaceMark(race[t.id] == PlayoffRace.clinched),
                   ]),
                   manager(t),
                   r.gp, r.wins, r.losses, r.otLosses, r.points,
                   r.goalsFor, r.goalsAgainst, r.goalDiff,
                   r.ppPct.toStringAsFixed(1),
+                  _Form(league.formOf(t.id)),
                 ];
               }()
           ],
         ),
       ),
-      Text('• Playoff position (top ${league.config.playoffTeams})'),
+      Text('• Playoff position (top ${league.config.playoffTeams}). Clinched: '
+          'the playoffs are certain. Eliminated: out of playoff contention.'),
+    ]);
+  }
+}
+
+/// Whether a club has clinched the playoffs, or been eliminated from them.
+class _RaceMark extends StatelessWidget {
+  const _RaceMark(this.clinched);
+  final bool clinched;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: Text(
+        clinched ? 'Clinched' : 'Eliminated',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: clinched ? colors.primary : colors.outline,
+            fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+}
+
+/// The last five games of a club, as W or L, most recent first.
+class _Form extends StatelessWidget {
+  const _Form(this.wins);
+  final List<bool> wins;
+
+  @override
+  Widget build(BuildContext context) {
+    if (wins.isEmpty) return const Text('-');
+    final colors = Theme.of(context).colorScheme;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      for (final won in wins)
+        Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: Text(
+            won ? 'W' : 'L',
+            style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: won ? colors.primary : colors.error),
+          ),
+        ),
     ]);
   }
 }

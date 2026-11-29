@@ -120,6 +120,17 @@ const gameUpdates = [
         'code. Dusktown Maples would be DMP.',
     'A code that another club already uses is refused when you build your club.',
   ]),
+  GameUpdate(29, 'Update 29: power rankings, the playoff race and club trades', [
+    'The World tab ranks clubs by how they have played: who they beat, goals, '
+        'roster strength and recent form. It is not just the table.',
+    'The standings show when a club has clinched a playoff spot or been '
+        'eliminated, and each club\'s last five games.',
+    'Computer clubs trade players with each other, and now and then offer you '
+        'a trade. Each club aims for one to three a season.',
+    'The training and medical centres no longer cost upkeep. Upgrades still '
+        'cost money.',
+    'The pool of player names is bigger.',
+  ]),
 ];
 
 /// Worlds saved before notices existed have not been told about any update
