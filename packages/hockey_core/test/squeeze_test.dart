@@ -343,8 +343,9 @@ void main() {
       final firstRound = league.draft!.picks.take(16);
       expect(firstRound.where((p) => p.teamId == 't0'), hasLength(2));
       expect(firstRound.where((p) => p.teamId == 't1'), isEmpty);
-      // Used picks are gone, and a new year has opened up.
-      expect(league.pickOwners, isEmpty);
+      // Used picks are gone, and a new year has opened up. Later drafts' picks
+      // may have passed between computer clubs, and stay where they went.
+      expect(league.pickOwners.keys, everyElement(isNot(startsWith('pick:1:'))));
       expect(league.pickBook.firstSeason, 2);
       expect(
           () => league.proposeTrade(

@@ -214,11 +214,11 @@ class _FacilityLine extends StatelessWidget {
     final level = ops.level(facility);
     final full = level >= maxFacilityLevel;
     final cost = full ? 0 : upgradeCost(level);
-    final upkeep = facility.needsUpkeep
-        ? ' Each new level adds ${formatMoney(upkeepPerLevel)} of upkeep a '
-            'year, from next year.'
-        : ' Each new level adds ${formatMoney(arenaBonusPerLevel)} to next '
-            'year\'s budget and those after it.';
+    // Only the arena adds to the budget, and no facility has upkeep.
+    final bonus = facility == Facility.arena
+        ? ' Each new level adds ${formatMoney(arenaBonusPerLevel)} to next '
+            'year\'s budget and those after it.'
+        : '';
     final theme = Theme.of(context);
 
     Future<void> upgrade() async {
@@ -226,7 +226,7 @@ class _FacilityLine extends StatelessWidget {
         context,
         title: 'Upgrade the ${facility.label.toLowerCase()}?',
         message: '${formatMoney(cost)} comes out of this year\'s budget.'
-            '$upkeep',
+            '$bonus',
         action: 'Upgrade',
       );
       if (yes && context.mounted) {
@@ -246,7 +246,8 @@ class _FacilityLine extends StatelessWidget {
         Text('${facility.label}: level $level of $maxFacilityLevel',
             style: theme.textTheme.titleSmall),
         Text(facility.description, style: theme.textTheme.bodySmall),
-        if (!full) Text(upkeep.trim(), style: theme.textTheme.bodySmall),
+        if (!full && bonus.isNotEmpty)
+          Text(bonus.trim(), style: theme.textTheme.bodySmall),
       ],
     );
   }

@@ -48,6 +48,9 @@ const _stateVersion = 1;
 
 const _newsPerClub = 40;
 
+/// How many league trade reports the league news keeps, apart from the rest.
+const _tradeNewsKept = 30;
+
 class Fixture {
   Fixture(this.id, this.homeId, this.awayId, {this.series});
   final String id;
@@ -646,6 +649,89 @@ class League {
       throw ArgumentError('That offer is no longer open.');
     }
     return _order({'type': 'cancel', 'team': teamId, 'offer': offerId});
+  }
+
+  /// At the close of [round], each computer club due to propose a trade looks
+  /// for one. A deal with another computer club happens at once, if that club
+  /// takes it, and is reported in the league news. A manager's club gets it as
+  /// an offer to accept or decline. A club only asks for a better player in
+  /// return for a weaker one, going by its scouts' view of them.
+  void _botTrades(Round round, int closedAt) {
+    for (final club in teams) {
+      if (managed.contains(club.id)) continue;
+      final due = botTradeRounds(secret, season, club.id, _regularRounds);
+      if (due.contains(round.index)) _proposeTrade(club, round.index, closedAt);
+    }
+  }
+
+  /// [club] asks a few other clubs, in an order of its own, until one has a
+  /// deal for it.
+  void _proposeTrade(Team club, int roundIndex, int closedAt) {
+    final order = [for (final t in teams) if (t.id != club.id) t];
+    Rng.keyed(secret, 'bot-trade-target:$season:$roundIndex:${club.id}')
+        .shuffle(order);
+    for (final other in order.take(botTargetsTried)) {
+      final deal = _botDeal(club, other);
+      if (deal == null) continue;
+      final (give, get, pick) = deal;
+      final out = [give.id, if (pick != null) pick];
+      final back = [get.id];
+      if (managed.contains(other.id)) {
+        tradeOffers.add(
+            TradeOffer('o${_nextOffer++}', club.id, other.id, out, back));
+        _post(closedAt, 'The ${club.name} have offered you a trade.', other.id,
+            'trades');
+      } else {
+        _swap(club, other, out, back, closedAt);
+        final sweetener = pick == null ? '' : ' and a draft pick';
+        _post(closedAt,
+            'The ${club.name} traded ${give.name}$sweetener to the '
+            '${other.name} for ${get.name}.', null, 'trades');
+      }
+      return;
+    }
+  }
+
+  /// A deal [club] would propose to [other]: one of [other]'s better players,
+  /// for one of its own weaker ones in the same kind of position. It may add a
+  /// draft pick, the least valuable first, to make the deal worth taking. A
+  /// computer [other] has to take it too; a manager decides for their own club,
+  /// so their offers always come with a pick.
+  (Player, Player, String?)? _botDeal(Team club, Team other) {
+    double rating(Player p) => _clubEstimate(club.id, p);
+    final wanted = [...other.roster]
+      ..sort((a, b) => rating(b).compareTo(rating(a)));
+    // One pick a round: the latest draft of each, which is worth least.
+    final held = pickBook.heldBy(club.id, draftRounds);
+    final sweeteners = <String?>[];
+    for (var round = draftRounds; round >= 1; round--) {
+      final ofRound = [for (final p in held) if (p.round == round) p];
+      if (ofRound.isNotEmpty) sweeteners.add(ofRound.last.id);
+    }
+    final extras = managed.contains(other.id)
+        ? sweeteners
+        : <String?>[null, ...sweeteners];
+    for (final get in wanted.take(4)) {
+      // The best of the club's own players who are still below [get], so the
+      // other club's lineup loses as little as possible.
+      final gives = [
+        for (final p in club.roster)
+          if (sameSpot(p, get) && rating(p) < rating(get)) p,
+      ]..sort((a, b) => rating(b).compareTo(rating(a)));
+      for (final give in gives.take(3)) {
+        for (final pick in extras) {
+          final out = [give.id, if (pick != null) pick];
+          final back = [get.id];
+          if (_tradeProblem(club, other, out, back) != null) continue;
+          if (!managed.contains(other.id) &&
+              _computerAnswer(club, other, out, back) != null) {
+            continue;
+          }
+          return (give, get, pick);
+        }
+      }
+    }
+    return null;
   }
 
   /// Gives [player] a shirt number nobody at [club] is wearing.
@@ -1915,7 +2001,6 @@ class League {
         ..cashNet = 0;
       // Computer clubs hire afresh each year, as their budgets change.
       if (!managed.contains(t.id)) ops.staff.clear();
-      ops.upkeepSpent = ops.upkeep;
       ops.wagesSpent = ops.staff.values.fold(0, (sum, m) => sum + m.wage) +
           ops.scouts.fold(0, (sum, s) => sum + s.wage);
       while (ops.left < 0 &&
@@ -2834,6 +2919,7 @@ class League {
         minorGames: phase == SeasonPhase.regular);
     if (phase == SeasonPhase.regular) {
       _advanceCareers(round);
+      _botTrades(round, closedAt);
       final played = round.index + 1;
       if (played % roundsPerWeek == 0) {
         _publishNewsletter(played ~/ roundsPerWeek, closedAt);
@@ -3441,7 +3527,16 @@ class League {
 
   void _trimNews(String? teamId) {
     // Each inbox is trimmed on its own, so a busy league cannot crowd one out.
+    // League trade reports have a shelf of their own, so a busy trade market
+    // cannot push the newsletter out of the league news.
     var kept = 0;
-    news.removeWhere((n) => n.teamId == teamId && ++kept > _newsPerClub);
+    var trades = 0;
+    news.removeWhere((n) {
+      if (n.teamId != teamId) return false;
+      if (teamId == null && n.link == 'trades') {
+        return ++trades > _tradeNewsKept;
+      }
+      return ++kept > _newsPerClub;
+    });
   }
 }

@@ -249,9 +249,11 @@ void main() {
         expect(s.finished, isTrue);
         expect(s.home.goals, isNot(s.away.goals));
         for (final side in [s.home, s.away]) {
+          // Who played for this side then, not whoever is on the roster now.
           final lines = [
-            for (final p in league.team(side.teamId).roster)
-              if (s.stats[p.id] != null) s.stats[p.id]!
+            for (final e in s.players.entries)
+              if (e.value.teamId == side.teamId && s.stats[e.key] != null)
+                s.stats[e.key]!
           ];
           final scored = lines.fold(0, (n, l) => n + l.goals);
           final won = side.goals > s.other(side).goals;

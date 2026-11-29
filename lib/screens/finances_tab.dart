@@ -47,7 +47,6 @@ class FinancesTab extends StatelessWidget {
               [
                 ('Budget', ops.allowance),
                 ('Staff wages', -ops.wagesSpent),
-                ('Facility upkeep', -ops.upkeepSpent),
                 ('Facility upgrades', -ops.upgradeSpent),
               ],
               total: ('Left to spend', ops.left),

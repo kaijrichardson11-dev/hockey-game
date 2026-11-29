@@ -13,9 +13,6 @@ const maxFacilityLevel = 5;
 /// What every club gets each year, before anything it has earned.
 const baseAllowance = 6000;
 
-/// Yearly cost of each level above the first, for buildings that need upkeep.
-const upkeepPerLevel = 150;
-
 /// What each arena level above the first adds to next year's budget.
 const arenaBonusPerLevel = 450;
 
@@ -45,8 +42,6 @@ enum Facility {
   const Facility(this.label, this.description);
   final String label;
   final String description;
-
-  bool get needsUpkeep => this != arena;
 }
 
 /// The price of going from [level] to the next one.
@@ -158,24 +153,18 @@ class Operations {
 
   // What has been spent from this year's budget.
   int wagesSpent = 0;
-  int upkeepSpent = 0;
   int upgradeSpent = 0;
 
   /// Money traded in (positive) or out (negative) this year, in trades.
   int cashNet = 0;
 
-  int get spent => wagesSpent + upkeepSpent + upgradeSpent;
+  int get spent => wagesSpent + upgradeSpent;
 
   /// What is still unspent. It does not carry over.
   int get left => allowance + cashNet - spent;
 
   int level(Facility f) => levels[f]!;
   int stars(StaffRole r) => staff[r]?.stars ?? 0;
-
-  /// What the buildings will cost to run for a year.
-  int get upkeep => Facility.values
-      .where((f) => f.needsUpkeep)
-      .fold(0, (sum, f) => sum + (level(f) - 1) * upkeepPerLevel);
 
   // -------------------------------------------------------- what it all does
 
@@ -203,7 +192,7 @@ class Operations {
         'focus': [for (final f in focus) f.toJson()],
         'priorities': priorities.toList(),
         'needs': [for (final r in needs) r.name],
-        'spent': [wagesSpent, upkeepSpent, upgradeSpent],
+        'spent': [wagesSpent, upgradeSpent],
         'cash': cashNet,
       };
 
@@ -212,8 +201,9 @@ class Operations {
     final ops = Operations()
       ..allowance = j['allowance'] as int
       ..wagesSpent = spent[0]
-      ..upkeepSpent = spent[1]
-      ..upgradeSpent = spent[2]
+      // Older saves also list facility upkeep, before the upgrades, which are
+      // always last.
+      ..upgradeSpent = spent.last
       ..cashNet = j['cash'] as int? ?? 0;
     for (final e in (j['levels'] as Map).entries) {
       ops.levels[Facility.values.byName(e.key as String)] = e.value as int;

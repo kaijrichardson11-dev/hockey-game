@@ -138,3 +138,31 @@ String? computerRefusal(
   }
   return null;
 }
+
+/// How many trades a computer club aims to propose in a season.
+const minBotTrades = 1;
+const maxBotTrades = 3;
+
+/// How many other clubs a computer club asks in one round before it gives up.
+const botTargetsTried = 3;
+
+/// The regular-season rounds, out of [rounds], in which [teamId] proposes a
+/// trade this season. It aims for one to three, each in its own stretch of the
+/// season.
+List<int> botTradeRounds(String secret, int season, String teamId, int rounds) {
+  final rng = Rng.keyed(secret, 'bot-trades:$season:$teamId');
+  final aims = minBotTrades + rng.nextInt(maxBotTrades - minBotTrades + 1);
+  final due = <int>[];
+  for (var k = 0; k < aims; k++) {
+    final from = k * rounds ~/ aims;
+    final to = math.max(from + 1, (k + 1) * rounds ~/ aims);
+    due.add(from + rng.nextInt(to - from));
+  }
+  return due;
+}
+
+/// Whether two players play the same kind of position: both goalies, both
+/// defensemen, or both forwards.
+bool sameSpot(Player a, Player b) =>
+    (a.position == Position.g) == (b.position == Position.g) &&
+    (a.position == Position.d) == (b.position == Position.d);

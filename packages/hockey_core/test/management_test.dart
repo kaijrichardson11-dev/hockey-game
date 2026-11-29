@@ -403,7 +403,7 @@ void main() {
       expect(ops.wagesSpent,
           ops.staff.values.fold(0, (s, m) => s + m.wage));
       expect(ops.upgradeSpent, 0);
-      expect(ops.left, ops.allowance - ops.wagesSpent - ops.upkeep);
+      expect(ops.left, ops.allowance - ops.wagesSpent);
       expect(ops.staff.length, lessThanOrEqualTo(kept));
       expect(
           league.newsFor('t0').any((n) => n.text.contains('yearly budget')),

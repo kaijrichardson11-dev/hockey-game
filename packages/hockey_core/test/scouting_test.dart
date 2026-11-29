@@ -123,7 +123,8 @@ void main() {
           5 * scoutPace(scout.stars));
       // Everyone is seen once before anyone twice.
       expect(seen.values.every((k) => k.visits == 1), isTrue);
-      final own = {for (final p in league.team('t0').roster) p.id};
+      final club = league.team('t0');
+      final own = {for (final p in [...club.roster, ...club.prospects]) p.id};
       final juniors = {for (final p in league.prospects) p.id};
       for (final id in seen.keys) {
         switch (task) {

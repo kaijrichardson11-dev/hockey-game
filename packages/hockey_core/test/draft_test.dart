@@ -284,7 +284,8 @@ void main() {
 
   group('call-ups', () {
     test('a prospect replaces a cheap player on an entry contract', () {
-      final league = newLeague('promote');
+      // A team whose roster has a cheap forward on an entry contract to move.
+      final league = newLeague('promote2');
       finishDraft(league);
       startNextSeason(league);
       final team = league.team('t0');
