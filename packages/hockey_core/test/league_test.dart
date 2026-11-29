@@ -219,7 +219,7 @@ void main() {
       expect(++guard, lessThan(60));
     }
     for (final t in league.teams) {
-      expect(t.record.gp, 15);
+      expect(t.record.gp, league.config.regularGames);
     }
     expect(league.champions, hasLength(1));
     expect(league.series, hasLength(7));
@@ -227,7 +227,8 @@ void main() {
     // The season is over once re-signing and then free agency have closed.
     final days = (league.nextSeasonStartMs + league.config.roundInterval) /
         (24 * hour);
-    expect(days, inInclusiveRange(15, 23));
+    // Twenty-two rounds, 18 hours apart, and then the offseason.
+    expect(days, inInclusiveRange(21, 27));
 
     league.advanceTo(league.nextSeasonStartMs + 1000);
     expect(league.phase, SeasonPhase.freeAgency);

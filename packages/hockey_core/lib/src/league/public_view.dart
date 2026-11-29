@@ -73,6 +73,7 @@ Map<String, dynamic> publicLeague(
       'currentRound': league.currentRoundIndex,
       'nextSeasonStart': league.nextSeasonStartMs,
       'power': league.powerOrder(),
+      'divisions': league.divisions(),
       'teams': [
         for (final t in league.teams)
           _hidden(league, viewerTeamId,

@@ -21,7 +21,7 @@ String clubCode(String city, Mascot mascot) =>
     '${city[0]}${mascot.code.substring(0, 2)}';
 
 /// A mascot: the back of the name, its three letter code, the icon the app
-/// draws for it and the main colour the palette is derived from.
+/// draws for it and where its colour sits on the wheel.
 class Mascot {
   const Mascot(this.name, this.code, this.icon, this.hue);
 
@@ -37,8 +37,8 @@ class Mascot {
   /// Position around the colour wheel, 0 to 359, unique to the mascot.
   final int hue;
 
-  /// The icon's main colour, ARGB.
-  int get primary => _hslToArgb(hue.toDouble(), .62, .46);
+  /// The club's main colour, ARGB: very bright, because these are sports teams.
+  int get primary => _hslToArgb(hue.toDouble(), .92, .55);
 }
 
 /// Thirty-two mascots, for the back of the name. Hues are spread so that every
@@ -82,16 +82,27 @@ const mascots = [
 Mascot? mascotNamed(String name) =>
     mascots.where((m) => m.name == name).firstOrNull;
 
+/// The mascots that have a picture logo. Only these can be chosen in a new
+/// league; the rest show as "no mascot yet" until their logo is made.
+const logoMascots = {
+  'Avalanche', 'Royals', 'Wolves', 'Bears', 'Hawks', 'Storm', 'Pirates',
+  'Knights', 'Miners', 'Lumberjacks', 'Falcons', 'Comets', 'Volcanoes',
+  'Tornadoes', 'Sharks', 'Stallions',
+};
+
+/// The name a club has before a manager builds it or the first round opens.
+const openClubName = 'Open club';
+
 /// Four colours derived from a mascot's main colour: the main colour itself, a
-/// deep shade for backgrounds, a light tint for lettering, and an accent turned
-/// a third of the way around the wheel.
+/// deep shade for the detail and edges, a light tint for the rim and bands, and
+/// an accent turned a third of the way around the wheel. All of them are bright.
 List<int> paletteOf(Mascot mascot) {
   final (h, s, l) = _hsl(mascot.primary);
   return [
     _hslToArgb(h, s, l),
-    _hslToArgb(h, s, (l * .5).clamp(.12, 1.0).toDouble()),
-    _hslToArgb(h, s * .55, (l + .4).clamp(0.0, .92).toDouble()),
-    _hslToArgb((h + 120) % 360, s, .58),
+    _hslToArgb(h, s, (l * .5).clamp(.14, 1.0).toDouble()),
+    _hslToArgb(h, s * .6, .9),
+    _hslToArgb((h + 120) % 360, s, .6),
   ];
 }
 

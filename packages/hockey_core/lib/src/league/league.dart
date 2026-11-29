@@ -31,7 +31,7 @@ import 'trades.dart';
 
 /// Bump when the generator, simulation or league rules change. Stored results
 /// are unaffected; only a round that was in progress would play out differently.
-const engineVersion = 28;
+const engineVersion = 31;
 
 /// Condition everyone gets back between one game and the next, before staff
 /// and facilities add to it.
@@ -102,11 +102,13 @@ class League {
     LeagueConfig config = const LeagueConfig(),
     // A new world starts with a draft, before its first season.
     bool startingDraft = false,
+    // Clubs start unnamed, and the bots take the mascots nobody picked.
+    bool openClubs = false,
   }) {
     final generated = generateLeague(secret, config.teamCount,
-        salaryCap: config.salaryCap);
-    final league =
-        League._(secret, config, generated.teams, generated.vault);
+        salaryCap: config.salaryCap, openClubs: openClubs);
+    final league = League._(secret, config, generated.teams, generated.vault)
+      ..openClubs = openClubs;
     // Clubs start with their own coaching styles.
     final rng = Rng.keyed(secret, 'coaches');
     for (final team in league.teams) {
@@ -141,6 +143,10 @@ class League {
 
   /// Clubs run by a person.
   final Set<String> managed = {};
+
+  /// True in a league whose clubs are named by their managers and the bots
+  /// (see [openClubName]). Worlds saved before this was added are not open.
+  bool openClubs = false;
 
   int worldMs = 0;
   int season = 1;
@@ -266,6 +272,15 @@ class League {
 
   List<Team> standings() => sortStandings(teams);
 
+  /// Each club's division this season: 0 for the first and 1 for the second.
+  /// The clubs are drawn again every season, so the divisions change.
+  Map<String, int> divisions() {
+    final ids = [for (final t in teams) t.id]..sort();
+    Rng.keyed(secret, 'divisions:$season').shuffle(ids);
+    final size = ids.length ~/ divisionNames.length;
+    return {for (final (i, id) in ids.indexed) id: i ~/ size};
+  }
+
   /// The clubs in the power rankings, best first. See [powerRanking].
   List<String> powerOrder() => powerRanking(
         secret: secret,
@@ -320,6 +335,9 @@ class League {
     if (!cities.contains(city) || pick == null) {
       return 'Pick a city and a mascot from the lists.';
     }
+    if (openClubs && !logoMascots.contains(pick.name)) {
+      return 'The ${pick.name} have no mascot yet.';
+    }
     for (final t in teams) {
       if (t.id == teamId) continue;
       if (t.city == city) return 'The $city name is already taken.';
@@ -368,9 +386,58 @@ class League {
             'icon': m.icon,
             'palette': paletteOf(m),
             'takenBy': holderOf((t) => t.nickname == m.name),
+            // A mascot without a logo is shown, but cannot be chosen yet.
+            'noLogo': openClubs && !logoMascots.contains(m.name),
           },
       ],
     };
+  }
+
+  /// Names the clubs nobody has built, from the mascots nobody picked. Each gets
+  /// a city nobody has and a code nobody else has. Does nothing once every club
+  /// has a name.
+  void _nameBots() {
+    final open = [
+      for (final t in teams)
+        if (!managed.contains(t.id) && t.nickname == openClubName) t,
+    ];
+    if (open.isEmpty) return;
+    final picked = {
+      for (final t in teams)
+        if (t.nickname != openClubName) t.nickname,
+    };
+    final mascotsLeft = [
+      for (final m in mascots)
+        if (logoMascots.contains(m.name) && !picked.contains(m.name)) m,
+    ];
+    final citiesLeft = [
+      for (final c in cities)
+        if (!teams.any((t) => t.city == c)) c,
+    ];
+    final codes = {
+      for (final t in teams)
+        if (t.nickname != openClubName) t.abbreviation,
+    };
+    final rng = Rng.keyed(secret, 'bots');
+    rng.shuffle(mascotsLeft);
+    rng.shuffle(citiesLeft);
+    for (final t in open) {
+      if (mascotsLeft.isEmpty || citiesLeft.isEmpty) break;
+      final m = mascotsLeft.removeLast();
+      final city = citiesLeft.firstWhere(
+        (c) => !codes.contains(clubCode(c, m)),
+        orElse: () => citiesLeft.first,
+      );
+      citiesLeft.remove(city);
+      final code = clubCode(city, m);
+      codes.add(code);
+      t
+        ..city = city
+        ..nickname = m.name
+        ..abbreviation = code
+        ..color = m.primary
+        ..mascot = m.name;
+    }
   }
 
   /// A manager asks to start the next round now (or, between seasons, the
@@ -1594,7 +1661,7 @@ class League {
     return null;
   }
 
-  int get _regularRounds => (config.teamCount - 1) * config.roundRobinCycles;
+  int get _regularRounds => config.regularGames;
 
   void _develop(Team t, Player p, double part, double experience) => develop(
         secret,
@@ -2419,6 +2486,7 @@ class League {
       ],
       'news': [for (final n in news) n.toJson()],
       'announced': announcedUpdate,
+      'open': openClubs,
       'champions': [for (final c in champions) c.toJson()],
       'awards': [for (final a in awards) a.toJson()],
       'teamSeasons': [for (final s in teamSeasons) s.toJson()],
@@ -2581,6 +2649,10 @@ class League {
     final vault = <String, Ratings>{};
     for (final j in maps(state['teams'])) {
       final team = teamFromJson(j);
+      // A built club's colour is its mascot's, so clubs saved with the older,
+      // duller colours take the current ones.
+      final built = team.mascot == null ? null : mascotNamed(team.mascot!);
+      if (built != null) team.color = built.primary;
       teams.add(team);
       for (final e in (j['ratings'] as Map).entries) {
         vault[e.key as String] =
@@ -2705,8 +2777,7 @@ class League {
     // the games it would have played so far.
     if (!state.containsKey('draftClass') && !league.phase.betweenSeasons) {
       league._newDraftClass();
-      final played = math.min(league.currentRoundIndex,
-          (config.teamCount - 1) * config.roundRobinCycles);
+      final played = math.min(league.currentRoundIndex, config.regularGames);
       for (var r = 0; r < played; r++) {
         league._followProspects(r, minorGames: true);
       }
@@ -2731,6 +2802,7 @@ class League {
     league.news.addAll(maps(state['news']).map(NewsItem.fromJson));
     league.announcedUpdate =
         state['announced'] as int? ?? unnoticedUpdates;
+    league.openClubs = state['open'] as bool? ?? false;
     league.champions.addAll(maps(state['champions']).map(Champion.fromJson));
     league.awards.addAll(
         maps(state['awards'] ?? const []).map(SeasonAward.fromJson));
@@ -2843,6 +2915,7 @@ class League {
 
   void _openRound(Round round) {
     round.opened = true;
+    if (openClubs) _nameBots();
     if (round.index > 0) {
       for (final t in teams) {
         for (final p in t.roster) {
@@ -3034,7 +3107,8 @@ class League {
 
     if (phase == SeasonPhase.regular) {
       phase = SeasonPhase.playoffs;
-      final seeds = standings().take(config.playoffTeams).toList();
+      final seeds =
+          playoffQualifiers(standings(), divisions(), config.playoffTeams);
       final order = _bracketOrder(seeds.length);
       _addStage(0, [
         for (var i = 0; i < order.length; i += 2)
@@ -3132,7 +3206,12 @@ class League {
     // Shuffle so each season has a different order of opponents.
     final order = [...teams];
     Rng.keyed(secret, 'schedule:$season').shuffle(order);
-    final pairings = roundRobin(teams.length, config.roundRobinCycles);
+    final split = divisions();
+    final pairings = config.divisionSchedule
+        ? divisionRoundRobin([
+            for (final t in order) split[t.id]!,
+          ])
+        : roundRobin(teams.length, config.roundRobinCycles);
     for (var r = 0; r < pairings.length; r++) {
       rounds.add(Round(r, 'Round ${r + 1}', startMs + r * config.roundInterval, [
         for (var g = 0; g < pairings[r].length; g++)

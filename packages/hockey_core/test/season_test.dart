@@ -1,4 +1,4 @@
-// A 15 game season, tiring goalies and the extra defenseman.
+// A 22 game season, tiring goalies and the extra defenseman.
 import 'dart:convert';
 
 import 'package:hockey_core/engine.dart';
@@ -16,30 +16,51 @@ League reload(League league, Map<String, dynamic> state) => League.fromState(
         .result!);
 
 void main() {
-  test('a season is 15 games, one against every other club', () {
+  test('a season is 22 games: twice each club in its division, once each '
+      'outside it', () {
     final league = newLeague('short-season');
-    expect(league.rounds, hasLength(15));
+    expect(league.rounds, hasLength(22));
+    final split = league.divisions();
     for (final t in league.teams) {
       final met = [
         for (final r in league.rounds)
           for (final f in r.games)
             if (f.involves(t.id)) f.homeId == t.id ? f.awayId : f.homeId
       ];
-      expect(met, hasLength(15));
+      final inside = [
+        for (final id in met)
+          if (split[id] == split[t.id]) id
+      ];
+      expect(met, hasLength(22));
       expect(met.toSet(), hasLength(15));
+      expect(inside, hasLength(14));
+      expect(inside.toSet(), hasLength(7));
     }
-    playRounds(league, 15);
+    playRounds(league, 22);
     expect(league.phase, SeasonPhase.playoffs);
     for (final t in league.teams) {
-      expect(t.record.gp, 15);
+      expect(t.record.gp, 22);
     }
+    // The bracket holds the division qualifiers and nobody else.
+    final qualifiers = {
+      for (final t in playoffQualifiers(
+          league.standings(), league.divisions(), league.config.playoffTeams))
+        t.id
+    };
+    final seeded = {
+      for (final s in league.series.where((s) => s.stage == 0))
+        ...[s.highId, s.lowId]
+    };
+    expect(seeded, qualifiers);
+    expect(seeded, hasLength(league.config.playoffTeams));
   });
 
   for (final played in [4, 20]) {
     test('a long season $played games in is shortened without a reset', () {
       final league = League.create(
           secret: 'long-$played',
-          config: const LeagueConfig(roundRobinCycles: 2));
+          config: const LeagueConfig(
+              divisionSchedule: false, roundRobinCycles: 2));
       playRounds(league, played);
       final state = league.toState()..remove('squadShape');
       final loaded = reload(league, state);

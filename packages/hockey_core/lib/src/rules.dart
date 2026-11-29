@@ -14,11 +14,18 @@ import 'models/team.dart';
 const minute = 60 * 1000;
 const hour = 60 * minute;
 
+/// The two divisions. Which clubs share one is drawn again every season.
+const divisionNames = ['East', 'West'];
+
+/// How many clubs from each division go to the playoffs.
+const divisionPlayoffSpots = 3;
+
 
 class LeagueConfig {
   const LeagueConfig({
     this.teamCount = 16,
     this.roundRobinCycles = 1,
+    this.divisionSchedule = true,
     this.playoffTeams = 8,
     this.seriesLength = 3,
     this.roundIntervalMinutes = 18 * 60,
@@ -36,13 +43,20 @@ class LeagueConfig {
 
   final int teamCount;
   final int roundRobinCycles;
+
+  /// Whether clubs play their own division twice and the other division once.
+  /// Saved worlds that predate this keep the round robin they were built with.
+  final bool divisionSchedule;
   final int playoffTeams;
   final int seriesLength;
 
   /// Regular-season games each club plays.
-  int get regularGames => (teamCount - 1) * roundRobinCycles;
+  int get regularGames => divisionSchedule
+      // Fourteen in the division and eight in the other, for sixteen clubs.
+      ? (teamCount ~/ 2 - 1) * 2 + teamCount ~/ 2
+      : (teamCount - 1) * roundRobinCycles;
 
-  /// 18 hours gives a season of about two or three weeks with the other defaults.
+  /// 18 hours gives a season of about four weeks with the other defaults.
   final int roundIntervalMinutes;
   final int firstRoundDelayMinutes;
 
@@ -63,6 +77,7 @@ class LeagueConfig {
   Map<String, dynamic> toJson() => {
         'teams': teamCount,
         'cycles': roundRobinCycles,
+        'division': divisionSchedule,
         'playoffTeams': playoffTeams,
         'series': seriesLength,
         'interval': roundIntervalMinutes,
@@ -75,6 +90,7 @@ class LeagueConfig {
   static LeagueConfig fromJson(Map<String, dynamic> j) => LeagueConfig(
         teamCount: j['teams'] as int,
         roundRobinCycles: j['cycles'] as int,
+        divisionSchedule: j['division'] as bool? ?? false,
         playoffTeams: j['playoffTeams'] as int,
         seriesLength: j['series'] as int,
         roundIntervalMinutes: j['interval'] as int,
@@ -227,17 +243,44 @@ List<Team> sortStandings(Iterable<Team> teams) {
 /// Where a club stands in the race for the playoffs.
 enum PlayoffRace { clinched, alive, eliminated }
 
+/// The clubs that make the playoffs, in standings order: the top
+/// [divisionPlayoffSpots] of each division, then the best records of the rest
+/// until [playoffTeams] clubs are in.
+List<Team> playoffQualifiers(
+    List<Team> table, Map<String, int> divisionOf, int playoffTeams) {
+  final chosen = <String>{};
+  for (var division = 0; division < divisionNames.length; division++) {
+    chosen.addAll(table
+        .where((t) => divisionOf[t.id] == division)
+        .take(divisionPlayoffSpots)
+        .map((t) => t.id));
+  }
+  for (final t in table) {
+    if (chosen.length >= playoffTeams) break;
+    chosen.add(t.id);
+  }
+  return [for (final t in table) if (chosen.contains(t.id)) t];
+}
+
 /// Each club's place in the playoff race. [table] is in standings order, and
 /// each club plays [games] regular-season games in all. A club has clinched
-/// when no more than [playoffTeams] - 1 others can still finish level with it
-/// or above. It is out when [playoffTeams] others already have more points
-/// than it can still reach. Once every club has played, the table decides.
+/// when it is sure to be in the top [divisionPlayoffSpots] of its division, or
+/// in the top [playoffTeams] overall. It is out when it is sure not to be in
+/// its division's top few, and more clubs than the wildcard places allow are
+/// sure to finish ahead of it. Once every club has played, the table decides.
 Map<String, PlayoffRace> playoffRace(List<Team> table,
-    {required int games, required int playoffTeams}) {
+    {required int games,
+    required int playoffTeams,
+    required Map<String, int> divisionOf}) {
   if (table.every((t) => t.record.gp >= games)) {
+    final chosen = {
+      for (final t in playoffQualifiers(table, divisionOf, playoffTeams)) t.id
+    };
     return {
-      for (final (i, t) in table.indexed)
-        t.id: i < playoffTeams ? PlayoffRace.clinched : PlayoffRace.eliminated,
+      for (final t in table)
+        t.id: chosen.contains(t.id)
+            ? PlayoffRace.clinched
+            : PlayoffRace.eliminated,
     };
   }
   int most(Team t) {
@@ -247,12 +290,26 @@ Map<String, PlayoffRace> playoffRace(List<Team> table,
 
   int least(Team t) => t.record.points;
 
+  // Playoff places that go to clubs outside the divisions' top few.
+  final wildcards = playoffTeams - divisionNames.length * divisionPlayoffSpots;
+
   PlayoffRace raceOf(Team t) {
     final others = [for (final o in table) if (o.id != t.id) o];
+    final mates = [
+      for (final o in others)
+        if (divisionOf[o.id] == divisionOf[t.id]) o
+    ];
+    final levelInDivision = mates.where((o) => most(o) >= least(t)).length;
+    if (levelInDivision < divisionPlayoffSpots) return PlayoffRace.clinched;
     final level = others.where((o) => most(o) >= least(t)).length;
     if (level < playoffTeams) return PlayoffRace.clinched;
+    // A club that qualifies has at most playoffTeams - 1 clubs above it, plus
+    // at most wildcards - 1 non-qualifiers above it, so more than that is out.
+    final aheadInDivision = mates.where((o) => least(o) > most(t)).length;
     final ahead = others.where((o) => least(o) > most(t)).length;
-    return ahead >= playoffTeams ? PlayoffRace.eliminated : PlayoffRace.alive;
+    final out = aheadInDivision >= divisionPlayoffSpots &&
+        ahead >= playoffTeams + wildcards - 1;
+    return out ? PlayoffRace.eliminated : PlayoffRace.alive;
   }
 
   return {for (final t in table) t.id: raceOf(t)};

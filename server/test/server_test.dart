@@ -1322,10 +1322,10 @@ void main() {
           .saveClock();
       db.close();
 
-      clock.pass(const Duration(days: 40));
+      clock.pass(const Duration(days: 65));
       db = Database.open('${folder.path}/hockey.db');
       final world = WorldService.open(db, realNow: clock.call);
-      // Fifteen game seasons: two fit into 40 days.
+      // Thirty game seasons, about a month each: two fit into 65 days.
       expect(world.league.season, 3);
       expect(world.league.champions, hasLength(2));
       // Last season's games are still on record.

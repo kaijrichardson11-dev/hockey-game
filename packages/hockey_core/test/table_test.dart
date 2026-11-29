@@ -40,60 +40,83 @@ void main() {
   });
 
   group('the playoff race', () {
-    test('a club that cannot be caught is clinched, and one that cannot '
-        'catch up is out', () {
+    // East is t0 to t7 and West is t8 to t15.
+    final divisionOf = {
+      for (var i = 0; i < 16; i++) 't$i': i < 8 ? 0 : 1,
+    };
+
+    test('a club sure of a top three place in its division is clinched', () {
       final league = newLeague('race');
-      // Everyone has played 14 of 15 games.
+      // Everyone has played 20 of 22 games.
       for (final t in league.teams) {
-        setRecord(league, t.id, 0, 14);
+        setRecord(league, t.id, 0, 20);
       }
-      setRecord(league, 't0', 14, 0);
-      setRecord(league, 't1', 13, 1);
+      setRecord(league, 't0', 20, 0);
+      setRecord(league, 't8', 18, 2);
       final race = playoffRace(league.standings(),
           games: league.config.regularGames,
-          playoffTeams: league.config.playoffTeams);
+          playoffTeams: league.config.playoffTeams,
+          divisionOf: divisionOf);
       expect(race['t0'], PlayoffRace.clinched);
-      expect(race['t1'], PlayoffRace.clinched);
-      expect(race['t2'], PlayoffRace.alive);
+      expect(race['t8'], PlayoffRace.clinched);
+      expect(race['t1'], PlayoffRace.alive);
     });
 
-    test('a club with no way into the top eight is eliminated', () {
+    test('a club that can reach neither its division top three nor a '
+        'wildcard place is eliminated', () {
       final league = newLeague('out');
-      // Eight clubs have 20 points and can still reach 22; the other eight
-      // have none and can reach only 2.
+      // Nine clubs have 20 points with two games left, and the rest have none.
+      // The strong clubs are t0 to t2 in the East and t8 to t13 in the West.
       for (final t in league.teams) {
-        final top = int.parse(t.id.substring(1)) < 8;
-        if (top) {
-          setRecord(league, t.id, 10, 4);
+        final i = int.parse(t.id.substring(1));
+        final strong = i < 3 || (i >= 8 && i < 14);
+        if (strong) {
+          setRecord(league, t.id, 10, 10);
         } else {
-          setRecord(league, t.id, 0, 14);
+          setRecord(league, t.id, 0, 20);
         }
       }
       final race = playoffRace(league.standings(),
           games: league.config.regularGames,
-          playoffTeams: league.config.playoffTeams);
-      for (final t in league.teams) {
-        final top = int.parse(t.id.substring(1)) < 8;
-        expect(race[t.id], top ? PlayoffRace.clinched : PlayoffRace.eliminated,
-            reason: t.id);
+          playoffTeams: league.config.playoffTeams,
+          divisionOf: divisionOf);
+      for (final id in ['t0', 't1', 't2']) {
+        expect(race[id], PlayoffRace.clinched, reason: id);
+      }
+      for (final id in ['t3', 't7', 't14', 't15']) {
+        expect(race[id], PlayoffRace.eliminated, reason: id);
+      }
+      for (final id in ['t8', 't13']) {
+        expect(race[id], PlayoffRace.alive, reason: id);
       }
     });
 
-    test('once every club has played, the table decides', () {
+    test('once every club has played, the qualifiers decide', () {
       final league = newLeague('done');
-      for (final t in league.teams) {
-        final wins = int.parse(t.id.substring(1));
-        setRecord(league, t.id, wins, 15 - wins);
+      // In the East, t0 to t2 are the top three, even with fewer wins than the
+      // West's t13 and t14. In the West, t8 to t10 are the top three, and t11
+      // and t12 have the best records of the rest, so t13 to t15 miss out.
+      final wins = {
+        't0': 10, 't1': 9, 't2': 8, 't3': 7, 't4': 6, 't5': 5, 't6': 4,
+        't7': 3, 't8': 20, 't9': 19, 't10': 18, 't11': 17, 't12': 16,
+        't13': 15, 't14': 14, 't15': 13,
+      };
+      for (final entry in wins.entries) {
+        setRecord(league, entry.key, entry.value, 22 - entry.value);
       }
-      final table = league.standings();
-      final race = playoffRace(table,
+      final race = playoffRace(league.standings(),
           games: league.config.regularGames,
-          playoffTeams: league.config.playoffTeams);
-      for (final (i, t) in table.indexed) {
-        expect(race[t.id],
-            i < league.config.playoffTeams
+          playoffTeams: league.config.playoffTeams,
+          divisionOf: divisionOf);
+      final qualified = {
+        't0', 't1', 't2', 't8', 't9', 't10', 't11', 't12',
+      };
+      for (final id in wins.keys) {
+        expect(race[id],
+            qualified.contains(id)
                 ? PlayoffRace.clinched
-                : PlayoffRace.eliminated);
+                : PlayoffRace.eliminated,
+            reason: id);
       }
     });
   });

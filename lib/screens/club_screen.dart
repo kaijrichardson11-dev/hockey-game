@@ -146,10 +146,10 @@ class _ClubScreenState extends State<ClubScreen> {
             for (final m in mascotRows)
               _MascotTile(
                 name: m['name'] as String,
-                code: m['code'] as String,
                 takenBy: m['takenBy'] as String?,
+                noLogo: m['noLogo'] == true,
                 selected: mascot == m['name'],
-                onTap: m['takenBy'] != null || busy
+                onTap: m['takenBy'] != null || m['noLogo'] == true || busy
                     ? null
                     : () => setState(() => mascot = m['name'] as String),
               ),
@@ -168,20 +168,20 @@ class _ClubScreenState extends State<ClubScreen> {
   }
 }
 
-/// One mascot to choose: its emblem, name and code. A mascot someone else holds
-/// is greyed out and says who has it.
+/// One mascot to choose: its emblem and name. A mascot someone else holds is
+/// greyed out and says who has it.
 class _MascotTile extends StatelessWidget {
   const _MascotTile({
     required this.name,
-    required this.code,
     required this.takenBy,
+    required this.noLogo,
     required this.selected,
     required this.onTap,
   });
 
   final String name;
-  final String code;
   final String? takenBy;
+  final bool noLogo;
   final bool selected;
   final VoidCallback? onTap;
 
@@ -207,12 +207,15 @@ class _MascotTile extends StatelessWidget {
         ),
         child: Column(children: [
           Opacity(
-            opacity: takenBy == null ? 1 : .35,
+            opacity: takenBy == null && !noLogo ? 1 : .35,
             child: MascotLogo(mascot, size: 64),
           ),
           const SizedBox(height: 4),
           Text(name, style: theme.textTheme.titleSmall),
-          Text(code, style: theme.textTheme.bodySmall),
+          if (noLogo)
+            Text('No mascot yet',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall),
           if (takenBy != null)
             Text('Taken by $takenBy',
                 textAlign: TextAlign.center,

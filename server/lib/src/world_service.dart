@@ -70,7 +70,10 @@ class WorldService {
     if (stored == null) {
       final newSecret = secret ?? randomHex(32);
       final league = League.create(
-          secret: newSecret, config: config, startingDraft: startingDraft);
+          secret: newSecret,
+          config: config,
+          startingDraft: startingDraft,
+          openClubs: true);
       db.createWorld(StoredWorld(
         secret: newSecret,
         engine: engineVersion,

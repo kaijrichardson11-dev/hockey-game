@@ -105,6 +105,7 @@ class LeagueView {
     this.teamSeasons = const [],
     this.hallOfFame = const [],
     this.powerOrder = const [],
+    this.divisions = const {},
   });
 
   factory LeagueView.fromJson(Map<String, dynamic> j) {
@@ -145,6 +146,7 @@ class LeagueView {
       teamSeasons: list('teamSeasons', TeamSeason.fromJson),
       hallOfFame: list('hallOfFame', HallOfFameEntry.fromJson),
       powerOrder: ((j['power'] as List?) ?? const []).cast<String>(),
+      divisions: ((j['divisions'] as Map?) ?? const {}).cast<String, int>(),
     );
   }
 
@@ -243,6 +245,10 @@ class LeagueView {
   /// Every club, best first, by the power rankings. Empty from an older server,
   /// where the table can stand in.
   final List<String> powerOrder;
+
+  /// Each club's division this season, by team id: 0 for the first division and
+  /// 1 for the second. Empty from an older server.
+  final Map<String, int> divisions;
 
   Team get userTeam => team(userTeamId);
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'league/contracts.dart';
 import 'lineup.dart';
 import 'models/contract.dart';
+import 'models/identity.dart';
 import 'models/operations.dart';
 import 'models/player.dart';
 import 'models/ratings.dart';
@@ -253,12 +254,14 @@ List<Prospect> generateDraftClass({
       ]);
 }
 
-/// The overall a prospect in [place] of a class of [classSize] aims for. A few
-/// near the top are in the 70s and 80s, and by the end of the third round most
-/// are in the 50s, as in a real draft.
+/// The overall a prospect in [place] of a class of [classSize] aims for. Only a
+/// handful at the top are in the 70s, a few more in the 60s, and the rest of
+/// the class falls away to the low 50s, so good players are rare.
 double _classTarget(int place, int classSize) {
   final rest = 1 - place / classSize;
-  return 56 + 28 * rest * rest * rest * rest;
+  final squared = rest * rest;
+  final fourth = squared * squared;
+  return 50 + 36 * fourth * fourth;
 }
 
 /// Three prospects a club gains as each season begins. Most are well short of
@@ -359,8 +362,9 @@ class GeneratedLeague {
 /// shirt numbers) may hint at which players are the talented ones, and every
 /// hidden value comes from its own random stream.
 GeneratedLeague generateLeague(String secret, int teamCount,
-    {int salaryCap = 104000}) {
-  assert(teamCount >= 2 && teamCount <= _franchises.length);
+    {int salaryCap = 104000, bool openClubs = false}) {
+  assert(teamCount >= 2 &&
+      teamCount <= (openClubs ? logoMascots.length : _franchises.length));
   Rng stream(String purpose) => Rng.keyed(secret, purpose);
   final vault = <String, Ratings>{};
   final usedNames = <String>{};
@@ -425,12 +429,14 @@ GeneratedLeague generateLeague(String secret, int teamCount,
       roster[i].number = numbers[i];
     }
 
+    // In an open league a club has no name until the first round opens, when
+    // the clubs nobody has built take the mascots nobody picked.
     final team = Team(
       id: 't$t',
-      city: f.$1,
-      nickname: f.$2,
-      abbreviation: f.$3,
-      color: f.$4,
+      city: openClubs ? '' : f.$1,
+      nickname: openClubs ? openClubName : f.$2,
+      abbreviation: openClubs ? '---' : f.$3,
+      color: openClubs ? 0xFF607D8B : f.$4,
       roster: roster,
     );
     team.plan = autoPlan(team);

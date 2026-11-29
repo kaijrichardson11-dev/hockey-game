@@ -35,30 +35,42 @@ class _Standings extends StatelessWidget {
   Widget build(BuildContext context) {
     final league = GameScope.of(context).league!;
     final table = league.standings();
+    final playoffs = {
+      for (final t in playoffQualifiers(
+          table, league.divisions, league.config.playoffTeams))
+        t.id
+    };
     String manager(Team t) => league.managers[t.id] ?? 'Computer';
     final race = playoffRace(
       table,
       games: league.config.regularGames,
       playoffTeams: league.config.playoffTeams,
+      divisionOf: league.divisions,
     );
     String formKey(Team t) =>
         [for (final won in league.formOf(t.id)) won ? 'W' : 'L'].join();
-    return PageList(children: [
-      Panel(
-        title: 'Standings',
+
+    // One table per division, in the order of the standings.
+    Widget division(int index) {
+      final clubs = [
+        for (final t in table)
+          if (league.divisions[t.id] == index) t
+      ];
+      return Panel(
+        title: '${divisionNames[index]} division',
         child: StatTable(
           leftColumns: 3,
           columns: const [
             '#', 'Team', 'Manager', 'GP', 'W', 'L', 'OTL', 'PTS', 'GF', 'GA',
             'DIFF', 'PP%', 'Form',
           ],
-          highlight: (i) => table[i].id == league.userTeamId,
+          highlight: (i) => clubs[i].id == league.userTeamId,
           // Tap a club to see its roster and your scouts' view of it.
-          onTap: (i) => openTeam(context, table[i].id),
+          onTap: (i) => openTeam(context, clubs[i].id),
           keys: [
-            for (var i = 0; i < table.length; i++)
+            for (var i = 0; i < clubs.length; i++)
               () {
-                final t = table[i];
+                final t = clubs[i];
                 final r = t.record;
                 return <Comparable<dynamic>?>[
                   i + 1, t.name, manager(t), r.gp, r.wins, r.losses,
@@ -68,12 +80,12 @@ class _Standings extends StatelessWidget {
               }()
           ],
           rows: [
-            for (var i = 0; i < table.length; i++)
+            for (var i = 0; i < clubs.length; i++)
               () {
-                final t = table[i];
+                final t = clubs[i];
                 final r = t.record;
                 return <Object>[
-                  '${i + 1}${i < league.config.playoffTeams ? ' •' : ''}',
+                  '${i + 1}${playoffs.contains(t.id) ? ' •' : ''}',
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     TeamBadge(t, size: 22),
                     const SizedBox(width: 6),
@@ -90,9 +102,15 @@ class _Standings extends StatelessWidget {
               }()
           ],
         ),
-      ),
-      Text('• Playoff position (top ${league.config.playoffTeams}). Clinched: '
-          'the playoffs are certain. Eliminated: out of playoff contention.'),
+      );
+    }
+
+    return PageList(children: [
+      for (var index = 0; index < divisionNames.length; index++)
+        division(index),
+      Text('• Playoff spot: the top $divisionPlayoffSpots in each division and '
+          'the two best records of the rest. Clinched: the playoffs are '
+          'certain. Eliminated: out of playoff contention.'),
     ]);
   }
 }
@@ -387,7 +405,8 @@ class _Playoffs extends StatelessWidget {
       if (league.series.isEmpty)
         Panel(
           title: 'Playoffs',
-          child: Text('The top ${league.config.playoffTeams} teams qualify. '
+          child: Text('The top $divisionPlayoffSpots in each division and the two '
+              'best records of the rest qualify. '
               'Series are best of ${league.config.seriesLength}.'),
         ),
       for (final stage in stages)

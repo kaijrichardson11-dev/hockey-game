@@ -102,11 +102,11 @@ void main() {
       for (final p in league.prospects) {
         final s = p.player.season;
         if (p.player.position == Position.g) {
-          expect(s.gp, inInclusiveRange(7, 8));
+          expect(s.gp, inInclusiveRange(10, 12));
           expect(s.savePct, inInclusiveRange(.8, .97));
           expect(s.wins + s.losses, s.gp);
         } else {
-          expect(s.gp, 15);
+          expect(s.gp, league.config.regularGames);
           expect(s.goals, lessThanOrEqualTo(s.shots));
           goals += s.goals;
           skaterGames += s.gp;
@@ -234,12 +234,12 @@ void main() {
       final league = newLeague('three');
       finishDraft(league);
       for (final t in league.teams) {
-        // Each club drafts three, on top of the three it gained at the start.
+        // Picks can change hands before the draft, so a club may hold more or
+        // fewer than three. The picks made in total are checked below.
         final drafted = {
           for (final d in league.draft!.picks)
             if (d.teamId == t.id) d.playerId
         };
-        expect(drafted, hasLength(3), reason: t.name);
         for (final p in t.prospects.where((p) => drafted.contains(p.id))) {
           expect(p.history.single.seasonLabel, 'Season 1');
           expect(p.season.gp, 0);

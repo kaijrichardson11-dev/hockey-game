@@ -34,7 +34,7 @@ void main() {
     final managed = league.team('t0').name;
     final seen = <Object>{};
     final completed = <String, int>{};
-    for (var r = 1; r <= 15; r++) {
+    for (var r = 1; r <= league.config.regularGames; r++) {
       playRounds(league, r);
       for (final n in league.news) {
         if (!seen.add(n)) continue;

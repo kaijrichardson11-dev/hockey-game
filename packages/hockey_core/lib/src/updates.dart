@@ -143,6 +143,30 @@ const gameUpdates = [
     'The most valuable player is the skater with the most assists.',
     'The leaders page shows the top ten in each category, three across.',
   ]),
+  GameUpdate(31, 'Update 31: a steeper draft, new crests and new colours', [
+    'Good prospects are rarer. Only a handful in each draft are strong, and the '
+        'quality falls away quickly after the top picks.',
+    'The Team Builder crests are redrawn to match the original clubs\' logos, '
+        'with gold detail.',
+    'Each Team Builder club has the colour of its emblem. A club built before '
+        'this update takes its new colour too.',
+  ]),
+  GameUpdate(32, 'Update 32: two divisions and a division schedule', [
+    'The clubs are split into an East and a West division of eight. The split '
+        'is drawn again every season.',
+    'The top three clubs in each division make the playoffs, and so do the two '
+        'best records of the rest.',
+    'A new league plays 22 games: each club plays the clubs in its own division '
+        'twice, and the clubs in the other division once. Leagues already under '
+        'way keep their schedule.',
+  ]),
+  GameUpdate(33, 'Update 33: open clubs and the mascot pool', [
+    'In a new league, clubs start unnamed. Pick a city and a mascot before the '
+        'first round, and the clubs nobody built take the mascots nobody picked.',
+    'Only mascots with a logo can be chosen. The others show as "No mascot yet".',
+    'The old league clubs are out for now, so their names are free.',
+    'Changes apply to new leagues only. The current league keeps its clubs.',
+  ]),
 ];
 
 /// Worlds saved before notices existed have not been told about any update

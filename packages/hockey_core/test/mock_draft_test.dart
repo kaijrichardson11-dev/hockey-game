@@ -53,9 +53,9 @@ void main() {
     expect(overalls.first, greaterThanOrEqualTo(70));
     final high = overalls.where((o) => o >= 70).length;
     expect(high, inInclusiveRange(4, 14), reason: 'a few, not most');
-    // The last of the three rounds: most are in the 50s.
+    // The last of the three rounds: most are below 50.
     final late = overalls.sublist(overalls.length - 32);
-    final fifties = late.where((o) => o >= 50 && o < 60).length;
-    expect(fifties / late.length, greaterThan(.6), reason: '$late');
+    final under50 = late.where((o) => o < 50).length;
+    expect(under50 / late.length, greaterThan(.6), reason: '$late');
   });
 }

@@ -76,7 +76,7 @@ void main() {
     }
     expect(league.phase, SeasonPhase.regular);
     expect(league.season, 1);
-    expect(league.rounds, hasLength(league.config.teamCount - 1));
+    expect(league.rounds, hasLength(league.config.regularGames));
     expect(league.draft!.picks, hasLength(2 * 3 * league.teams.length));
     for (final t in league.teams) {
       final picked = league.draft!.picks.where((p) => p.teamId == t.id);
