@@ -116,6 +116,16 @@ Future<void> join(WidgetTester tester, String name,
   await tap(tester, find.widgetWithText(FilledButton, 'Take the job').last);
 }
 
+/// A new club's lines start empty, and Start game waits for them. This saves
+/// the assistant coach's lines as the manager's own, as filling them would.
+Future<void> readyLines(WidgetTester tester, TestServer server,
+    [String teamId = 't0']) async {
+  server.world.submitPlan(
+      teamId, server.league.team(teamId).plan.copy(),
+      lines: true);
+  await settle(tester);
+}
+
 /// Scrolls the page until [finder] is built, then taps it. The page builds only
 /// what is near the screen, so a control far down may not exist yet.
 Future<void> reachAndTap(WidgetTester tester, Finder finder) async {
@@ -140,6 +150,7 @@ void main() {
       await join(tester, 'alice');
       expect(game.stage, Stage.playing);
       expect(server.league.managed, {'t0'});
+      await readyLines(tester, server);
 
       Future<void> visit(String section) async {
         if (size.width < 760) {
@@ -284,6 +295,7 @@ void main() {
                 of: find.byType(NavigationRail), matching: find.text('Team')));
       }
       await tap(tester, find.widgetWithText(Tab, 'Lines'));
+      await readyLines(tester, server);
 
       Team team() => server.league.team('t0');
       Finder slot(String group, int row, int col) =>
@@ -401,6 +413,43 @@ void main() {
     });
   }
 
+  testWidgets('a new club starts on the bench, and has to set lines to start',
+      (tester) async {
+    final server = TestServer();
+    final game = await boot(tester, server, const Size(1300, 900));
+    await join(tester, 'alice');
+    expect(server.league.team('t0').linesChosen, isFalse);
+
+    await tap(tester, find.text('Plan this game'));
+    expect(find.textContaining('Everyone is on the bench'), findsOneWidget);
+    expect(
+        tester
+            .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Start game'))
+            .onPressed,
+        isNull);
+    await scrollAndTap(tester, find.text('Edit lines'));
+    final bench = find.byKey(const ValueKey('bench'));
+    // All thirteen forwards wait on the bench.
+    expect(find.descendant(of: bench, matching: find.byType(PlayerCard)),
+        findsNWidgets(13));
+    expect(find.textContaining('yours to build'), findsOneWidget);
+    expect(game.emptySlots, 17);
+
+    await readyLines(tester, server);
+    expect(find.descendant(of: bench, matching: find.byType(PlayerCard)),
+        findsNWidgets(13 - 9));
+    await tap(tester, find.byType(BackButton));
+    expect(
+        tester
+            .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Start game'))
+            .onPressed,
+        isNotNull);
+    expect(tester.takeException(), isNull);
+    await shutDown(tester, game);
+  });
+
   testWidgets('with two managers, a game waits until both are ready',
       (tester) async {
     final server = TestServer();
@@ -408,6 +457,7 @@ void main() {
     server.world.claim(server.world.db.accountByName('rival')!.id, 't1');
     final game = await boot(tester, server, const Size(1300, 900));
     await join(tester, 'alice');
+    await readyLines(tester, server);
     int live() =>
         server.league.currentRound!.games.where((f) => f.isLive).length;
 

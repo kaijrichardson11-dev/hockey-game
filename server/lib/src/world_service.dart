@@ -290,6 +290,9 @@ class WorldService {
   void dismiss(String teamId, StaffRole role) =>
       _order(() => league.dismiss(teamId, role));
 
+  void resignStaff(String teamId, String id) =>
+      _order(() => league.resignStaff(teamId, id));
+
   void upgrade(String teamId, Facility facility) =>
       _order(() => league.upgrade(teamId, facility));
 
@@ -327,8 +330,8 @@ class WorldService {
   void play(String teamId, String roundKey) =>
       _order(() => league.play(teamId, roundKey));
 
-  void submitPlan(String teamId, GamePlan plan) =>
-      _order(() => league.submitPlan(teamId, plan));
+  void submitPlan(String teamId, GamePlan plan, {bool lines = false}) =>
+      _order(() => league.submitPlan(teamId, plan, lines: lines));
 
   void submitTonight(String teamId, GamePlan? plan) =>
       _order(() => league.submitTonight(teamId, plan));

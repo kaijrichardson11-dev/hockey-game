@@ -119,7 +119,8 @@ class Run {
                 id, [pickOne(Role.values), pickOne(Role.values)]));
       case 8:
         final plan = club.plan.copy()..tactics.pressure = 1 + random.nextInt(5);
-        attempt('plan', () => league.submitPlan(id, plan));
+        attempt('plan',
+            () => league.submitPlan(id, plan, lines: random.nextBool()));
       case 9:
         final plan = club.plan.copy()..tactics.physicality = 2;
         attempt('tonight',
@@ -216,6 +217,11 @@ class Run {
 
   /// Random choices rarely hit these, so they get turns of their own.
   void actRarely(String id) {
+    final expiring = league.team(id).operations.expiring;
+    if (expiring.isNotEmpty && random.nextInt(3) == 0) {
+      final who = pickOne([...expiring]);
+      attempt('resignStaff', () => league.resignStaff(id, who));
+    }
     if (league.phase == SeasonPhase.freeAgency &&
         league.freeAgents.isNotEmpty) {
       final p = pickOne(league.freeAgents.toList());

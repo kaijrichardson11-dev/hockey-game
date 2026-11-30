@@ -98,6 +98,8 @@ class DashboardScreen extends StatelessWidget {
     final offers =
         league.tradeOffers.where((o) => o.toId == team.id).length;
     final openJobs = StaffRole.values.length - team.operations.staff.length;
+    // Staff and scouts to sign again before the season.
+    final expiring = team.operations.expiring.length;
     // Morale matters only while there is still a deal to make.
     final unhappy = league.phase == SeasonPhase.freeAgency ||
             league.phase == SeasonPhase.finalCuts
@@ -111,7 +113,9 @@ class DashboardScreen extends StatelessWidget {
         tired.isNotEmpty ||
         _unsigned(league) > 0 ||
         offers > 0 ||
-        openJobs > 0;
+        openJobs > 0 ||
+        expiring > 0 ||
+        !team.linesChosen;
 
     return PageList(children: [
       Panel(
@@ -334,8 +338,19 @@ class DashboardScreen extends StatelessWidget {
               if (offers > 0)
                 Prompt('Trade offers waiting for you: $offers.',
                     link: 'trades'),
+              if (!league.userTeam.linesChosen)
+                const Prompt(
+                    'Your lines are not set yet: everyone is on the bench.',
+                    link: 'lines',
+                    urgent: true),
               if (openJobs > 0)
                 Prompt('Open jobs on your staff: $openJobs.', link: 'staff'),
+              if (expiring > 0)
+                Prompt(
+                    'Staff and scout contracts that are up: $expiring. '
+                    'Re-sign them before the season, or they leave.',
+                    link: 'staff',
+                    urgent: true),
               if (unhappy.isNotEmpty)
                 Prompt(
                     'Unhappy and unsigned: ${[

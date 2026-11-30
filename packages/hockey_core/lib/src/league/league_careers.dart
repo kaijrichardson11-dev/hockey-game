@@ -162,6 +162,54 @@ extension LeagueCareers on League {
     p
       ..morale = morale
       ..healthyGames = 0
-      ..dressedGames = 0;
+      ..dressedGames = 0
+      ..contract.movingOn = false;
+  }
+
+  /// Each season a player or two at every club who are in the last year of
+  /// their contracts decide to leave when it ends, however well the club is
+  /// doing. Unhappy players are the likeliest. Managers are told as the season
+  /// starts, so there is time to trade them.
+  void _chooseWhoMovesOn(Team t, int timeMs) {
+    final candidates = [
+      for (final p in t.roster)
+        if (p.contract.unsigned) p
+    ];
+    if (candidates.isEmpty) return;
+    final rng = Rng.keyed(secret, 'moving-on:$season:${t.id}');
+    final count = math.min(candidates.length, rng.chance(.5) ? 2 : 1);
+    for (var i = 0; i < count; i++) {
+      final p = rng.weighted(candidates, _restlessness);
+      candidates.remove(p);
+      p.contract.movingOn = true;
+    }
+    if (managed.contains(t.id)) _announceMovingOn(t, timeMs);
+  }
+
+  /// How likely [p] is to be one of those who leave, against the rest.
+  double _restlessness(Player p) {
+    var weight = 1 + math.max(0, startingMorale - p.morale) / 12;
+    if (p.traits.contains(Trait.hothead)) weight += 1;
+    if (p.traits.contains(Trait.superstar)) weight += .5;
+    if (p.traits.contains(Trait.teamPlayer)) weight *= .5;
+    return weight;
+  }
+
+  /// Tells [t]'s manager who has decided to leave.
+  void _announceMovingOn(Team t, int timeMs) {
+    final names = [
+      for (final p in t.roster)
+        if (p.contract.movingOn) p.name
+    ];
+    if (names.isEmpty) return;
+    final one = names.length == 1;
+    _post(
+        timeMs,
+        '${names.join(' and ')} ${one ? 'wants' : 'want'} a change when '
+        '${one ? 'their contract ends' : 'their contracts end'} after this '
+        'season, and will not re-sign. You could trade '
+        '${one ? 'them' : 'either of them'} first.',
+        t.id,
+        'contracts');
   }
 }

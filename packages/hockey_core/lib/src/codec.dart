@@ -79,6 +79,7 @@ Map<String, dynamic> _contractToJson(Contract c, {required bool private}) => {
       if (private) ...{
         'rejections': c.rejections,
         'letGo': c.letGo,
+        if (c.movingOn) 'movingOn': true,
         'insults': c.insults,
         'talksOver': c.talksOver,
         'turnedDown': [for (final t in c.turnedDown) _termsToJson(t)],
@@ -90,6 +91,7 @@ Contract _contractFromJson(Map<String, dynamic> j) {
     ..extension = _termsFromJson(j['extension'])
     ..rejections = j['rejections'] as int? ?? 0
     ..letGo = j['letGo'] as bool? ?? false
+    ..movingOn = j['movingOn'] as bool? ?? false
     ..insults = j['insults'] as int? ?? 0
     ..talksOver = j['talksOver'] as bool? ?? false;
   for (final t in (j['turnedDown'] as List?) ?? const []) {
@@ -103,6 +105,7 @@ Contract _contractFromJson(Map<String, dynamic> j) {
 Map<String, dynamic> playerToJson(Player p, {required bool private}) => {
       'contract': _contractToJson(p.contract, private: private),
       'previousSalary': p.previousSalary,
+      if (p.movedOnFrom != null) 'movedOnFrom': p.movedOnFrom,
       'id': p.id,
       'first': p.firstName,
       'last': p.lastName,
@@ -153,6 +156,7 @@ Player playerFromJson(Map<String, dynamic> j) {
         ? null
         : ScoutReport.fromJson(j['report'])
     ..previousSalary = j['previousSalary'] as int? ?? 0
+    ..movedOnFrom = j['movedOnFrom'] as String?
     ..season = statsFromJson(j['season'])
     ..playoffs = statsFromJson(j['playoffs'])
     ..returnRound = j['returnRound'] as int
@@ -205,6 +209,7 @@ Map<String, dynamic> teamToJson(Team t, {required bool private}) => {
         for (final d in t.deadCap) [d.name, d.amounts]
       ],
       if (private) 'plan': t.plan.toJson(),
+      if (private && !t.linesChosen) 'linesChosen': false,
       if (private) 'tonight': t.tonight?.toJson(),
       if (private) 'lastRoster': t.lastRoster,
       if (private) 'projected': t.projectedStrength,
@@ -228,6 +233,7 @@ Team teamFromJson(Map<String, dynamic> j) {
     ],
   )
     ..championships = j['championships'] as int
+    ..linesChosen = j['linesChosen'] as bool? ?? true
     ..mascot = j['mascot'] as String?
     ..lastRoster = [
       for (final id in (j['lastRoster'] as List?) ?? const []) id as String

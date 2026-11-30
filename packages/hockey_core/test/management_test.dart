@@ -365,8 +365,9 @@ void main() {
               champion: champion,
               arenaLevel: arena);
       expect(budget(16), baseAllowance);
-      expect(budget(1), baseAllowance + 2000);
-      expect(budget(1, 3, true), baseAllowance + 4000);
+      expect(budget(1), baseAllowance + finishBonus);
+      expect(budget(1, 3, true),
+          baseAllowance + finishBonus + 3 * seriesBonus + titleBonus);
       expect(budget(16, 0, false, 5), baseAllowance + 4 * arenaBonusPerLevel);
 
       final league = newLeague('budget');
@@ -377,7 +378,7 @@ void main() {
       final champion = league.champions.single.teamId;
       expect(
           expected[champion],
-          greaterThanOrEqualTo(baseAllowance + 3 * 500 + 500));
+          greaterThanOrEqualTo(baseAllowance + 3 * seriesBonus + titleBonus));
       final view = LeagueView.fromJson(
           jsonDecode(jsonEncode(publicLeague(league, 't0', const {})))
               as Map<String, dynamic>);
@@ -388,7 +389,7 @@ void main() {
       }
     });
 
-    test('unspent money lapses, and staff stay only if the budget allows', () {
+    test('unspent money lapses, and every contract is up for renewal', () {
       final league = newLeague('lapse');
       final ops = league.team('t0').operations;
       for (final role in StaffRole.values) {
@@ -400,11 +401,13 @@ void main() {
       }
       final kept = ops.staff.length;
       openFreeAgency(league);
-      expect(ops.wagesSpent,
-          ops.staff.values.fold(0, (s, m) => s + m.wage));
+      expect(ops.wagesSpent, 0);
       expect(ops.upgradeSpent, 0);
-      expect(ops.left, ops.allowance - ops.wagesSpent);
+      expect(ops.left, ops.allowance);
+      // Whoever has not left of their own accord waits to be re-signed.
       expect(ops.staff.length, lessThanOrEqualTo(kept));
+      expect(ops.expiring,
+          {for (final m in ops.staff.values) m.id, ...ops.scouts.map((s) => s.id)});
       expect(
           league.newsFor('t0').any((n) => n.text.contains('yearly budget')),
           isTrue);

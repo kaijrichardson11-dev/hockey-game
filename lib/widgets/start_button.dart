@@ -84,10 +84,24 @@ class _StartButtonState extends State<StartButton> {
     if (playing.isNotEmpty && !playing.contains(me)) {
       return Text('Waiting for ${waitingFor(league)} to start this round.');
     }
-    return FilledButton.icon(
-      onPressed: busy ? null : _start,
+    // Before a game, a new club's lines have to be put together.
+    final noLines =
+        league.currentRound != null && !league.userTeam.linesChosen;
+    final button = FilledButton.icon(
+      onPressed: busy || noLines ? null : _start,
       icon: const Icon(Icons.play_arrow),
       label: Text(busy ? 'Starting...' : widget.label),
     );
+    return noLines
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              button,
+              const SizedBox(height: 4),
+              const Text('Set your lines first, in Team > Lines.'),
+            ],
+          )
+        : button;
   }
 }

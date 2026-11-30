@@ -52,6 +52,10 @@ class Contract {
   /// The manager has decided not to keep this player. Private to the club.
   bool letGo = false;
 
+  /// The player has decided to leave when this contract ends, and will not
+  /// re-sign. Private to the club.
+  bool movingOn = false;
+
   bool get expiring => years == 1;
 
   /// Whether there is nothing yet to keep this player next season.

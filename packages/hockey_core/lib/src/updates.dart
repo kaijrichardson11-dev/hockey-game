@@ -192,6 +192,18 @@ const gameUpdates = [
     'Fixed: the salary cap and budget bars always looked full. The empty part '
         'is now the room you have left.',
   ]),
+  GameUpdate(37, 'Update 37: coaching matters more', [
+    'Line scores matter much more: good lines now beat just playing your best '
+        'players.',
+    'Tiredness matters much more. Rest your worn out players.',
+    'A new manager starts with everyone on the bench and builds the lines.',
+    'Computer clubs go by their own scouts, which they pay for, not by true '
+        'ratings. Game reviews no longer give true ratings away.',
+    'Staff and scouts cost much more, are signed a year at a time, and budgets '
+        'grow more slowly.',
+    'Each season one or two players at every club decide to move on. You are '
+        'told as it starts, so you can trade them.',
+  ]),
 ];
 
 /// Worlds saved before notices existed have not been told about any update

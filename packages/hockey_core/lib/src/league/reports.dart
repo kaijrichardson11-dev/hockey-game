@@ -194,13 +194,13 @@ GameReview reviewGame({
     final backups = [
       for (final p in team.roster)
         if (p.position == Position.g && p.id != starter.id) p
-    ]..sort((a, b) => b.overall.compareTo(a.overall));
+    ]..sort((a, b) => b.rank.compareTo(a.rank));
     if (backups.isEmpty) return '';
     final backup = backups.first;
-    return backup.overall > starter.overall
-        ? 'Start ${backup.name} next game: rated ${backup.overall}, against '
-            '${starter.name} at ${starter.overall}.'
-        : 'No other goalie is rated higher than ${starter.name}, so keep '
+    return backup.rank > starter.rank
+        ? 'Start ${backup.name} next game: your scouts rate them above '
+            '${starter.name}.'
+        : 'Your scouts see no better goalie than ${starter.name}, so keep '
             'shots down in front of him.';
   }
 
@@ -394,7 +394,7 @@ GameReview reviewGame({
           p.returnRound <= sim.round &&
           p.condition >= tiredBelow)
         p
-  ]..sort((a, b) => b.overall.compareTo(a.overall));
+  ]..sort((a, b) => b.rank.compareTo(a.rank));
   if (quietest.isNotEmpty) {
     final weak = quietest.first;
     also(
@@ -403,8 +403,8 @@ GameReview reviewGame({
             ? '${weak.$1.name} had ${_count(weak.$2.shots, 'shot')} on line '
                 '${quiet.first.line}. Try a different mix of roles.'
             : '${weak.$1.name} had ${_count(weak.$2.shots, 'shot')} on line '
-                '${quiet.first.line}. ${spare.first.name} (overall '
-                '${spare.first.overall}) sat out; try him there.');
+                '${quiet.first.line}. ${spare.first.name} sat out; try him '
+                'there.');
   }
   final worst = skaters.isEmpty ? null : skaters.last;
   if (worst != null && worst.$2.plusMinus < 0) {
@@ -457,9 +457,9 @@ GameReview reviewGame({
                 p.returnRound <= sim.round &&
                 p.condition >= tiredBelow &&
                 sameGroup(p.position, slumper.position) &&
-                p.overall > slumper.overall)
+                p.rank > slumper.rank)
               p
-        ]..sort((a, b) => b.overall.compareTo(a.overall));
+        ]..sort((a, b) => b.rank.compareTo(a.rank));
   final bench = benchers.firstOrNull;
   final unitPlus = plusOf(unit.$2);
   String signed(int n) => n > 0 ? '+$n' : '$n';
@@ -467,9 +467,9 @@ GameReview reviewGame({
       bench != null && slumper != null && unitPlus <= -2 ? 7.0 : .05,
       bench == null || slumper == null
           ? 'Compare your line ratings: a better mix of roles helps every shift.'
-          : '${unit.$1} was ${signed(unitPlus)}. Swap ${bench.name} (overall '
-              '${bench.overall}) in for ${slumper.name} (overall '
-              '${slumper.overall}, ${signed(sim.stats[slumper.id]!.plusMinus)}).');
+          : '${unit.$1} was ${signed(unitPlus)}. Swap ${bench.name}, whom your '
+              'scouts rate higher, in for ${slumper.name} '
+              '(${signed(sim.stats[slumper.id]!.plusMinus)}).');
 
   final sitting = <String>[
     for (final e in side.lineup.replacements.entries)

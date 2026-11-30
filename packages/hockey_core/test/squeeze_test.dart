@@ -484,8 +484,10 @@ void main() {
       final checkpoint = jsonEncode(league.toState());
       void record(Map<String, dynamic> c) => commands.add(jsonEncode(c));
       final team = league.team('t0');
-      final expiring =
-          team.roster.where((p) => p.contract.unsigned).toList();
+      // Anyone moving on will not talk about a new deal.
+      final expiring = team.roster
+          .where((p) => p.contract.unsigned && !p.contract.movingOn)
+          .toList();
       record(league
           .offerContract(
               't0', expiring.first.id, const ContractTerms(minSalary, 1))

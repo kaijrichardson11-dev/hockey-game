@@ -21,12 +21,14 @@ const _secondRound = (60.0, 68.0);
 const _thirdRound = (55.0, 62.0);
 
 /// A contract that suggests a player's rating, for a club that has not watched
-/// them. It is the rating whose going rate is nearest what they are paid.
-double salaryGuess(Player player) {
+/// them. It is the rating whose going rate is nearest [pay], which is what
+/// they are paid unless given.
+double salaryGuess(Player player, [int? pay]) {
   var best = 50;
   var gap = double.infinity;
   for (var rating = 30; rating <= 99; rating++) {
-    final off = (marketSalary(rating, player.age) - player.contract.salary)
+    final off = (marketSalary(rating, player.age) -
+            (pay ?? player.contract.salary))
         .abs()
         .toDouble();
     if (off < gap) {

@@ -15,6 +15,17 @@ import 'events.dart';
 
 const periodSeconds = 1200;
 
+/// How much line fit counts at even strength. A unit's roles and the jobs of
+/// its line and pair are measured against an ordinary unit, [_ordinaryFit],
+/// and the difference is scaled by [_fitWeight]; an ordinary one gives
+/// [_ordinaryEffect]. So scoring stays where it was, while a well built lineup
+/// wins clearly more and a badly built one clearly less: arranging the same
+/// players well rather than badly moves wins by about a third. Check with
+/// tool/impact.dart.
+const _fitWeight = 1.5;
+const _ordinaryFit = .0688;
+const _ordinaryEffect = .0196;
+
 class PenaltyState {
   PenaltyState(this.playerId, this.minutes) : secondsLeft = minutes * 60;
   final String playerId;
@@ -266,13 +277,15 @@ class MatchSim {
 
   double _modified(MatchSide s, Player p, double raw) {
     var v = raw * s.form[p.id]! * (.80 + .20 * s.energy[p.id]! / 100);
-    // Down to about half, tiredness costs a skater very little. Below that it
-    // bites. A goalie feels every bit of it.
+    // A tired skater plays worse, and much worse once below half. A goalie
+    // feels every bit of it.
     v *= p.position == Position.g
         ? 1 + (p.condition - goalieUsual) * goalieTiring
         : p.condition >= tiredBelow
-            ? 1 - (100 - p.condition) * .0003
-            : .985 - (tiredBelow - p.condition) * .0016;
+            ? 1 - (100 - p.condition) * skaterTiring
+            : 1 -
+                (100 - tiredBelow) * skaterTiring -
+                (tiredBelow - p.condition) * exhaustedTiring;
     v *= 1 + s.coachBoost;
     if (p.traits.contains(Trait.clutch) &&
         (isPlayoff ||
@@ -356,20 +369,23 @@ class MatchSim {
     s.skaters = [for (final i in ids) s.team.player(i)];
 
     final roles = [for (final p in s.skaters) p.role];
+    final even = mine == theirs && mine == 5;
     s.synergy = synergyScore(roles,
-            duals: [
-              for (final p in s.skaters)
-                if (p.secondRole != null) (p.role, p.secondRole!)
-            ],
-            teamPlayers: s.skaters
-                .where((p) => p.traits.contains(Trait.teamPlayer))
-                .length) +
-        // At even strength, each line and pair also has its own job to do.
-        (mine == theirs && mine == 5
-            ? .3 *
-                (lineJobScore(LineSlot.forwards(s.lineIndex), roles) +
-                    lineJobScore(LineSlot.pair(s.pairIndex), roles))
-            : 0);
+        duals: [
+          for (final p in s.skaters)
+            if (p.secondRole != null) (p.role, p.secondRole!)
+        ],
+        teamPlayers: s.skaters
+            .where((p) => p.traits.contains(Trait.teamPlayer))
+            .length);
+    if (even) {
+      // At even strength each line and pair also has its job to do, counted
+      // in full, as in the line scores managers see.
+      final jobs = lineJobScore(LineSlot.forwards(s.lineIndex), roles) +
+          lineJobScore(LineSlot.pair(s.pairIndex), roles);
+      s.synergy = _ordinaryEffect +
+          _fitWeight * (s.synergy + jobs - _ordinaryFit);
+    }
     // Letters lift whoever shares the ice. The quarterback runs a power play.
     final captain = s.wearing(TeamRole.captain);
     if (captain != null) {
@@ -381,12 +397,12 @@ class MatchSim {
     if (mine > theirs && s.wearing(TeamRole.quarterback) != null) {
       s.synergy += .02;
     }
-    if (mine == theirs && mine == 5) {
-      // A forward on the wrong side, or off center, plays a little worse.
+    if (even) {
+      // A forward on the wrong side, or off center, plays worse.
       for (var i = 0; i < line.length && i < lineSpots.length; i++) {
         final player = s.team.maybePlayer(line[i]);
         if (player != null && player.position != lineSpots[i]) {
-          s.synergy -= outOfPositionPenalty;
+          s.synergy -= outOfPositionPenalty * _fitWeight;
         }
       }
     }
@@ -616,8 +632,8 @@ class MatchSim {
     final others = [
       for (final p in dressed)
         if (!chosen.contains(p)) p
-    ]..sort((a, b) => a.overall != b.overall
-        ? b.overall - a.overall
+    ]..sort((a, b) => a.rank != b.rank
+        ? b.rank - a.rank
         : a.id.compareTo(b.id));
     return [...chosen, ...others];
   }

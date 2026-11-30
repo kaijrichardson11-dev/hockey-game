@@ -134,7 +134,9 @@ void main() {
       final league = League.create(secret: 'computer-scouts')..claim('t0');
       for (final t in league.teams) {
         if (t.id == 't0') continue;
-        expect(t.operations.scouts, hasLength(2), reason: t.id);
+        // One for each job, as far as their budget goes.
+        expect(t.operations.scouts.length, inInclusiveRange(1, 3),
+            reason: t.id);
       }
       var guard = 0;
       final start = league.currentRoundIndex;

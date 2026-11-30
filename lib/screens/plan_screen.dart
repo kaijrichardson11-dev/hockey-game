@@ -286,6 +286,34 @@ class _LinesSummary extends StatelessWidget {
     ];
     final starter = team.player(shown.goalies.first);
 
+    // A new club's lines are still the manager's to build.
+    if (!team.linesChosen) {
+      return Panel(
+        title: 'Your lines',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Everyone is on the bench. Put your lines together before you '
+              'start. If the game starts by itself first, your assistant coach '
+              'picks them, going by your scouts.',
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                          appBar: AppBar(title: const Text('Lines')),
+                          body: const LinesEditor()))),
+              icon: const Icon(Icons.edit),
+              label: const Text('Edit lines'),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Panel(
       title: team.tonight == null ? 'Your lines' : 'Lines for this game',
       child: Column(

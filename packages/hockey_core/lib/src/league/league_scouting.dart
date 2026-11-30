@@ -56,8 +56,9 @@ extension LeagueScouting on League {
       p.morale < 45 ||
       (p.contract.expiring && !expectedRegulars(club).contains(p.id));
 
-  /// Gives every player the way to ask how their own manager sees them, which
-  /// is what that club goes by when ordering them.
+  /// Gives every player the way to ask how their own club sees them, going by
+  /// its scouts. Every club, computer ones too, orders its players that way:
+  /// nobody gets to go by the hidden ratings.
 
   void _attachScouting() {
     for (final p in [
@@ -72,11 +73,10 @@ extension LeagueScouting on League {
 
   Player _attach(Player p) {
     ScoutReport? own() {
-      for (final id in managed) {
-        final t = team(id);
+      for (final t in teams) {
         if (t.maybePlayer(p.id) != null ||
             t.prospects.any((x) => x.id == p.id)) {
-          return reportOn(id, p);
+          return reportOn(t.id, p);
         }
       }
       return null;

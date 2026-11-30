@@ -1,9 +1,12 @@
 part of 'league.dart';
 
-/// Staff, facilities and budgets, including how computer clubs spend theirs.
+/// Staff, scouts' pay, facilities and budgets, including how computer clubs
+/// spend theirs.
 ///
-/// Budgets turn over in [_renewBudgets] when free agency opens. Wages, prices and
-/// effects are in models/operations.dart.
+/// Budgets turn over in [_renewBudgets] when free agency opens. Staff and scouts
+/// are signed a year at a time: a manager re-signs them with [resignStaff]
+/// before the season, or they leave in [_lapseStaff]. Wages, prices and effects
+/// are in models/operations.dart.
 extension LeagueStaff on League {
   /// Each season some of a club's staff leave. Each member's chance is somewhere
   /// between 10 and 40 percent, set for the club that season.
@@ -47,6 +50,49 @@ extension LeagueStaff on League {
     return _order({'type': 'hire', 'team': teamId, 'candidate': candidateId});
   }
 
+  /// Signs a member of staff or a scout whose year is up for another, at a
+  /// year's pay.
+  Map<String, dynamic> resignStaff(String teamId, String id) {
+    final ops = team(teamId).operations;
+    final wage = _wageOf(ops, id);
+    if (!ops.expiring.contains(id) || wage == null) {
+      throw ArgumentError('Their contract is not up.');
+    }
+    if (wage > ops.left) {
+      throw ArgumentError('There is not enough left in the budget.');
+    }
+    return _order({'type': 'resignStaff', 'team': teamId, 'id': id});
+  }
+
+  /// The yearly pay of the member of staff or scout with [id].
+  int? _wageOf(Operations ops, String id) =>
+      ops.staff.values.where((m) => m.id == id).firstOrNull?.wage ??
+      ops.scouts.where((s) => s.id == id).firstOrNull?.wage;
+
+  /// The season is about to start: whoever was not re-signed leaves.
+  void _lapseStaff(Team t) {
+    final ops = t.operations;
+    if (ops.expiring.isEmpty) return;
+    final gone = [
+      for (final m in ops.staff.values)
+        if (ops.expiring.contains(m.id)) m.name,
+      for (final s in ops.scouts)
+        if (ops.expiring.contains(s.id)) s.name,
+    ];
+    ops.staff.removeWhere((_, m) => ops.expiring.contains(m.id));
+    ops.scouts.removeWhere((s) => ops.expiring.contains(s.id));
+    ops.focus
+        .removeWhere((f) => !ops.scouts.any((s) => s.id == f.scoutId));
+    ops.expiring.clear();
+    if (gone.isNotEmpty && managed.contains(t.id)) {
+      _post(
+          _nextSeasonStart,
+          '${gone.join(', ')} left, because their contracts were not renewed.',
+          t.id,
+          'staff');
+    }
+  }
+
   Map<String, dynamic> dismiss(String teamId, StaffRole role) {
     if (!team(teamId).operations.staff.containsKey(role)) {
       throw ArgumentError('Nobody holds that job.');
@@ -69,6 +115,8 @@ extension LeagueStaff on League {
   }
 
   void _hire(Operations ops, StaffMember member) {
+    final before = ops.staff[member.role];
+    if (before != null) ops.expiring.remove(before.id);
     ops.staff[member.role] = member;
     ops.wagesSpent += member.wage;
   }
@@ -79,18 +127,20 @@ extension LeagueStaff on League {
     ops.levels[facility] = level + 1;
   }
 
-  /// Computer clubs fill empty jobs, each within its share of the budget.
+  /// Computer clubs hire their scouts first, and then share out most of what is
+  /// left among the three staff jobs.
   void _computerHires(Team t) {
     final ops = t.operations;
     _computerScouts(t);
     final candidates = candidatesFor(t.id);
+    final money = ops.left;
     for (final (role, share) in const [
-      (StaffRole.coach, .3),
-      (StaffRole.doctor, .18),
-      (StaffRole.trainer, .18),
+      (StaffRole.coach, .44),
+      (StaffRole.doctor, .28),
+      (StaffRole.trainer, .28),
     ]) {
       if (ops.staff.containsKey(role)) continue;
-      final limit = math.min(ops.left, (ops.allowance * share).round());
+      final limit = math.min(ops.left, (money * share).round());
       StaffMember? best;
       for (final m in candidates) {
         if (m.role == role &&
@@ -103,23 +153,32 @@ extension LeagueStaff on League {
     }
   }
 
-  /// Computer clubs keep two scouts on the rest of the league, the best
-  /// available. Their wages are not counted: a computer club's budget is not
-  /// the manager's to see.
+  /// Computer clubs pay for their scouts like anyone else: up to three, one
+  /// each for their own players, the rest of the league and the prospects.
+  /// How much of the budget goes on them differs from club to club and year to
+  /// year, and so does how well each club judges players.
   void _computerScouts(Team t) {
     final ops = t.operations;
-    final need = math.max(0, 2 - ops.scouts.length);
-    if (need == 0) return;
-    final employed = {for (final s in ops.scouts) s.id};
-    final options = [
-      for (final s in scoutsFor(t.id))
-        if (!employed.contains(s.id)) s,
-    ]..sort((a, b) => b.stars != a.stars
-        ? b.stars - a.stars
-        : a.id.compareTo(b.id));
-    for (final scout in options.take(need)) {
-      scout.task = ScoutTask.league;
+    if (ops.scouts.isNotEmpty) return;
+    final share = .18 +
+        .17 *
+            Rng.keyed(secret, 'scout-spending:$budgetYear:${t.id}')
+                .nextDouble();
+    var money = math.min(ops.left, (ops.allowance * share).round());
+    final options = [...scoutsFor(t.id)]..sort((a, b) =>
+        b.stars != a.stars ? b.stars - a.stars : a.id.compareTo(b.id));
+    const jobs = [ScoutTask.ownTeam, ScoutTask.league, ScoutTask.prospects];
+    for (final (i, task) in jobs.indexed) {
+      // Enough is kept back for a modest scout in each job still open.
+      final keep = (jobs.length - 1 - i) * scoutWage(1);
+      final scout = options
+          .where((s) => s.wage <= money - keep && !ops.scouts.contains(s))
+          .firstOrNull;
+      if (scout == null) continue;
+      scout.task = task;
       ops.scouts.add(scout);
+      ops.wagesSpent += scout.wage;
+      money -= scout.wage;
     }
   }
 
@@ -144,45 +203,34 @@ extension LeagueStaff on League {
   int allowanceFor(Team t) => allowanceAfterSeason(
       t, standings(), series, config.playoffTeams);
 
-  /// A new budget year. Unspent money lapses; staff stay on, as far as the new
-  /// budget can pay them.
+  /// A new budget year. Unspent money lapses and everyone's year is up:
+  /// computer clubs hire afresh, and managers choose whom to re-sign.
   void _renewBudgets(Map<String, int> allowances) {
     for (final t in teams) {
       final ops = t.operations
         ..allowance = allowances[t.id]!
         ..upgradeSpent = 0
-        ..cashNet = 0;
-      // Computer clubs hire afresh each year, as their budgets change.
-      if (!managed.contains(t.id)) ops.staff.clear();
-      ops.wagesSpent = ops.staff.values.fold(0, (sum, m) => sum + m.wage) +
-          ops.scouts.fold(0, (sum, s) => sum + s.wage);
-      while (ops.left < 0 &&
-          (ops.staff.isNotEmpty || ops.scouts.isNotEmpty)) {
-        // The dearest go first, staff and scouts alike.
-        final people = [
-          for (final m in ops.staff.values)
-            (m.wage, m.name, m.role.label.toLowerCase(),
-                () => ops.staff.remove(m.role)),
-          for (final s in ops.scouts)
-            (s.wage, s.name, 'scout', () => ops.scouts.remove(s)),
-        ];
-        final (wage, name, job, leave) =
-            people.reduce((a, b) => b.$1 > a.$1 ? b : a);
-        leave();
-        ops.wagesSpent -= wage;
-        if (managed.contains(t.id)) {
-          _post(
-              _nextSeasonStart,
-              'The new budget cannot pay $name, your $job, who has left.',
-              t.id);
-        }
+        ..cashNet = 0
+        ..wagesSpent = 0
+        ..expiring.clear();
+      if (!managed.contains(t.id)) {
+        ops.staff.clear();
+        ops.scouts.clear();
+        ops.focus.clear();
+        continue;
       }
-      if (managed.contains(t.id)) {
-        _post(_nextSeasonStart,
-            'Your new yearly budget is ${formatMoney(ops.allowance)}.', t.id,
-            'staff');
-
-      }
+      ops.expiring.addAll([
+        for (final m in ops.staff.values) m.id,
+        for (final s in ops.scouts) s.id,
+      ]);
+      _post(
+          _nextSeasonStart,
+          'Your new yearly budget is ${formatMoney(ops.allowance)}.'
+          '${ops.expiring.isEmpty ? '' : ' Your staff and scouts are out of '
+              'contract: re-sign the ones you want before the season, or they '
+              'leave.'}',
+          t.id,
+          'staff');
     }
   }
 }

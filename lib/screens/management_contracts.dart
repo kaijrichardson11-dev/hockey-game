@@ -387,6 +387,9 @@ class _ExpiringRow extends StatelessWidget {
     if (signed != null) {
       status = 'Re-signed: ${describeTerms(signed)}';
       color = const Color(0xFF66BB6A);
+    } else if (contract.movingOn) {
+      status = 'Moving on after this season. Trade them or lose them.';
+      color = theme.colorScheme.error;
     } else if (contract.letGo) {
       status = 'Leaving when the season ends';
       color = theme.colorScheme.error;
@@ -412,7 +415,8 @@ class _ExpiringRow extends StatelessWidget {
       status: status,
       color: color,
       actions: [
-        if (signed == null) ...[
+        // Someone moving on has nothing left to talk about.
+        if (signed == null && !contract.movingOn) ...[
           TextButton(
             onPressed: () => reportOrder(
                 context, game.setLetGo(player.id, !contract.letGo)),

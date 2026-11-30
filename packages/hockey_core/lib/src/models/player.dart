@@ -211,6 +211,10 @@ class Player {
   /// What a free agent earned before. Public.
   int previousSalary = 0;
 
+  /// The club a free agent chose to leave, which they will not go back to.
+  /// Public, and cleared once free agency closes.
+  String? movedOnFrom;
+
   /// Overall ability from 1 to 99, which only the server knows. In what a
   /// manager is sent, it is the middle of their scouts' estimate, or zero for
   /// someone nobody has watched.

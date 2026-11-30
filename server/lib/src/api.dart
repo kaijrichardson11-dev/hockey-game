@@ -167,7 +167,7 @@ class Api {
         } catch (_) {
           throw ApiError(400, 'That game plan could not be read.');
         }
-        world.submitPlan(teamId, plan);
+        world.submitPlan(teamId, plan, lines: body['lines'] == true);
         return _json({'ok': true});
       case 'POST api/plan/tonight':
         final body = await _body(request);
@@ -252,6 +252,10 @@ class Api {
       case 'POST api/staff/dismiss':
         final body = await _body(request);
         world.dismiss(teamId, _choice(body, 'role', StaffRole.values));
+        return _json({'ok': true});
+      case 'POST api/staff/resign':
+        final body = await _body(request);
+        world.resignStaff(teamId, _field<String>(body, 'id'));
         return _json({'ok': true});
       case 'POST api/facility/upgrade':
         final body = await _body(request);

@@ -448,15 +448,18 @@ class GameController extends ChangeNotifier {
     await poll();
   }
 
-  Future<String?> submitPlan(GamePlan plan) {
+  /// [lines] says the manager has put the lines together.
+  Future<String?> submitPlan(GamePlan plan, {bool lines = false}) {
     final view = league!;
     final problem = validatePlan(view.userTeam, plan);
     if (problem != null) return Future.value(problem);
     // Show the change at once; the server confirms it shortly.
     view.userTeam.plan = plan;
+    if (lines) view.userTeam.linesChosen = true;
     _pendingPlan = plan;
     _changed();
-    return _order(() => api.put('plan', {'plan': plan.toJson()}));
+    return _order(() => api
+        .put('plan', {'plan': plan.toJson(), if (lines) 'lines': true}));
   }
 
   /// Copies the current plan, lets [change] edit it, then submits it.
@@ -570,6 +573,10 @@ class GameController extends ChangeNotifier {
   Future<String?> dismiss(StaffRole role) =>
       _order(() => api.post('staff/dismiss', {'role': role.name}));
 
+  /// Signs a member of staff or a scout whose year is up for another.
+  Future<String?> resignStaff(String id) =>
+      _order(() => api.post('staff/resign', {'id': id}));
+
   Future<String?> upgrade(Facility facility) => _order(
       () => api.post('facility/upgrade', {'facility': facility.name}));
 
@@ -675,12 +682,30 @@ class GameController extends ChangeNotifier {
   /// [tonight], the lines for the next game.
   GamePlan linePlanFor({bool tonight = false}) => tonight
       ? tonightDraft ?? league!.userTeam.tonight ?? league!.userTeam.plan
-      : lineDraft ?? league!.userTeam.plan;
+      : lineDraft ??
+          (league!.userTeam.linesChosen
+              ? league!.userTeam.plan
+              : _benched(league!.userTeam.plan));
+
+  /// [plan] with every line and the goalies empty: how a new club's lines
+  /// start.
+  GamePlan _benched(GamePlan plan) {
+    final empty = plan.copy();
+    for (final group in [empty.forwardLines, empty.defensePairs, [empty.goalies]]) {
+      for (final line in group) {
+        line.fillRange(0, line.length, '');
+      }
+    }
+    return empty;
+  }
 
   GamePlan get linePlan => linePlanFor();
 
   int emptySlotsFor({bool tonight = false}) {
-    final plan = tonight ? tonightDraft : lineDraft;
+    final plan = tonight
+        ? tonightDraft
+        : lineDraft ??
+            (league!.userTeam.linesChosen ? null : linePlanFor());
     if (plan == null) return 0;
     return [
       ...plan.forwardLines,
@@ -713,7 +738,7 @@ class GameController extends ChangeNotifier {
     lineDraft = null;
     final saved = league!.userTeam.plan;
     // Tactics may have changed while the draft was open: keep the latest.
-    return submitPlan(GamePlan(
+    return submitPlan(lines: true, GamePlan(
       forwardLines: next.forwardLines,
       defensePairs: next.defensePairs,
       goalies: next.goalies,

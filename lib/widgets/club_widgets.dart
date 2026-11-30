@@ -42,6 +42,51 @@ class StarRating extends StatelessWidget {
       );
 }
 
+/// The buttons for a member of staff or a scout whose year is up: sign them
+/// for another, or let them go.
+class RenewButtons extends StatelessWidget {
+  const RenewButtons({
+    super.key,
+    required this.name,
+    required this.wage,
+    required this.left,
+    required this.onResign,
+    required this.onRelease,
+  });
+
+  final String name;
+  final int wage;
+
+  /// What is still unspent in the budget.
+  final int left;
+  final Future<void> Function() onResign;
+  final VoidCallback onRelease;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          TextButton(onPressed: onRelease, child: const Text('Let go')),
+          FilledButton(
+            onPressed: wage > left
+                ? null
+                : () async {
+                    final yes = await confirmAction(
+                      context,
+                      title: 'Re-sign $name?',
+                      message: '${formatMoney(wage)} comes out of this '
+                          'year\'s budget.',
+                      action: 'Re-sign',
+                    );
+                    if (yes) await onResign();
+                  },
+            child: Text(wage > left ? 'Cannot afford' : 'Re-sign'),
+          ),
+        ],
+      );
+}
+
 /// Details on the left, a control on the right, or below when there is no
 /// room.
 class ActionRow extends StatelessWidget {

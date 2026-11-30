@@ -179,6 +179,14 @@ class PlayerScreen extends StatelessWidget {
                 if (league.gamesOut(player) > 0)
                   const Text('Currently injured.'),
                 Text('Morale: ${moraleLabel(player.morale)}'),
+                if (player.contract.movingOn)
+                  Text(
+                    'Will move on when this contract ends, and will not '
+                    're-sign.',
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontWeight: FontWeight.w600),
+                  ),
                 if (player.wantsTrade)
                   Text(
                     'Has asked to be traded.',

@@ -49,7 +49,7 @@ part 'league_news.dart';
 
 /// Bump when the generator, simulation or league rules change. Stored results
 /// are unaffected; only a round that was in progress would play out differently.
-const engineVersion = 33;
+const engineVersion = 34;
 
 /// Condition everyone gets back between one game and the next, before staff
 /// and facilities add to it.
@@ -151,6 +151,12 @@ class League {
       league._buildSeason(config.firstRoundDelayMinutes * minute);
       league._newDraftClass();
       league._addClubProspects();
+      for (final team in league.teams) {
+        league._chooseWhoMovesOn(team, 0);
+      }
+    }
+    for (final team in league.teams) {
+      league._assistantLines(team);
     }
     return league;
   }

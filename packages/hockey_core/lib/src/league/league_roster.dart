@@ -29,6 +29,23 @@ extension LeagueRoster on League {
         level: poor ? 40 : 55,
       )..asking = const ContractTerms(minSalary, 2));
 
+  /// Picks [t]'s lines the way its assistant coach would, going by how the club
+  /// sees its players. Tactics and resting rules stay as they are.
+  void _assistantLines(Team t) {
+    final picked = autoPlan(t, round: currentRound?.index ?? 0);
+    t.plan = GamePlan(
+      forwardLines: picked.forwardLines,
+      defensePairs: picked.defensePairs,
+      goalies: picked.goalies,
+      powerPlay: picked.powerPlay,
+      penaltyKill: picked.penaltyKill,
+      roles: picked.roles,
+      shootout: picked.shootout,
+      tactics: t.plan.tactics,
+      automation: t.plan.automation,
+    );
+  }
+
   /// Fits a club's lines to its roster after players have come and gone.
   /// [heirs] says who takes over a departed player's places. Computer clubs
   /// simply pick their best again.
@@ -204,7 +221,7 @@ extension LeagueRoster on League {
       var score = 0.0;
       for (final p in t.roster) {
         final saved = payroll(t) - payrollAfterCut(t, p);
-        final talent = math.max(1, p.overall - 45);
+        final talent = math.max(1, p.rank - 45);
         final value = saved / (talent * talent);
         if (value > score) {
           worst = p;

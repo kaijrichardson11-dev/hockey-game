@@ -29,8 +29,8 @@ void main() {
     }
     for (final p in league.team('t1').roster) {
       expect(league.reportOn('t0', p), isNull);
-      // A computer club goes by what its players really are.
-      expect(p.rank, p.overall);
+      // A computer club goes by its own scouts, not by the truth.
+      expect(p.rank, p.report!.mid);
     }
     for (final p in league.freeAgents) {
       expect(league.reportOn('t0', p), isNull);

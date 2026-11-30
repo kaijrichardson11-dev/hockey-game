@@ -8,6 +8,8 @@
 #
 #   powershell -File tool\deploy.ps1 -CheckOnly           look, change nothing
 #   powershell -File tool\deploy.ps1 -Name update-36      deploy (asks first)
+#   powershell -File tool\deploy.ps1 -ResetLeague         deploy and start the
+#       league over, keeping the accounts. Erases the league for everyone.
 #
 # Run the tests first (tool\test.ps1). See docs\running-the-game.md.
 [CmdletBinding()]
@@ -25,6 +27,8 @@ param(
     [switch]$SkipNoticeCheck,
     # Restart even though a game may be on. It is then played again.
     [switch]$Force,
+    # After the backup, erase the league (accounts are kept) before restarting.
+    [switch]$ResetLeague,
     [switch]$CheckOnly,
     # Do not ask before restarting.
     [switch]$Yes
@@ -83,9 +87,21 @@ function Get-GameStatus {
     $Matches[1] | ConvertFrom-Json
 }
 
-function Assert-SafeToRestart($status) {
-    if (-not $status.safeToRestart -and -not $Force) {
-        Stop-With 'a game may be on. Wait a few minutes and try again (or pass -Force). Nothing was changed.'
+# A game takes only a few minutes, so wait for one to finish rather than give
+# up, looking often enough to catch a short break between games.
+function Wait-ForSafeRestart($status) {
+    # A league about to be erased has no game worth waiting for.
+    if ($Force -or $ResetLeague) { return }
+    $until = (Get-Date).AddMinutes(30)
+    if (-not $status.safeToRestart) {
+        Write-Host 'A game may be on. Waiting for it to finish...'
+    }
+    while (-not $status.safeToRestart) {
+        if ((Get-Date) -ge $until) {
+            Stop-With 'games were still being played after 30 minutes. Try again later (or pass -Force). Nothing was changed.'
+        }
+        Start-Sleep -Seconds 15
+        $status = Get-GameStatus
     }
 }
 
@@ -118,14 +134,15 @@ if ($CheckOnly) { Write-Host 'Check only: nothing was changed.'; exit 0 }
 
 if ($hasGame) {
     # With no server running there is no game to interrupt.
-    if ($running.Count) { Assert-SafeToRestart $status }
+    if ($running.Count) { Wait-ForSafeRestart $status }
     if (-not $SkipNoticeCheck -and $status.newestNotice -le $status.noticesSent) {
         Stop-With 'there is no new update notice. Add one to packages\hockey_core\lib\src\updates.dart (every change players can see needs one), or pass -SkipNoticeCheck.'
     }
 }
 if (Test-Path $backup) { Stop-With "the backup folder $backup already exists. Choose another -Name." }
 if (-not $Yes) {
-    $answer = Read-Host "Restart the game on port $Port? It is offline for a short while. Type yes to go on"
+    $erase = if ($ResetLeague) { ' THIS ERASES THE LEAGUE (accounts are kept).' } else { '' }
+    $answer = Read-Host "Restart the game on port $Port?$erase It is offline for a short while. Type yes to go on"
     if ($answer -ne 'yes') { Stop-With 'not confirmed. Nothing was changed.' }
 }
 
@@ -141,7 +158,7 @@ if (-not $SkipBuild) {
         Stop-With 'the web build failed. The game was not touched.'
     }
     # Someone may have started a game while it was building.
-    if ($hasGame -and @(Get-GameProcess).Count) { Assert-SafeToRestart (Get-GameStatus) }
+    if ($hasGame -and @(Get-GameProcess).Count) { Wait-ForSafeRestart (Get-GameStatus) }
 }
 
 # ---- 3. stop only the game server
@@ -179,6 +196,14 @@ try {
         if ($hadWeb) { Rename-Item $WebDir (Split-Path -Leaf $previous) }
         Rename-Item $next (Split-Path -Leaf $WebDir)
         Write-Host "New web app in place.$(if ($hadWeb) { " The old one is in $previous" })"
+    }
+    # Last, and only once the backup above has been checked.
+    if ($ResetLeague) {
+        Push-Location $server
+        try { $said = & $dart run bin/reset_league.dart --yes --data $DataDir }
+        finally { Pop-Location }
+        if ($LASTEXITCODE -ne 0) { throw "the league was not reset: $said" }
+        Write-Host ($said | Select-Object -Last 1)
     }
 } catch {
     $problem = $_

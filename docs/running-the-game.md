@@ -87,6 +87,7 @@ starts the server again. Check the public address yourself afterwards.
 | Switch | When |
 | --- | --- |
 | `-SkipBuild` | The app has not changed, or only to start the server again |
+| `-ResetLeague` | **Erases the league** and keeps the accounts, after the backup |
 | `-SkipNoticeCheck` | Nothing players can see has changed |
 | `-Force` | Restart although a game may be on. That game is played again |
 | `-Yes` | Do not ask before restarting |
@@ -125,14 +126,18 @@ hidden rating and the password hashes, so keep backups private. Git ignores
 
 **This erases the league for everyone.** Only do it when you mean to.
 
-1. Stop the game server, and copy `server\data` somewhere safe.
-2. In `hockey.db`, delete all rows from `results`, `commands` and `world`,
-   delete the `commands` row in `sqlite_sequence`, and set `team_id` and `offer`
-   to NULL in `accounts`.
-3. Start the server. It creates a new league, and everyone builds a club again.
+```powershell
+powershell -File tool\deploy.ps1 -ResetLeague -SkipBuild -SkipNoticeCheck -Name before-reset
+```
 
-Try it on a copy of the data first. To remove the accounts as well, delete the
-whole `server\data` folder instead.
+It stops the server, backs up `server\data`, erases the league but keeps the
+accounts (`server/bin/reset_league.dart`), and starts the server, which makes a
+new league. Everyone builds a club again. Add it to an ordinary deploy to put an
+update live and start over at once.
+
+Try it on a spare copy of the data first (see
+[Trying the script safely](#deploy-an-update)). To remove the accounts as well,
+stop the server and delete the whole `server\data` folder instead.
 
 ## What is saved
 

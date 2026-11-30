@@ -13,6 +13,8 @@ param(
     [ValidateSet('all', 'rules', 'server', 'app')]
     [string]$Suite = 'all'
 )
+# Test names can have characters the console would otherwise garble.
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $root = Split-Path -Parent $PSScriptRoot
 $flutterHome = if ($env:HOCKEY_FLUTTER) { $env:HOCKEY_FLUTTER } else { Join-Path $env:USERPROFILE 'flutter' }
 $flutter = Join-Path $flutterHome 'bin\flutter.bat'

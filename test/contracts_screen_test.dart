@@ -38,8 +38,12 @@ void main() {
 
       final team = server.league.team('t0');
       final cap = server.league.config.salaryCap;
-      final expiring = team.roster.where((p) => p.contract.unsigned).toList()
+      // Anyone moving on has nothing to negotiate.
+      final expiring = team.roster
+          .where((p) => p.contract.unsigned && !p.contract.movingOn)
+          .toList()
         ..sort((a, b) => b.overall.compareTo(a.overall));
+      final leaver = team.roster.firstWhere((p) => p.contract.movingOn);
       final player = expiring.firstWhere(
           (p) => validateOffer(team, p, p.asking!, cap) == null);
       final other = expiring.firstWhere((p) => p.id != player.id);
@@ -57,6 +61,11 @@ void main() {
         await tester.ensureVisible(finder);
         await tester.pump(const Duration(milliseconds: 300));
       }
+
+      await show(row(leaver));
+      expect(inRow(leaver, 'Moving on after this season. Trade them or lose '
+          'them.'), findsOneWidget);
+      expect(inRow(leaver, 'Make an offer'), findsNothing);
 
       // Make an offer without knowing their price.
       await show(inRow(player, 'Make an offer'));

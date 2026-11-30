@@ -110,6 +110,18 @@ class _BudgetPanel extends StatelessWidget {
           const SizedBox(height: 4),
           Text('Pays for staff, scouts and facilities.',
               style: theme.textTheme.bodySmall),
+          if (ops.expiring.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                '${ops.expiring.length == 1 ? 'One contract is' : '${ops.expiring.length} contracts are'} '
+                'up. Re-sign anyone you want to keep before the season '
+                'starts, or they leave.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                    fontWeight: FontWeight.w700),
+              ),
+            ),
           const SizedBox(height: 10),
           Wrap(spacing: 12, runSpacing: 8, children: [
             effect('+${ops.recoveryBonus.toStringAsFixed(1)}',
@@ -172,11 +184,27 @@ class _RolePanel extends StatelessWidget {
             const ActionRow(children: [Text('Nobody has the job.')])
           else
             ActionRow(
-              action: TextButton(
-                  onPressed: () => dismiss(holder),
-                  child: const Text('Let go')),
+              action: ops.expiring.contains(holder.id)
+                  ? RenewButtons(
+                      name: holder.name,
+                      wage: holder.wage,
+                      left: ops.left,
+                      onResign: () async {
+                        if (context.mounted) {
+                          await reportOrder(
+                              context, game.resignStaff(holder.id));
+                        }
+                      },
+                      onRelease: () => dismiss(holder),
+                    )
+                  : TextButton(
+                      onPressed: () => dismiss(holder),
+                      child: const Text('Let go')),
               children: [
-                Text('Working for you: ${holder.name}',
+                Text(
+                    ops.expiring.contains(holder.id)
+                        ? 'Contract up: ${holder.name}'
+                        : 'Working for you: ${holder.name}',
                     style: theme.textTheme.titleSmall),
                 StarRating(holder.stars),
                 Text('${formatMoney(holder.wage)} a year',

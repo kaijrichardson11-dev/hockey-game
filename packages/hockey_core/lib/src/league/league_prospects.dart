@@ -219,13 +219,13 @@ extension LeagueProspects on League {
   /// Computer clubs call up whoever is clearly better than their depth.
   void _computerCallUps(Team t) {
     final ready = [...t.prospects]
-      ..sort((a, b) => a.overall != b.overall
-          ? b.overall.compareTo(a.overall)
+      ..sort((a, b) => a.rank != b.rank
+          ? b.rank.compareTo(a.rank)
           : a.id.compareTo(b.id));
     for (final p in ready) {
       final out = makesWay(t, p);
       if (out != null &&
-          p.overall >= out.overall + 2 &&
+          p.rank >= out.rank + 2 &&
           validateCallUp(t, p, config.salaryCap, phase) == null) {
         _callUp(t, p.id, _nextSeasonStart);
       }

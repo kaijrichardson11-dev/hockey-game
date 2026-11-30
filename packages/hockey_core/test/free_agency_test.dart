@@ -151,8 +151,11 @@ void main() {
           validateBid(league.team(id), league.freeAgents, const {}, p, t,
               cap) ==
           null;
-      final player = league.freeAgents.firstWhere(
-          (p) => fits('t0', p, _max(p, cap)) && fits('t1', p, _max(p, cap)));
+      // A player whose price leaves room to bid well above it.
+      final player = league.freeAgents.firstWhere((p) =>
+          p.asking!.salary * 1.6 < maxSalary(cap) &&
+          fits('t0', p, _max(p, cap)) &&
+          fits('t1', p, _max(p, cap)));
       // Above anything a computer club would offer.
       final high = _max(player, cap);
       final low = ContractTerms(high.salary - salaryStep, high.years);
@@ -372,6 +375,6 @@ void main() {
 
 /// The most a computer club could never match, at the length wanted.
 ContractTerms _max(Player p, int cap) => ContractTerms(
-    ((p.asking!.salary * 1.25 / salaryStep).round() * salaryStep)
+    ((p.asking!.salary * 1.6 / salaryStep).round() * salaryStep)
         .clamp(minSalary, maxSalary(cap)),
     p.asking!.years);

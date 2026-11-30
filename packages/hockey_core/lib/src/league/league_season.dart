@@ -18,6 +18,10 @@ extension LeagueSeason on League {
       _botTrades(round, closedAt);
       final played = round.index + 1;
       if (played % roundsPerWeek == 0) {
+        // Computer clubs pick again as their scouts learn more.
+        for (final t in teams) {
+          if (!managed.contains(t.id)) _reline(t);
+        }
         _publishNewsletter(played ~/ roundsPerWeek, closedAt);
       }
     }
@@ -151,6 +155,7 @@ extension LeagueSeason on League {
     phase = SeasonPhase.finalCuts;
     for (final t in teams) {
       _forceCuts(t);
+      _lapseStaff(t);
     }
     for (final t in teams) {
       t.record = TeamRecord();
@@ -169,6 +174,9 @@ extension LeagueSeason on League {
       _computerCallUps(t);
       // Players have changed over the summer, so computer clubs pick again.
       _reline(t);
+    }
+    for (final t in teams) {
+      _chooseWhoMovesOn(t, _nextSeasonStart);
     }
     for (final t in teams) {
       if (managed.contains(t.id)) _projectSeason(t, _nextSeasonStart);

@@ -102,21 +102,23 @@ double offerAppeal(Player player, ContractTerms offer) {
 }
 
 /// What a computer club bids for a free agent when it can spend [room], or
-/// null if it cannot get close to the asking price. A club with a lot of room
-/// to fill pays more.
+/// null if it has too little. It does not know what the player is asking: it
+/// bids around the going rate for someone as good as its scouts take them to
+/// be, [seen]. A club with a lot of room to fill pays more.
 ContractTerms? computerBid(String secret, int season, String teamId,
     Player player, int room, int salaryCap,
-    {bool flush = false}) {
-  final asking = player.asking!;
+    {required int seen, bool flush = false}) {
   final rng = Rng.keyed(secret, 'bid:$season:$teamId:${player.id}');
-  final wanted = _toStep(asking.salary *
+  final worth = marketSalary(seen, player.age) * 1.08;
+  final wanted = _toStep(worth *
           (.97 + rng.nextDouble() * .13) *
           (flush ? 1.08 : 1))
       .clamp(minSalary, maxSalary(salaryCap));
+  final years = preferredYears(player.age);
   final most = room ~/ salaryStep * salaryStep;
-  if (wanted <= most) return ContractTerms(wanted, asking.years);
-  if (most < minSalary || most < asking.salary * .97) return null;
-  return ContractTerms(most, asking.years);
+  if (wanted <= most) return ContractTerms(wanted, years);
+  if (most < minSalary || most < worth * .97) return null;
+  return ContractTerms(most, years);
 }
 
 /// How many wasted offers [player] will sit through this season: 3 to 5, and

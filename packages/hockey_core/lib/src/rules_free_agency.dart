@@ -78,6 +78,9 @@ String? validateBid(
     Player player,
     ContractTerms terms,
     int cap) {
+  if (player.movedOnFrom == team.id) {
+    return '${player.name} chose to move on, and will not come back.';
+  }
   if (terms.years < 1 || terms.years > maxContractYears) {
     return 'Contracts run for 1 to $maxContractYears seasons.';
   }

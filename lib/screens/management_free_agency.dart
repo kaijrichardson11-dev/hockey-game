@@ -132,6 +132,8 @@ class _FreeAgentRow extends StatelessWidget {
     final game = GameScope.of(context);
     final bid = game.league!.bids[player.id];
     final theme = Theme.of(context);
+    // Someone who chose to leave your club will not come back to it.
+    final leftYou = player.movedOnFrom == game.league!.userTeamId;
 
     return _PlayerRow(
       key: ValueKey('free-${player.id}'),
@@ -139,7 +141,11 @@ class _FreeAgentRow extends StatelessWidget {
       teamId: null,
       detail: '${player.role.label}  •  earned '
           '${formatMoney(player.previousSalary)}',
-      status: bid == null ? 'No bid from you' : 'Your bid: ${describeTerms(bid)}',
+      status: leftYou
+          ? 'Chose to move on from your club'
+          : bid == null
+              ? 'No bid from you'
+              : 'Your bid: ${describeTerms(bid)}',
       color: bid == null
           ? theme.colorScheme.onSurfaceVariant
           : const Color(0xFF66BB6A),
@@ -150,13 +156,14 @@ class _FreeAgentRow extends StatelessWidget {
                 reportOrder(context, game.withdrawBid(player.id)),
             child: const Text('Withdraw'),
           ),
-        FilledButton.tonal(
-          onPressed: () => showDialog<void>(
-            context: context,
-            builder: (_) => BidDialog(playerId: player.id),
+        if (!leftYou)
+          FilledButton.tonal(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => BidDialog(playerId: player.id),
+            ),
+            child: Text(bid == null ? 'Bid' : 'Change bid'),
           ),
-          child: Text(bid == null ? 'Bid' : 'Change bid'),
-        ),
       ],
     );
   }

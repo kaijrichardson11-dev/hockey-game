@@ -65,10 +65,13 @@ extension LeagueTrading on League {
   }
 
   /// What [teamId]'s scouts make of [p]: the middle of their estimate. Until a
-  /// scout has watched someone, the club goes by what their contract suggests.
+  /// scout has watched someone, the club goes by what their contract suggests,
+  /// or for a free agent, by what they earned before.
   double _clubEstimate(String teamId, Player p) {
     final report = reportOn(teamId, p);
-    return report == null ? salaryGuess(p) : report.mid.toDouble();
+    if (report != null) return report.mid.toDouble();
+    return salaryGuess(
+        p, freeAgents.contains(p) ? math.max(minSalary, p.previousSalary) : null);
   }
 
   /// Proposes sending [give] to [otherId] for [get]. A computer club answers at

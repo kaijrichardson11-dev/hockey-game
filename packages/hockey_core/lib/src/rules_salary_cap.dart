@@ -51,6 +51,9 @@ String? validateOffer(
   if (contract.extension != null) {
     return '${player.name} has already signed a new deal.';
   }
+  if (contract.movingOn) {
+    return '${player.name} has decided to move on after this season.';
+  }
   if (player.refusesToResign) {
     return '${player.name} is too unhappy to talk about a new deal.';
   }

@@ -105,6 +105,9 @@ extension LeagueDraft on League {
     _newDraftClass();
     _addClubProspects();
     _buildSeason(worldMs + config.roundInterval);
+    for (final t in teams) {
+      _chooseWhoMovesOn(t, worldMs);
+    }
     _post(
         worldMs,
         'The starting draft is over. Season $season starts soon.',

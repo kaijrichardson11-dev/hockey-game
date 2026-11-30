@@ -7,13 +7,17 @@ part of 'league.dart';
 /// read if it cannot be done, and only then returns an order. The change itself is
 /// made by applyCommand, in league_commands.dart.
 extension LeagueOrders on League {
-  Map<String, dynamic> submitPlan(String teamId, GamePlan plan) {
+  /// Saves [teamId]'s usual plan. [lines] says the manager put the lines
+  /// together, rather than only changing tactics or resting rules.
+  Map<String, dynamic> submitPlan(String teamId, GamePlan plan,
+      {bool lines = false}) {
     final problem = validatePlan(team(teamId), plan);
     if (problem != null) throw ArgumentError(problem);
     return _order({
       'type': 'plan',
       'team': teamId,
       'plan': jsonDecode(jsonEncode(plan.toJson())),
+      if (lines) 'lines': true,
     });
   }
 

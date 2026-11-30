@@ -64,6 +64,12 @@ choose from. That still works for them.)
 ## Players and lines
 
 - **Squads** are 24: 13 forwards, 9 defensemen, 2 goalies.
+- A manager **starts with everyone on the bench** and builds the lines
+  themselves; Start game waits until they have. If a game starts by itself
+  first, the assistant coach picks, going by the club's own scouts.
+- **Computer clubs** pick lines, sign and cut players going by their own
+  scouts too. They pay for scouts from their budgets, so some judge players
+  better than others.
 - **Overall ratings** run from 1 to 99. Managers never see anyone's exact
   overall, only their scouts' estimates.
 - **Roles** are shown as icons that explain themselves when clicked; the role
@@ -73,18 +79,25 @@ choose from. That still works for them.)
   The lines screen deliberately does not say why. It counts how the roles pair
   up and how well the group does its line's job: line 1 scores, line 2 plays both
   ways, line 3 brings energy; pair 1 drives play, pair 2 is steady, pair 3 is
-  physical and simple.
+  physical and simple. **It matters a lot:** in testing, arranging the same
+  players for high line scores won 70% of games and for low ones 37%, against
+  51% for just putting the best players first. That swing is worth about as much
+  as every player being 4 points better.
 - **Out of position:** each forward not in their own spot (LW, C or RW) takes 3
   points off the line's score. In games it costs only a little.
 - **Team roles:** a captain, two assistants, a power-play quarterback and a
   penalty-kill anchor. Power plays and penalty kills are otherwise picked
   automatically.
-- **Tiredness** costs little until about 50%; below that it bites, and players
-  are rested automatically. A skater loses about 0.78 for each minute played
-  (some faster or slower on a given night) and gets 13.5 back between games,
-  plus staff and facility bonuses. **Iron Man** defensemen tire more slowly.
-- **Goalies** have no styles. A full game costs 28 condition, and they play
-  better above 85. A tired starter gives way to a fresher backup.
+- **Tiredness matters.** A skater at 75% condition plays 3% worse, at 50% 6%
+  worse and at 30% nearly 12% worse. In testing, a whole team at 75% won 43% of
+  games, at 50% 37% and at 30% 25%. Players below 50% are rested automatically,
+  and you can rest them sooner. A skater loses about 0.78 for each minute
+  played (some faster or slower on a given night) and gets 13.5 back between
+  games, plus staff and facility bonuses. **Iron Man** defensemen tire more
+  slowly.
+- **Goalies** have no styles. A full game costs 28 condition. They play better
+  above 85 and worse below it (about 12% worse at 50). A tired starter gives way
+  to a fresher backup.
 
 ## Contracts and the salary cap
 
@@ -104,6 +117,10 @@ choose from. That still works for them.)
 - Players of 31 or under who held their level expect at least 10% more, unless
   they are happy at the club.
 - **Re-sign automatically** overpays by about 15%. "Let go" leaves someone out.
+- Each season **one or two players at every club decide to move on** when their
+  contract ends, however well the club is doing; unhappy ones are likeliest.
+  You are told as the season starts, so you can trade them. They will not
+  re-sign, and will not take a free agent offer from the club they left.
 
 ## Free agency
 
@@ -133,11 +150,17 @@ choose from. That still works for them.)
 
 - Each club has a **yearly budget** for staff, scouts and facilities, separate
   from the salary cap. Unspent money lapses.
-- It is $6.0M, plus up to $2.0M for the regular season finish, $500K for each
-  playoff series won, $500K for the title and $450K for each arena level above
+- It is $6.0M, plus up to $1.2M for the regular season finish, $300K for each
+  playoff series won, $500K for the title and $300K for each arena level above
   the first.
 - **Staff** (head coach, trainer, doctor) have 1 to 5 stars. Hiring costs a full
-  year's pay. Each season 10% to 40% of staff leave.
+  year's pay: coaches $500K, $1.1M, $2.1M, $5.4M and $8.0M; trainers and
+  doctors $350K, $750K, $1.5M, $5.2M and $7.5M. A first budget pays for three
+  3-star staff, but a 4-star in any job leaves too little for the other two.
+- **Contracts last one year.** When free agency opens, re-sign the staff and
+  scouts you want to keep, at a year's pay; the rest leave when the season
+  starts. Each season 10% to 40% of staff leave anyway.
+- **Facility upgrades** cost $2.0M, $3.0M, $4.5M and $6.0M.
 - **Facilities** (arena, training centre, medical centre) go from level 1 to 5.
   There is no upkeep.
 - At most, a five-star coach adds 1% to players in games; trainer and training
@@ -150,7 +173,7 @@ choose from. That still works for them.)
 - Six minor leagues. Each season brings **96 prospects**, aged 17 to 19. Their
   statistics are public; their ratings are not. Each club also gains three
   prospects of its own as a season begins.
-- Up to **5 scouts** ($100K to $800K for 1 to 5 stars, 8 on offer each year),
+- Up to **5 scouts** ($250K to $2.8M for 1 to 5 stars, 8 on offer each year),
   each watching one of: **prospects**, **our players** or **other teams**.
 - After each round a scout watches one player for each star. **Scout now** and
   **priority** move a player up.

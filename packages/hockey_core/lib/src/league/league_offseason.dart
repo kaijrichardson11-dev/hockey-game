@@ -13,8 +13,8 @@ extension LeagueOffseason on League {
     final expiring = [
       for (final p in t.roster)
         if (p.contract.expiring) p
-    ]..sort((a, b) => b.overall != a.overall
-        ? b.overall.compareTo(a.overall)
+    ]..sort((a, b) => b.rank != a.rank
+        ? b.rank.compareTo(a.rank)
         : a.id.compareTo(b.id));
     for (final p in t.roster) {
       if (!p.contract.expiring) p.contract.years--;
@@ -41,6 +41,7 @@ extension LeagueOffseason on League {
       if (terms == null &&
           auto &&
           !p.contract.letGo &&
+          !p.contract.movingOn &&
           !p.refusesToResign) {
         // Signing for a manager costs more than negotiating would have.
         final asking = managed.contains(t.id)
@@ -69,25 +70,29 @@ extension LeagueOffseason on League {
     }
 
     for (final gone in departed) {
-      final callUp = generateCallUp(
+      // Attached straight away, like every new player, so that their club
+      // judges them by its scouts from the start.
+      final callUp = _attach(generateCallUp(
         secret: secret,
         key: '$season:${gone.id}',
         position: gone.position,
         team: t,
         teams: teams,
         vault: _vault,
-      );
+      ));
       t.roster[t.roster.indexOf(gone)] = callUp;
+      final chose = gone.contract.movingOn;
       gone
         ..previousSalary = gone.contract.salary
+        ..movedOnFrom = chose ? t.id : null
         ..contract = Contract(minSalary, 1);
       _freshStart(gone);
       freeAgents.add(gone);
       if (managed.contains(t.id)) {
         _post(
             _nextSeasonStart,
-            '${gone.name} left the club and is a free agent. ${callUp.name} '
-            'was called up to hold the spot.',
+            '${gone.name} ${chose ? 'moved on' : 'left the club'} and is a free '
+            'agent. ${callUp.name} was called up to hold the spot.',
             t.id);
       }
     }
@@ -327,6 +332,8 @@ extension LeagueOffseason on League {
       final floor = lowestAppeal(secret, season, player);
       final offers = <(Team, ContractTerms)>[];
       for (final t in teams) {
+        // Nobody goes back to the club they chose to leave.
+        if (player.movedOnFrom == t.id) continue;
         final ContractTerms? offer;
         if (managed.contains(t.id)) {
           offer = bids[t.id]?[player.id];
@@ -334,8 +341,8 @@ extension LeagueOffseason on League {
           final out = replaceable(t, player.position, arrived).firstOrNull;
           // A club with money to spare takes any step up, and pays for it.
           final flush = payroll(t) < config.salaryCap * .92;
-          offer = out == null ||
-                  player.overall < out.overall + (flush ? 0 : 2)
+          final seen = _clubEstimate(t.id, player).round();
+          offer = out == null || seen < out.rank + (flush ? 0 : 2)
               ? null
               : computerBid(
                   secret,
@@ -344,6 +351,7 @@ extension LeagueOffseason on League {
                   player,
                   config.salaryCap - payroll(t) + out.contract.salary,
                   config.salaryCap,
+                  seen: seen,
                   flush: flush);
         }
         if (offer != null) offers.add((t, offer));
@@ -386,7 +394,9 @@ extension LeagueOffseason on League {
         player.number = [for (var n = 2; n < 99; n++) n]
             .firstWhere((n) => !numbers.contains(n));
       }
-      player.contract = Contract(terms.salary, terms.years);
+      player
+        ..contract = Contract(terms.salary, terms.years)
+        ..movedOnFrom = null;
       _freshStart(player, 65);
       club.roster.add(player);
       arrived.add(player.id);

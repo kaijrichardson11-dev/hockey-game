@@ -60,6 +60,7 @@ extension LeagueSaving on League {
       'roleSet': _roleSet,
       'ratingScale': 2,
       'squadShape': 2,
+      'movingOn': 1,
       'draft': draft?.toJson(),
       'freeAgents': [
         for (final p in freeAgents)
@@ -483,11 +484,24 @@ League _restoreLeague(
       maps(state['teamSeasons'] ?? const []).map(TeamSeason.fromJson));
   league.hallOfFame.addAll(
       maps(state['hallOfFame'] ?? const []).map(HallOfFameEntry.fromJson));
-  // Computer clubs from before they scouted hire their scouts now.
-  for (final t in league.teams) {
-    if (!league.managed.contains(t.id)) league._computerScouts(t);
+  // Computer clubs from before they scouted hire their scouts now. Newer
+  // saves are loaded as they are, even if a club has no scouts.
+  if (!state.containsKey('movingOn')) {
+    for (final t in league.teams) {
+      if (!league.managed.contains(t.id)) league._computerScouts(t);
+    }
   }
   league._attachScouting();
   league._refreshAskingPrices();
+  // A season already under way, from before players chose to move on, has
+  // them choose now, while contracts are still to be settled.
+  if (!state.containsKey('movingOn') &&
+      league.phase != SeasonPhase.freeAgency &&
+      league.phase != SeasonPhase.finalCuts &&
+      !(league.draft?.starting ?? false)) {
+    for (final t in league.teams) {
+      league._chooseWhoMovesOn(t, league.worldMs);
+    }
+  }
   return league;
 }

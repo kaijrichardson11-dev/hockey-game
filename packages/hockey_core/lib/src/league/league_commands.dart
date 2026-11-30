@@ -10,7 +10,6 @@ extension LeagueCommands on League {
   Map<String, dynamic> _order(Map<String, dynamic> body) {
     final command = {'t': worldMs, ...body};
     applyCommand(command);
-    _attachScouting();
     return command;
   }
 
@@ -35,9 +34,16 @@ extension LeagueCommands on League {
         team(teamId).operations
           ..staff.clear()
           ..scouts.clear()
+          ..expiring.clear()
           ..wagesSpent = 0;
+        // Their lines are theirs to put together, starting from the bench.
+        // Until then their assistant coach picks, by the club's own scouting.
+        _attachScouting();
+        _assistantLines(team(teamId));
+        team(teamId).linesChosen = false;
         _post(worldMs, 'Welcome, GM. Check your lines before the next game.',
             teamId, 'lines');
+        _announceMovingOn(team(teamId), worldMs);
         // Before the first game of a season, the new manager gets the projection
         // straight away.
         if (phase == SeasonPhase.regular &&
@@ -62,6 +68,7 @@ extension LeagueCommands on League {
         // A game under way keeps the plan it started with.
         team(teamId).plan =
             GamePlan.fromJson((c['plan'] as Map).cast<String, dynamic>());
+        if (c['lines'] == true) team(teamId).linesChosen = true;
       case 'tonight':
         final plan = c['plan'] as Map?;
         team(teamId).tonight =
@@ -145,10 +152,16 @@ extension LeagueCommands on League {
             candidatesFor(teamId)
                 .firstWhere((m) => m.id == c['candidate']));
       case 'dismiss':
-        team(teamId)
-            .operations
-            .staff
-            .remove(StaffRole.values.byName(c['role'] as String));
+        final ops = team(teamId).operations;
+        final gone = ops.staff.remove(
+            StaffRole.values.byName(c['role'] as String));
+        if (gone != null) ops.expiring.remove(gone.id);
+      case 'resignStaff':
+        final ops = team(teamId).operations;
+        final id = c['id'] as String;
+        ops
+          ..wagesSpent += _wageOf(ops, id)!
+          ..expiring.remove(id);
       case 'upgrade':
         _upgrade(team(teamId).operations,
             Facility.values.byName(c['facility'] as String));
@@ -167,6 +180,7 @@ extension LeagueCommands on League {
             .operations
             .focus
             .removeWhere((f) => f.scoutId == c['scout']);
+        team(teamId).operations.expiring.remove(c['scout']);
       case 'scoutNow':
         final ops = team(teamId).operations;
         final best = _bestScout(ops);
@@ -198,6 +212,9 @@ extension LeagueCommands on League {
       default:
         throw FormatException('Unknown command ${c['type']}');
     }
+    // Here rather than in [_order], so that replaying an order after a restart
+    // leaves exactly the league it did the first time.
+    _attachScouting();
     revision++;
   }
 }

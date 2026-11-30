@@ -110,6 +110,11 @@ extension LeagueClock on League {
         }
       }
     }
+    // A manager who has not put lines together gets the assistant coach's
+    // latest picks, which improve as the scouts learn.
+    for (final t in teams) {
+      if (managed.contains(t.id) && !t.linesChosen) _assistantLines(t);
+    }
     ready.clear();
     // Fixed now, so that a club claimed mid-round cannot start a second game
     // alongside one in progress.

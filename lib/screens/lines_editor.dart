@@ -128,15 +128,22 @@ class LinesEditor extends StatelessWidget {
               child: Row(children: [
                 Expanded(
                   child: Text(
-                    '$empty empty ${empty == 1 ? 'spot' : 'spots'}. Not saved '
-                    'until filled; your last full lineup still plays.',
+                    !tonight && !game.league!.userTeam.linesChosen
+                        ? 'Your lines are yours to build: drag players onto '
+                            'them. $empty ${empty == 1 ? 'spot' : 'spots'} left. '
+                            'Until then, your assistant coach picks for any '
+                            'game, going by your scouts.'
+                        : '$empty empty ${empty == 1 ? 'spot' : 'spots'}. Not '
+                            'saved until filled; your last full lineup still '
+                            'plays.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
-                TextButton(
-                    onPressed: () =>
-                        game.discardLineDraft(tonight: tonight),
-                    child: const Text('Undo')),
+                if ((tonight ? game.tonightDraft : game.lineDraft) != null)
+                  TextButton(
+                      onPressed: () =>
+                          game.discardLineDraft(tonight: tonight),
+                      child: const Text('Undo')),
               ]),
             ),
           ),

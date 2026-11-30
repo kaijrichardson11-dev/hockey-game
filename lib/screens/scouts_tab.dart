@@ -90,11 +90,28 @@ class ScoutsSection extends StatelessWidget {
                   children: [
                     const Divider(height: 1),
                     ActionRow(
-                      action: TextButton(
-                          onPressed: () => release(s),
-                          child: const Text('Let go')),
+                      action: ops.expiring.contains(s.id)
+                          ? RenewButtons(
+                              name: s.name,
+                              wage: s.wage,
+                              left: ops.left,
+                              onResign: () async {
+                                if (context.mounted) {
+                                  await reportOrder(
+                                      context, game.resignStaff(s.id));
+                                }
+                              },
+                              onRelease: () => release(s),
+                            )
+                          : TextButton(
+                              onPressed: () => release(s),
+                              child: const Text('Let go')),
                       children: [
-                        Text(s.name, style: theme.textTheme.titleSmall),
+                        Text(
+                            ops.expiring.contains(s.id)
+                                ? '${s.name}  •  contract up'
+                                : s.name,
+                            style: theme.textTheme.titleSmall),
                         StarRating(s.stars),
                         Text('${formatMoney(s.wage)} a year  •  ${pace(s)}',
                             style: theme.textTheme.bodySmall),

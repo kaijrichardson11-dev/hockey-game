@@ -13,16 +13,24 @@ const maxFacilityLevel = 5;
 /// What every club gets each year, before anything it has earned.
 const baseAllowance = 6000;
 
-/// What each arena level above the first adds to next year's budget.
-const arenaBonusPerLevel = 450;
+/// The most a top regular season finish adds to next year's budget, what each
+/// playoff series won adds, and what the title adds.
+const finishBonus = 1200;
+const seriesBonus = 300;
+const titleBonus = 500;
 
+/// What each arena level above the first adds to next year's budget.
+const arenaBonusPerLevel = 300;
+
+/// A new league's budget pays for three staff of up to three stars, but a four
+/// star in any job leaves too little to fill the other two.
 enum StaffRole {
   coach('Head coach', 'A very small boost to every player in a game.',
-      [300, 600, 1100, 1800, 2700]),
+      [500, 1100, 2100, 5400, 8000]),
   trainer('Trainer', 'Players recover more between games.',
-      [200, 400, 700, 1100, 1700]),
+      [350, 750, 1500, 5200, 7500]),
   doctor('Team doctor', 'Fewer injuries, and some heal a game sooner.',
-      [200, 400, 700, 1100, 1700]);
+      [350, 750, 1500, 5200, 7500]);
 
   const StaffRole(this.label, this.description, this._wages);
   final String label;
@@ -45,7 +53,7 @@ enum Facility {
 }
 
 /// The price of going from [level] to the next one.
-int upgradeCost(int level) => const [1500, 2200, 3000, 4000][level - 1];
+int upgradeCost(int level) => const [2000, 3000, 4500, 6000][level - 1];
 
 class StaffMember {
   const StaffMember(this.id, this.name, this.role, this.stars);
@@ -78,7 +86,7 @@ const scoutNowLooks = 2;
 const maxScouts = 5;
 
 /// A year's pay for a scout rated [stars].
-int scoutWage(int stars) => const [100, 200, 350, 550, 800][stars - 1];
+int scoutWage(int stars) => const [250, 450, 800, 1600, 2800][stars - 1];
 
 /// What a scout has been told to do.
 enum ScoutTask {
@@ -141,6 +149,10 @@ class Operations {
   final Map<StaffRole, StaffMember> staff = {};
   final List<Scout> scouts = [];
 
+  /// The ids of staff and scouts whose year is up. Each has to be re-signed
+  /// before the season starts, or they leave.
+  final Set<String> expiring = {};
+
   /// Looks asked for on particular players, for the next game.
   final List<FocusLook> focus = [];
 
@@ -189,6 +201,7 @@ class Operations {
         'levels': {for (final e in levels.entries) e.key.name: e.value},
         'staff': [for (final s in staff.values) s.toJson()],
         'scouts': [for (final s in scouts) s.toJson()],
+        if (expiring.isNotEmpty) 'expiring': expiring.toList(),
         'focus': [for (final f in focus) f.toJson()],
         'priorities': priorities.toList(),
         'needs': [for (final r in needs) r.name],
@@ -215,6 +228,9 @@ class Operations {
     for (final raw in (j['scouts'] as List?) ?? const []) {
       ops.scouts.add(Scout.fromJson((raw as Map).cast()));
     }
+    for (final raw in (j['expiring'] as List?) ?? const []) {
+      ops.expiring.add(raw as String);
+    }
     for (final raw in (j['focus'] as List?) ?? const []) {
       ops.focus.add(FocusLook.fromJson(raw));
     }
@@ -237,10 +253,11 @@ int nextAllowance({
   required bool champion,
   required int arenaLevel,
 }) {
-  final finish = (2000 * (teamCount - rank) / (teamCount - 1) / 25).round() * 25;
+  final finish =
+      (finishBonus * (teamCount - rank) / (teamCount - 1) / 25).round() * 25;
   return baseAllowance +
       finish +
-      seriesWon * 500 +
-      (champion ? 500 : 0) +
+      seriesWon * seriesBonus +
+      (champion ? titleBonus : 0) +
       (arenaLevel - 1) * arenaBonusPerLevel;
 }

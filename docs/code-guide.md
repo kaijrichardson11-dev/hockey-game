@@ -143,6 +143,7 @@ Older saves are upgraded in `_restoreLeague` (`league_saving.dart`).
 | `bin/server.dart` | Starts everything. Its options are listed at the top |
 | `bin/status.dart` | Read-only: where the game is, and whether it is safe to restart |
 | `bin/reset_password.dart` | Gives an account a temporary password |
+| `bin/reset_league.dart` | Starts the league over, keeping accounts (used by `tool/deploy.ps1 -ResetLeague`) |
 | `lib/src/api.dart` | Every web address, sign-in, rate limits, input checks |
 | `lib/src/world_service.dart` | The clock; stores each order before acting on it |
 | `lib/src/database.dart` | The tables |
@@ -195,9 +196,10 @@ read.
 | Draft rounds, prospect age limit, minor leagues | `models/scouting.dart` |
 | How scouts see players | `league/scouting.dart` |
 | Development, ageing, retirement, morale | `league/careers.dart`; thresholds in `models/player.dart` |
-| Tiredness and recovery | `recoveryPerGame`, `goalieWear` in `league/league.dart`; `_applyResult` in `league_clock.dart`; `models/team.dart` |
+| Tiredness and recovery | How much it hurts: `skaterTiring`, `exhaustedTiring`, `goalieTiring` in `models/team.dart`. How fast: `recoveryPerGame`, `goalieWear` in `league/league.dart` and `_applyResult` in `league_clock.dart` |
 | How matches play out | `sim/match.dart` (check with `tool/balance.dart` and `tool/tactics.dart`) |
-| Line fit | `synergy.dart`, `line_jobs.dart`, `role_pairs.dart` (check with `tool/ratings.dart`) |
+| Line fit | `synergy.dart`, `line_jobs.dart`, `role_pairs.dart` (check with `tool/ratings.dart`). How much it counts in games: `_fitWeight` in `sim/match.dart` (check with `tool/impact.dart`) |
+| Players choosing to leave | `_chooseWhoMovesOn` in `league_careers.dart` |
 | Cities, mascots, club colours | `models/identity.dart` |
 | Logos | `logo-redraws/*.svg`, then `bash logo-redraws/build-logos.sh` |
 | Inbox messages | `_post` calls in the `league_*.dart` files |
@@ -219,6 +221,7 @@ Run these from `packages/hockey_core`. Each file says at the top what it does.
 | `tool/careers.dart` | Do ability, ageing and morale stay in balance over years? |
 | `tool/contracts.dart` | Do payrolls and offseasons work out? |
 | `tool/tactics.dart` | Do the tactics still counter each other? |
+| `tool/impact.dart` | How much do skill, line fit and tiredness change who wins? |
 | `tool/ratings.dart` | How rare is each line fit score? |
 
 `docs/strategy-sims/` holds the experiments behind

@@ -12,9 +12,15 @@ const shootoutPicks = 5;
 /// How much of the usual tiredness an Iron Man Defenseman picks up.
 const ironManTiring = .6;
 
+/// How much ability a skater loses for each point of condition below full,
+/// down to [tiredBelow], and for each point below that. At 75 they play 3%
+/// worse, at 50, 6%, and at 30, nearly 12%.
+const skaterTiring = .0012;
+const exhaustedTiring = .0028;
+
 /// How much ability a goalie gains or loses for each point of condition above
 /// or below [goalieUsual], where starters usually are.
-const goalieTiring = .0022;
+const goalieTiring = .0035;
 const goalieUsual = 85;
 
 /// A starting goalie below this at faceoff gives way to a fresher backup,
@@ -315,6 +321,12 @@ class Team {
   final List<Player> prospects = [];
 
   late GamePlan plan;
+
+  /// False for a club a manager has just taken over, until they have put its
+  /// lines together: their lines screen starts with everyone on the bench.
+  /// Until then [plan] holds the assistant coach's lines, picked from the
+  /// club's own scouting. Private to the club.
+  bool linesChosen = true;
 
   /// Lines for the next game only. Private to the club. Cleared once that game
   /// has been played, so the usual [plan] comes back afterwards.

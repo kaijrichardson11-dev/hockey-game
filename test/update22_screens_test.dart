@@ -56,6 +56,7 @@ void main() {
     final server = app.TestServer();
     final game = await app.boot(tester, server, const Size(1300, 900));
     await app.join(tester, 'alice');
+    await app.readyLines(tester, server);
     game.setSpeed(0);
     await app.settle(tester);
     await app.tap(tester, find.text('Plan this game'));
