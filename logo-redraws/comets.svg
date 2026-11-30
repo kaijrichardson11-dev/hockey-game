@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -10 424 420" width="848" height="840">
+  <title>Comets</title>
+  <!-- a puck as the head of a comet, with three long tails -->
+  <defs>
+    <path id="tails" d="M202 214 C158 168 98 112 10 16 C118 82 188 108 246 146 C198 98 170 62 140 8 C226 68 290 116 336 170 C348 196 346 216 336 236 L238 336 C218 346 198 348 172 336 C118 290 66 220 8 134 C100 202 150 224 202 214 Z"/>
+    <circle id="head" cx="266" cy="266" r="104"/>
+  </defs>
+  <g fill="none" stroke-linejoin="miter" stroke-miterlimit="4">
+    <g stroke="#0F3311" stroke-width="30"><use href="#tails"/><use href="#head"/></g>
+    <g stroke="#FFFFFF" stroke-width="18"><use href="#tails"/><use href="#head"/></g>
+    <g stroke="#0F3311" stroke-width="8"><use href="#tails"/><use href="#head"/></g>
+  </g>
+  <use href="#tails" fill="#23F631"/>
+  <path fill="#0EAA18" d="M10 16 C118 82 188 108 246 146 L286 190 C204 142 112 100 10 16 Z M140 8 C200 76 262 130 322 190 L336 170 C290 116 226 68 140 8 Z M8 134 C66 220 118 290 172 336 L196 304 C132 254 80 206 8 134 Z"/>
+  <path fill="#CFFCD2" d="M34 36 C110 98 170 140 236 196 C158 150 100 108 34 36 Z M158 26 C212 78 256 118 304 164 C246 124 200 82 158 26 Z M30 152 C88 214 136 252 190 280 C132 260 82 218 30 152 Z"/>
+  <use href="#head" fill="#23F631"/>
+  <circle cx="266" cy="266" r="86" fill="#FFFFFF"/>
+  <circle cx="266" cy="266" r="76" fill="#0F3311"/>
+  <!-- the puck, tipped toward its flight -->
+  <g transform="rotate(-24 266 266)">
+    <path fill="#05150A" stroke="#23F631" stroke-width="5" stroke-linejoin="round" d="M210 248 C210 230 236 218 266 218 C296 218 322 230 322 248 L322 284 C322 302 296 314 266 314 C236 314 210 302 210 284 Z"/>
+    <ellipse cx="266" cy="248" rx="56" ry="29" fill="#1D4A28"/>
+    <ellipse cx="266" cy="248" rx="38" ry="18" fill="none" stroke="#23F631" stroke-width="5"/>
+    <path fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" d="M218 242 C224 230 240 224 254 222"/>
+    <path fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" d="M224 288 L224 296 M238 294 L238 303 M253 297 L253 307"/>
+  </g>
+  <path fill="#FFFFFF" d="M70 262 L78 280 L96 288 L78 296 L70 314 L62 296 L44 288 L62 280 Z M340 64 L346 78 L360 84 L346 90 L340 104 L334 90 L320 84 L334 78 Z"/>
+</svg>

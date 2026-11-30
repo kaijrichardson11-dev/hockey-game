@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 -34 392 482" width="784" height="964">
+  <title>Glaciers</title>
+  <defs>
+    <path id="g" d="M128 48 L166 48 L186 12 L204 48 L220 48 L232 26 L244 48 L292 48 L358 106 L298 146 L268 118 L156 118 L118 156 L118 244 L156 282 L254 282 L280 256 L280 244 L196 244 L226 188 L362 188 L362 296 L296 352 L272 352 L256 392 L240 352 L214 352 L202 376 L190 352 L172 352 L148 400 L128 352 L42 278 L42 122 Z"/>
+  </defs>
+
+  <!-- three keylines: dark, white, club colour -->
+  <use href="#g" fill="none" stroke="#1B0A36" stroke-width="42" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#g" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#g" fill="none" stroke="#B323F6" stroke-width="19" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#g" fill="#6FD3F7"/>
+
+  <!-- chiselled edges, lit from the top left -->
+  <path fill="#CFF3FF" d="M128 48 L292 48 L284 68 L136 68 Z M156 282 L254 282 L262 302 L148 302 Z M226 188 L362 188 L342 208 L238 208 Z"/>
+  <path fill="#EAFBFF" d="M42 122 L128 48 L136 68 L62 130 Z"/>
+  <path fill="#A6E7FF" d="M292 48 L358 106 L328 106 L284 68 Z M42 278 L42 122 L62 130 L62 270 Z M118 244 L156 282 L148 302 L98 252 Z M254 282 L280 256 L300 264 L262 302 Z"/>
+  <path fill="#45BDEB" d="M358 106 L298 146 L300 124 L328 106 Z M156 118 L118 156 L98 148 L148 98 Z M296 352 L128 352 L136 332 L288 332 Z"/>
+  <path fill="#2490D0" d="M298 146 L268 118 L276 98 L300 124 Z M268 118 L156 118 L148 98 L276 98 Z M280 244 L196 244 L230 224 L300 224 Z M362 188 L362 296 L342 286 L342 208 Z M362 296 L296 352 L288 332 L342 286 Z"/>
+
+  <!-- ice face -->
+  <path fill="#F5FDFF" d="M136 68 L284 68 L328 106 L300 124 L276 98 L148 98 L98 148 L98 252 L148 302 L262 302 L300 264 L300 224 L230 224 L238 208 L342 208 L342 286 L288 332 L136 332 L62 270 L62 130 Z"/>
+  <path fill="#D6F4FF" d="M62 196 L98 148 L98 252 L80 262 Z M136 332 L148 302 L232 332 Z M300 264 L342 286 L288 332 L276 316 Z M212 68 L284 68 L276 98 Z"/>
+
+  <!-- cracks -->
+  <g fill="none" stroke="#45BDEB" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M64 176 L82 190 L72 206 L90 224"/>
+    <path d="M196 332 L208 318 L228 320 L240 303"/>
+    <path d="M342 246 L322 256 L330 272"/>
+    <path d="M178 68 L190 83 L180 97"/>
+  </g>
+
+  <!-- ice spikes -->
+  <path fill="#F5FDFF" d="M166 50 L186 12 L204 50 Z M220 50 L232 26 L244 50 Z M272 350 L256 392 L240 350 Z M214 350 L202 376 L190 350 Z M172 350 L148 400 L128 350 Z"/>
+  <path fill="#45BDEB" d="M186 12 L204 50 L186 50 Z M232 26 L244 50 L232 50 Z M272 350 L256 392 L256 350 Z M214 350 L202 376 L202 350 Z M172 350 L148 400 L150 350 Z"/>
+
+  <!-- puck shooting out of the G -->
+  <g transform="rotate(-14 169 199)">
+    <path fill="#1B0A36" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" d="M147 192 C147 186 157 182 169 182 C181 182 191 186 191 192 L191 208 C191 214 181 218 169 218 C157 218 147 214 147 208 Z"/>
+    <ellipse cx="169" cy="192" rx="21" ry="9" fill="#4A2E80"/>
+    <path fill="none" stroke="#B323F6" stroke-width="4" stroke-linecap="round" d="M149 202 C156 210 182 210 189 202"/>
+  </g>
+  <g stroke="#B323F6" stroke-width="7" stroke-linecap="round">
+    <path d="M154 232 L146 243"/>
+    <path d="M172 234 L165 246"/>
+  </g>
+</svg>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -24 412 424" width="824" height="848">
+  <title>Knights</title>
+  <!-- a snarling pointed visor with lit eyes, over a crossed sword and stick -->
+  <defs>
+    <path id="sword" d="M382 36 L374 76 L130 320 L104 294 L348 50 Z"/>
+    <path id="guard" d="M70 268 C82 296 104 318 134 334 L120 348 C90 332 68 310 56 282 Z"/>
+    <path id="grip" d="M94 306 L66 334 L82 350 L110 322 Z"/>
+    <circle id="pommel" cx="62" cy="352" r="19"/>
+    <path id="stick" d="M18 50 L42 28 L308 296 C316 304 322 306 332 306 L380 308 C394 320 388 342 370 342 L318 340 C304 340 296 336 286 326 Z"/>
+    <path id="plume" d="M172 74 C160 20 214 -10 292 -2 C266 8 258 20 258 32 C298 22 342 36 364 74 C330 62 306 64 290 76 C328 86 350 114 354 156 C328 124 296 110 262 114 C246 88 214 74 172 74 Z"/>
+    <path id="helm" d="M200 60 C274 64 312 118 310 190 L322 204 L306 220 L298 246 L262 276 L200 372 L138 276 L102 246 L94 220 L78 204 L90 190 C88 118 126 64 200 60 Z"/>
+  </defs>
+  <g fill="none" stroke-linejoin="round">
+    <g stroke="#28330F" stroke-width="24"><use href="#stick"/><use href="#sword"/><use href="#guard"/><use href="#grip"/><use href="#pommel"/></g>
+    <g stroke="#FFFFFF" stroke-width="11"><use href="#stick"/><use href="#sword"/><use href="#guard"/><use href="#grip"/><use href="#pommel"/></g>
+  </g>
+  <use href="#stick" fill="#B3F623"/>
+  <path fill="#78AA0E" d="M18 50 L28 41 L296 314 C304 322 312 325 322 325 L384 326 C386 336 380 342 370 342 L318 340 C304 340 296 336 286 326 Z"/>
+  <path fill="#10150A" d="M352 307 L380 308 C394 320 388 342 370 342 L350 341 Z M18 50 L42 28 L54 40 L30 62 Z"/>
+  <use href="#sword" fill="#E4EAF2"/>
+  <path fill="#9AA6B8" d="M382 36 L374 76 L130 320 L117 307 Z"/>
+  <use href="#guard" fill="#FFC51C"/><use href="#grip" fill="#5A3A1A"/><use href="#pommel" fill="#FFC51C"/>
+  <g fill="none" stroke-linejoin="round">
+    <g stroke="#28330F" stroke-width="30"><use href="#plume"/><use href="#helm"/></g>
+    <g stroke="#FFFFFF" stroke-width="18"><use href="#plume"/><use href="#helm"/></g>
+    <g stroke="#28330F" stroke-width="8"><use href="#plume"/><use href="#helm"/></g>
+  </g>
+  <use href="#plume" fill="#B3F623"/>
+  <path fill="#78AA0E" d="M172 74 C204 50 238 36 258 32 C240 48 232 62 232 72 C256 60 276 62 290 76 C270 80 258 94 262 114 C246 88 214 74 172 74 Z M364 74 C340 52 312 46 288 50 C316 52 342 60 364 74 Z M354 156 C350 124 336 102 314 90 C334 108 346 130 354 156 Z"/>
+  <!-- steel -->
+  <use href="#helm" fill="#C3CCDA"/>
+  <path fill="#8895A9" d="M200 60 C274 64 312 118 310 190 L322 204 L306 220 L298 246 L262 276 L200 372 L200 60 Z"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" d="M112 158 C118 118 140 94 172 82"/>
+  <!-- the visor comes to a point -->
+  <path fill="#E4EAF2" stroke="#28330F" stroke-width="8" stroke-linejoin="round" d="M100 190 L200 220 L300 190 L290 238 L258 268 L200 358 L142 268 L110 238 Z"/>
+  <path fill="#A7B3C6" d="M200 220 L300 190 L290 238 L258 268 L200 358 Z"/>
+  <path fill="none" stroke="#28330F" stroke-width="7" d="M200 222 L200 354"/>
+  <!-- lit eyes in a black slit -->
+  <path fill="#0A0E05" stroke="#28330F" stroke-width="5" stroke-linejoin="round" d="M104 180 L192 218 L186 246 L124 232 L108 214 Z M296 180 L208 218 L214 246 L276 232 L292 214 Z"/>
+  <path fill="#B3F623" d="M126 206 L180 226 L172 236 L136 226 Z M274 206 L220 226 L228 236 L264 226 Z"/>
+  <path fill="#FFFFFF" d="M140 214 L168 225 L152 226 Z M260 214 L232 225 L248 226 Z"/>
+  <!-- a brow that scowls -->
+  <path fill="#B3F623" stroke="#28330F" stroke-width="7" stroke-linejoin="round" d="M88 154 L200 200 L312 154 L312 184 L200 232 L88 184 Z"/>
+  <path fill="#78AA0E" d="M200 200 L312 154 L312 184 L200 232 Z"/>
+  <path fill="#FFC51C" stroke="#28330F" stroke-width="6" stroke-linejoin="round" d="M188 74 L212 74 L208 196 L200 208 L192 196 Z"/>
+  <!-- breaths -->
+  <g fill="none" stroke="#10150A" stroke-width="9" stroke-linecap="round"><path d="M154 260 L178 268 M162 278 L182 285 M171 296 L186 302 M246 260 L222 268 M238 278 L218 285 M229 296 L214 302"/></g>
+  <g fill="#FFC51C" stroke="#28330F" stroke-width="5"><circle cx="100" cy="200" r="13"/><circle cx="300" cy="200" r="13"/></g>
+</svg>

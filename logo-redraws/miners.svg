@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 412 412" width="824" height="824">
+  <title>Miners</title>
+  <defs>
+    <path id="stick" d="M312 60 L338 76 L130 334 C122 346 108 352 92 352 L40 350 C30 338 36 322 52 322 L94 324 C104 324 110 320 116 312 Z"/>
+    <!-- pickaxe: the handle runs the other way, the head curves across the top -->
+    <path id="haft" d="M88 60 L62 76 L300 372 L326 356 Z"/>
+    <path id="pick" d="M10 168 C20 94 66 46 130 30 C186 18 236 36 262 68 C214 56 170 62 130 84 L118 66 L86 94 L96 110 C66 134 38 150 10 168 Z"/>
+  </defs>
+  <!-- hexagonal gem, cut in facets -->
+  <path fill="none" stroke="#21330F" stroke-width="30" stroke-linejoin="miter" d="M200 78 L316 146 L316 280 L200 348 L84 280 L84 146 Z"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linejoin="miter" d="M200 78 L316 146 L316 280 L200 348 L84 280 L84 146 Z"/>
+  <path fill="#21330F" d="M200 78 L316 146 L316 280 L200 348 L84 280 L84 146 Z"/>
+  <path fill="#8CF623" d="M200 92 L302 153 L252 182 L200 152 L148 182 L98 153 Z"/>
+  <path fill="#CCFF99" d="M98 153 L148 182 L148 244 L98 273 Z"/>
+  <path fill="#5CAA0E" d="M302 153 L302 273 L252 244 L252 182 Z"/>
+  <path fill="#3F7A08" d="M98 273 L148 244 L200 274 L252 244 L302 273 L200 334 Z"/>
+  <path fill="#B6FF6E" d="M200 152 L252 182 L252 244 L200 274 L148 244 L148 182 Z"/>
+  <path fill="#FFFFFF" d="M200 152 L148 182 L148 212 L196 166 Z"/>
+  <!-- crossed pickaxe and hockey stick -->
+  <g fill="none" stroke-linejoin="round">
+    <g stroke="#21330F" stroke-width="26"><use href="#stick"/><use href="#haft"/><use href="#pick"/></g>
+    <g stroke="#FFFFFF" stroke-width="14"><use href="#stick"/><use href="#haft"/><use href="#pick"/></g>
+    <g stroke="#21330F" stroke-width="5"><use href="#stick"/><use href="#haft"/><use href="#pick"/></g>
+  </g>
+  <use href="#stick" fill="#FFFFFF"/>
+  <path fill="#21330F" d="M40 350 C30 338 36 322 52 322 L68 323 L64 351 Z"/>
+  <path stroke="#8CF623" stroke-width="7" d="M286 104 L312 124 M272 122 L298 142"/>
+  <use href="#haft" fill="#B9792F"/>
+  <path fill="#8A561B" d="M100 90 L88 100 L310 366 L326 356 Z"/>
+  <use href="#pick" fill="#E3E8F0"/>
+  <path fill="#A5B0C2" d="M10 168 C36 120 74 90 130 66 C176 46 222 50 262 68 C214 56 170 62 130 84 L118 66 L86 94 L96 110 C66 134 38 150 10 168 Z"/>
+  <path fill="#FFC51C" stroke="#21330F" stroke-width="6" stroke-linejoin="round" d="M66 66 L104 36 L138 78 L100 110 Z"/>
+</svg>

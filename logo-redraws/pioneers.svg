@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 424 424" width="848" height="848">
+  <title>Pioneers</title>
+  <!-- compass: ring, short points, then the four long points -->
+  <circle cx="200" cy="200" r="128" fill="none" stroke="#0F2D33" stroke-width="40"/>
+  <circle cx="200" cy="200" r="128" fill="none" stroke="#FFFFFF" stroke-width="28"/>
+  <circle cx="200" cy="200" r="128" fill="none" stroke="#23CFF6" stroke-width="16"/>
+  <g stroke="#0F2D33" stroke-width="10" stroke-linejoin="miter" fill="#0F2D33">
+    <path d="M310 90 L248 200 L200 152 Z M310 90 L200 152 L248 200 Z M310 310 L200 248 L248 200 Z M90 310 L152 200 L200 248 Z M90 90 L200 152 L152 200 Z"/>
+    <path d="M200 4 L238 162 L396 200 L238 238 L200 396 L162 238 L4 200 L162 162 Z"/>
+  </g>
+  <path fill="#FFFFFF" d="M310 90 L224 160 L214 186 Z M310 310 L240 224 L214 214 Z M90 310 L176 240 L186 214 Z M90 90 L160 176 L186 186 Z"/>
+  <path fill="#0E8DAA" d="M310 90 L214 186 L240 176 Z M310 310 L214 214 L224 240 Z M90 310 L186 214 L160 224 Z M90 90 L186 186 L176 160 Z"/>
+  <path fill="#FFC51C" d="M200 4 L162 162 L200 200 Z"/>
+  <path fill="#E8821A" d="M200 4 L238 162 L200 200 Z"/>
+  <path fill="#FFFFFF" d="M396 200 L238 162 L200 200 Z M200 396 L238 238 L200 200 Z M4 200 L162 238 L200 200 Z"/>
+  <path fill="#23CFF6" d="M396 200 L238 238 L200 200 Z M200 396 L162 238 L200 200 Z M4 200 L162 162 L200 200 Z"/>
+  <!-- a leaning athletic P -->
+  <g transform="translate(200 202) skewX(-9) translate(-200 -202)">
+    <path id="p" fill="none" stroke="#0F2D33" stroke-width="40" d="M142 104 L242 104 L282 142 L282 204 L242 242 L202 242 L202 306 L142 306 Z"/>
+    <path fill="none" stroke="#FFFFFF" stroke-width="26" d="M142 104 L242 104 L282 142 L282 204 L242 242 L202 242 L202 306 L142 306 Z"/>
+    <path fill="none" stroke="#0F2D33" stroke-width="12" d="M142 104 L242 104 L282 142 L282 204 L242 242 L202 242 L202 306 L142 306 Z"/>
+    <path fill="#23CFF6" d="M142 104 L242 104 L282 142 L282 204 L242 242 L202 242 L202 306 L142 306 Z"/>
+    <path fill="#0E8DAA" d="M282 142 L282 204 L242 242 L202 242 L202 306 L180 306 L180 220 L234 220 L260 196 L260 150 L242 104 Z"/>
+    <path fill="#FFFFFF" d="M142 104 L242 104 L252 114 L154 114 L154 306 L142 306 Z"/>
+    <path fill="#0F2D33" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="miter" d="M204 148 L228 148 L240 160 L240 186 L228 198 L204 198 Z"/>
+  </g>
+</svg>

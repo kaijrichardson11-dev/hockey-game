@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -4 428 416" width="856" height="832">
+  <title>Avalanche</title>
+  <!-- a heavy letter A whose crossbar is a slab of snow breaking loose -->
+  <defs>
+    <path id="a" d="M200 28 L384 350 L270 350 L246 304 L154 304 L130 350 L16 350 Z"/>
+    <path id="slide" d="M92 230 L150 232 L168 218 L190 244 L232 240 L250 266 L292 266 L304 290 L346 292 L354 316 L400 322 L376 338 L396 362 L346 352 L330 372 L306 346 L270 346 L254 320 L214 320 L200 298 L156 296 L146 274 L100 270 L116 252 Z"/>
+  </defs>
+  <use href="#a" fill="none" stroke="#330F0F" stroke-width="36" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#a" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#a" fill="none" stroke="#330F0F" stroke-width="11" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#a" fill="#F62323"/>
+  <path fill="#AA0E0E" d="M200 28 L384 350 L270 350 L246 304 L200 304 Z"/>
+  <!-- snow cap -->
+  <path fill="#FFFFFF" d="M200 28 L244 105 L224 96 L214 122 L200 92 L186 124 L172 98 L156 105 Z"/>
+  <path fill="#BFE3FF" d="M200 28 L244 105 L224 96 L214 122 L200 92 Z"/>
+  <!-- the open middle of the A -->
+  <path fill="#330F0F" stroke="#FFFFFF" stroke-width="11" stroke-linejoin="miter" d="M200 138 L242 218 L158 218 Z"/>
+  <!-- the slab breaking loose -->
+  <use href="#slide" fill="none" stroke="#330F0F" stroke-width="17" stroke-linejoin="round"/>
+  <use href="#slide" fill="#FFFFFF"/>
+  <path fill="#BFE3FF" d="M100 270 L146 274 L156 296 L200 298 L214 320 L254 320 L270 346 L306 346 L330 372 L346 352 L396 362 L376 338 L356 332 L326 340 L312 322 L276 326 L262 300 L222 302 L206 280 L164 280 L152 258 L116 252 Z"/>
+  <path fill="#6FC2F5" d="M168 218 L180 250 L190 244 Z M232 240 L240 274 L250 266 Z M292 266 L296 298 L304 290 Z M346 292 L346 324 L354 316 Z"/>
+  <!-- blocks thrown clear -->
+  <g fill="#FFFFFF" stroke="#330F0F" stroke-width="7" stroke-linejoin="round">
+    <path d="M52 214 L74 204 L82 224 L62 232 Z"/>
+    <path d="M60 280 L84 274 L86 296 L66 300 Z"/>
+    <path d="M370 262 L392 256 L398 278 L378 284 Z"/>
+    <path d="M186 346 L206 342 L208 362 L190 366 Z"/>
+  </g>
+</svg>

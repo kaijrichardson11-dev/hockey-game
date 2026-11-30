@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -6 420 420" width="840" height="840">
+  <title>Maples</title>
+  <defs>
+    <!-- a five lobed leaf with long, sharp, swept points -->
+    <path id="leaf" d="M246 18 L262 96 L306 70 L298 150 L384 104 L352 172 L394 186 L318 238 L344 272 L248 262 L206 292 L192 252 L96 278 L130 226 L52 194 L118 182 L84 98 L162 140 L164 60 L214 102 Z"/>
+    <path id="stick" d="M214 270 L238 280 L196 366 C188 382 174 390 156 388 L92 384 C82 376 84 362 96 360 L158 360 C168 360 172 356 176 348 Z"/>
+  </defs>
+  <!-- wind -->
+  <path fill="#6623F6" stroke="#1A0F33" stroke-width="6" stroke-linejoin="round" d="M6 126 L108 128 L132 146 L46 146 Z M0 222 L86 214 L108 232 L28 240 Z M22 304 L132 288 L146 304 L50 322 Z"/>
+  <g fill="none" stroke-linejoin="miter" stroke-miterlimit="3">
+    <g stroke="#1A0F33" stroke-width="34"><use href="#leaf"/><use href="#stick"/></g>
+    <g stroke="#FFFFFF" stroke-width="22"><use href="#leaf"/><use href="#stick"/></g>
+    <g stroke="#1A0F33" stroke-width="10"><use href="#leaf"/><use href="#stick"/></g>
+  </g>
+  <use href="#leaf" fill="#6623F6"/>
+  <!-- the far half of the leaf is in shade, split along the midrib -->
+  <path fill="#3F0EAA" d="M246 18 L262 96 L306 70 L298 150 L384 104 L352 172 L394 186 L318 238 L344 272 L248 262 L206 292 C220 204 232 110 246 18 Z"/>
+  <path fill="#9566FF" d="M84 98 L158 162 L206 246 L142 192 Z M164 60 L206 126 L216 220 L182 128 Z M52 194 L136 214 L196 262 L122 232 Z"/>
+  <!-- veins -->
+  <g fill="#FFFFFF">
+    <path d="M246 30 C236 120 224 202 208 286 L198 282 C214 200 232 112 246 30 Z"/>
+    <path d="M218 214 C254 182 300 152 370 114 C312 164 268 198 216 232 Z"/>
+    <path d="M212 246 C260 226 312 208 382 188 C318 220 266 240 209 260 Z"/>
+    <path d="M222 188 C196 158 150 128 96 108 C142 138 184 170 216 208 Z"/>
+    <path d="M211 244 C180 226 132 204 68 196 C122 214 170 234 207 260 Z"/>
+  </g>
+  <!-- the stem is a hockey stick -->
+  <use href="#stick" fill="#FFFFFF"/>
+  <path fill="#1A0F33" d="M92 384 C82 376 84 362 96 360 L122 360 L120 386 Z"/>
+  <path stroke="#6623F6" stroke-width="5" d="M104 358 L100 388 M116 358 L113 388 M214 292 L238 304 M206 308 L230 320"/>
+</svg>

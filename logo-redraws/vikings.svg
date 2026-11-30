@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 0 428 428" width="856" height="856">
+  <title>Vikings</title>
+  <defs>
+    <path id="horn" d="M124 208 C56 218 10 164 18 30 C44 104 74 128 122 132 Z"/>
+    <path id="dome" d="M104 206 C100 112 138 64 200 52 C262 64 300 112 296 206 Z"/>
+    <path id="face" d="M98 178 L302 178 L292 258 L288 270 C294 316 262 338 250 366 L232 346 L200 400 L168 346 L150 366 C138 338 106 316 112 270 L108 258 Z"/>
+    <g id="all"><use href="#horn"/><use href="#horn" transform="translate(400 0) scale(-1 1)"/><use href="#dome"/><use href="#face"/></g>
+    <g id="side">
+      <!-- horn shading and band -->
+      <path fill="#D8B679" d="M124 208 C56 218 10 164 18 30 C30 134 72 184 124 180 Z"/>
+      <path fill="#0F1833" d="M18 30 C16 52 16 70 19 86 L31 74 L44 80 C34 66 26 50 18 30 Z"/>
+      <path fill="#FFC51C" stroke="#0F1833" stroke-width="5" d="M80 138 C92 134 104 133 118 132 L126 210 C110 213 96 212 82 208 C92 184 90 162 80 138 Z"/>
+      <!-- eye in the shadow of the guard -->
+      <path fill="#0F1833" d="M124 222 L184 228 L164 254 L130 250 Z"/>
+      <path fill="#FFFFFF" d="M138 231 L174 236 C164 248 147 246 138 231 Z"/>
+      <!-- moustache -->
+      <path fill="#FFB52E" stroke="#0F1833" stroke-width="5" stroke-linejoin="round" d="M200 282 C178 270 140 276 110 318 C134 308 150 310 160 314 C150 324 146 334 146 344 C164 316 182 306 200 302 Z"/>
+    </g>
+  </defs>
+  <use href="#all" fill="none" stroke="#0F1833" stroke-width="34" stroke-linejoin="round"/>
+  <use href="#all" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round"/>
+  <use href="#all" fill="none" stroke="#0F1833" stroke-width="10" stroke-linejoin="round"/>
+  <use href="#horn" fill="#FFF0D2"/><use href="#horn" fill="#FFF0D2" transform="translate(400 0) scale(-1 1)"/>
+  <!-- beard -->
+  <path fill="#FF8A1F" d="M112 256 L288 256 L288 270 C294 316 262 338 250 366 L232 346 L200 400 L168 346 L150 366 C138 338 106 316 112 270 Z"/>
+  <path fill="#D9610A" d="M200 300 L232 346 L200 400 L168 346 Z M258 306 C262 330 252 346 250 366 L236 346 Z M142 306 C138 330 148 346 150 366 L164 346 Z"/>
+  <path fill="none" stroke="#FFB52E" stroke-width="7" stroke-linecap="round" d="M200 320 L200 368 M172 316 L180 338 M228 316 L220 338"/>
+  <!-- helmet -->
+  <use href="#dome" fill="#2357F6"/>
+  <path fill="#0E35AA" d="M200 52 C262 64 300 112 296 206 L244 206 C250 130 232 82 200 52 Z"/>
+  <path fill="none" stroke="#9DB4FF" stroke-width="11" stroke-linecap="round" d="M130 156 C134 118 150 94 174 80"/>
+  <path fill="#E6EBF7" stroke="#0F1833" stroke-width="6" d="M188 56 L212 56 L216 182 L184 182 Z"/>
+  <!-- spectacle guard -->
+  <path fill="#C9D1E8" stroke="#0F1833" stroke-width="7" stroke-linejoin="round" d="M104 212 L190 212 L200 224 L210 212 L296 212 L284 262 L232 266 L216 248 L216 296 L184 296 L184 248 L168 266 L116 262 Z"/>
+  <path fill="#FFFFFF" d="M188 226 L200 236 L200 290 L190 290 L190 240 Z"/>
+  <use href="#side"/><use href="#side" transform="translate(400 0) scale(-1 1)"/>
+  <!-- brow band -->
+  <path fill="#FFC51C" stroke="#0F1833" stroke-width="7" stroke-linejoin="round" d="M96 180 L304 180 L300 214 L100 214 Z"/>
+  <g fill="#0F1833"><circle cx="122" cy="197" r="5.5"/><circle cx="158" cy="197" r="5.5"/><circle cx="200" cy="197" r="5.5"/><circle cx="242" cy="197" r="5.5"/><circle cx="278" cy="197" r="5.5"/></g>
+</svg>

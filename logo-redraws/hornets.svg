@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -6 428 420" width="856" height="840">
+  <title>Hornets</title>
+  <defs>
+    <path id="wings" d="M152 156 L12 36 C86 30 160 66 188 128 Z M128 184 L6 142 C14 202 62 244 134 234 Z"/>
+    <path id="head" d="M200 100 C150 100 108 130 98 182 C94 232 122 280 160 312 L200 326 L240 312 C278 280 306 232 302 182 C292 130 250 100 200 100 Z"/>
+    <path id="jaw" d="M156 292 C112 308 112 362 184 390 C164 364 166 346 180 336 L198 330 L198 312 Z"/>
+    <path id="feeler" d="M178 112 L142 58 L84 42"/>
+    <g id="side">
+      <!-- eye -->
+      <path fill="#14061A" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round" d="M106 166 L182 210 C184 244 160 262 136 252 C114 240 102 204 106 166 Z"/>
+      <path fill="#FFD21F" d="M118 188 L172 218 C168 232 156 238 142 234 C130 226 122 208 118 188 Z"/>
+      <path fill="#FFFFFF" d="M128 198 L148 210 L134 214 Z"/>
+      <!-- angry brow plate and face stripes -->
+      <path fill="#FFD21F" stroke="#14061A" stroke-width="6" stroke-linejoin="round" d="M96 146 L192 198 L196 176 L118 128 Z"/>
+      <path fill="#14061A" d="M200 106 L170 108 L190 164 L200 150 Z M150 118 L132 130 L170 156 Z"/>
+      <path fill="#14061A" d="M114 258 L156 266 L170 286 L134 280 Z"/>
+    </g>
+  </defs>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <g stroke="#330F31" stroke-width="30"><use href="#wings"/><use href="#wings" transform="translate(400 0) scale(-1 1)"/><use href="#head"/><use href="#jaw"/><use href="#jaw" transform="translate(400 0) scale(-1 1)"/></g>
+    <g stroke="#FFFFFF" stroke-width="18"><use href="#wings"/><use href="#wings" transform="translate(400 0) scale(-1 1)"/><use href="#head"/><use href="#jaw"/><use href="#jaw" transform="translate(400 0) scale(-1 1)"/></g>
+    <g stroke="#330F31" stroke-width="22"><use href="#feeler"/><use href="#feeler" transform="translate(400 0) scale(-1 1)"/></g>
+    <g stroke="#FFD21F" stroke-width="9"><use href="#feeler"/><use href="#feeler" transform="translate(400 0) scale(-1 1)"/></g>
+  </g>
+  <!-- wings -->
+  <g fill="#FCCFF9" stroke="#330F31" stroke-width="7" stroke-linejoin="round"><use href="#wings"/><use href="#wings" transform="translate(400 0) scale(-1 1)"/></g>
+  <path fill="none" stroke="#AA0E9F" stroke-width="5" stroke-linecap="round" d="M30 48 L150 136 M70 50 L120 112 M20 154 L112 196 M44 198 L92 206 M370 48 L250 136 M330 50 L280 112 M380 154 L288 196 M356 198 L308 206"/>
+  <!-- jaws -->
+  <g fill="#FFD21F" stroke="#330F31" stroke-width="8" stroke-linejoin="round"><use href="#jaw"/><use href="#jaw" transform="translate(400 0) scale(-1 1)"/></g>
+  <!-- head -->
+  <use href="#head" fill="#F623E8" stroke="#330F31" stroke-width="8"/>
+  <path fill="#AA0E9F" d="M200 100 C250 100 292 130 302 182 C306 232 278 280 240 312 L200 326 L200 300 C246 282 276 232 270 182 C262 142 236 112 200 100 Z"/>
+  <use href="#side"/><use href="#side" transform="translate(400 0) scale(-1 1)"/>
+  <path fill="#FF6AF1" d="M188 206 L212 206 L222 266 L200 284 L178 266 Z"/>
+  <!-- mouth and teeth -->
+  <path fill="#14061A" d="M160 296 L200 282 L240 296 L222 326 L200 334 L178 326 Z"/>
+  <path fill="#FFFFFF" d="M170 294 L184 290 L182 316 Z M230 294 L216 290 L218 316 Z M192 287 L208 287 L200 300 Z"/>
+</svg>

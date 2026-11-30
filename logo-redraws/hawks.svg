@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 4 428 400" width="856" height="800">
+  <title>Hawks</title>
+  <defs>
+    <g id="wing">
+      <path d="M190 164 C150 132 96 64 6 34 C30 84 62 120 100 142 L190 204 Z"/>
+      <path d="M190 206 L104 156 C74 150 44 136 18 114 C30 168 72 204 128 214 L190 240 Z"/>
+      <path d="M190 242 L128 224 C100 226 72 216 46 196 C56 246 98 276 152 268 L190 270 Z"/>
+    </g>
+    <path id="tail" d="M166 252 L234 252 L270 356 L236 340 L222 378 L200 346 L178 378 L164 340 L130 356 Z"/>
+    <path id="head" d="M200 80 C240 82 262 114 256 150 L236 184 C232 204 216 226 200 242 C184 226 168 204 164 184 L144 150 C138 114 160 82 200 80 Z"/>
+    <g id="all"><use href="#wing"/><use href="#wing" transform="translate(400 0) scale(-1 1)"/><use href="#tail"/><use href="#head"/></g>
+    <g id="side">
+      <path fill="#332A0F" d="M146 126 L196 160 L192 180 C170 178 152 158 146 126 Z"/>
+      <path fill="#F6C123" d="M156 142 L188 164 C178 170 163 162 156 142 Z"/>
+      <path fill="#332A0F" d="M142 108 L198 148 L198 134 L162 96 Z"/>
+    </g>
+  </defs>
+  <use href="#all" fill="none" stroke="#332A0F" stroke-width="30" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#all" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#all" fill="none" stroke="#332A0F" stroke-width="8" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <g fill="#F6C123" stroke="#332A0F" stroke-width="6" stroke-linejoin="miter"><use href="#wing"/><use href="#wing" transform="translate(400 0) scale(-1 1)"/></g>
+  <path fill="#AA830E" d="M6 34 C62 120 120 168 190 204 L190 182 C132 148 78 88 6 34 Z M18 114 C58 190 118 224 190 240 L190 222 C122 204 70 164 18 114 Z M46 196 C82 262 134 280 190 270 L190 256 C132 256 88 236 46 196 Z"/>
+  <path fill="#AA830E" d="M394 34 C338 120 280 168 210 204 L210 182 C268 148 322 88 394 34 Z M382 114 C342 190 282 224 210 240 L210 222 C278 204 330 164 382 114 Z M354 196 C318 262 266 280 210 270 L210 256 C268 256 312 236 354 196 Z"/>
+  <path fill="#FFF0A8" d="M6 34 C96 66 148 128 190 164 C140 138 88 82 6 34 Z M394 34 C304 66 252 128 210 164 C260 138 312 82 394 34 Z"/>
+  <use href="#tail" fill="#6B4A16" stroke="#332A0F" stroke-width="7" stroke-linejoin="miter"/>
+  <path fill="#F6C123" d="M184 262 L190 350 L178 366 L168 336 Z M216 262 L210 350 L222 366 L232 336 Z"/>
+  <use href="#head" fill="#7A4E14" stroke="#332A0F" stroke-width="8"/>
+  <path fill="#573608" d="M200 80 C240 82 262 114 256 150 L236 184 C232 204 216 226 200 242 L200 220 C216 200 226 180 230 160 C238 122 226 94 200 80 Z"/>
+  <!-- a hawk's brown crown over a pale, streaked throat -->
+  <path fill="#FFF0C2" d="M164 184 C176 192 188 196 200 196 C212 196 224 192 236 184 C232 204 216 226 200 242 C184 226 168 204 164 184 Z"/>
+  <path fill="#7A4E14" d="M180 200 L186 222 L192 204 Z M220 200 L214 222 L208 204 Z"/>
+  <path fill="#F6C123" d="M200 86 L188 112 L196 108 L200 130 L204 108 L212 112 Z"/>
+  <use href="#side"/><use href="#side" transform="translate(400 0) scale(-1 1)"/>
+  <!-- hooked beak, seen head on -->
+  <path fill="#FF8A1F" stroke="#332A0F" stroke-width="7" stroke-linejoin="round" d="M182 168 L218 168 C222 192 214 214 200 238 C186 214 178 192 182 168 Z"/>
+  <path fill="#C95F00" d="M200 170 L218 170 C222 192 214 214 200 238 Z"/>
+  <path fill="#332A0F" d="M188 180 L196 184 L190 190 Z M212 180 L204 184 L210 190 Z"/>
+</svg>

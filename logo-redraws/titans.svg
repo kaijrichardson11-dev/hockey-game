@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 -8 392 416" width="784" height="832">
+  <title>Titans</title>
+  <!-- a giant's war helmet; the dark opening forms a T -->
+  <defs>
+    <!-- a smooth horsehair crest, like a brush -->
+    <path id="crest" d="M28 236 C14 104 92 14 200 12 C308 14 386 104 372 236 L296 214 C300 140 260 96 200 94 C140 96 100 140 104 214 Z"/>
+    <path id="helm" d="M200 70 C276 74 318 128 318 204 L312 292 C310 334 294 364 264 380 L230 338 L222 384 L178 384 L170 338 L136 380 C106 364 90 334 88 292 L82 204 C82 128 124 74 200 70 Z"/>
+  </defs>
+  <g fill="none" stroke-linejoin="miter" stroke-miterlimit="3">
+    <g stroke="#0F1F33" stroke-width="34"><use href="#crest"/><use href="#helm"/></g>
+    <g stroke="#FFFFFF" stroke-width="22"><use href="#crest"/><use href="#helm"/></g>
+    <g stroke="#0F1F33" stroke-width="10"><use href="#crest"/><use href="#helm"/></g>
+  </g>
+  <!-- the crest, combed out from the helmet -->
+  <use href="#crest" fill="#237EF6"/>
+  <path fill="#0E51AA" d="M200 12 C308 14 386 104 372 236 L296 214 C300 140 260 96 200 94 Z"/>
+  <path fill="none" stroke="#0F1F33" stroke-width="5" stroke-linecap="round" d="M34 204 L104 196 M36 164 L112 172 M50 124 L124 148 M74 88 L140 126 M108 56 L158 110 M150 32 L178 100 M200 22 L200 96 M250 32 L222 100 M292 56 L242 110 M326 88 L260 126 M350 124 L276 148 M364 164 L288 172 M366 204 L296 196"/>
+  <path fill="none" stroke="#9CC8FF" stroke-width="7" stroke-linecap="round" d="M44 184 C46 108 100 42 180 26"/>
+  <path fill="none" stroke="#FFC51C" stroke-width="13" d="M104 214 C100 140 140 96 200 94 C260 96 300 140 296 214"/>
+  <!-- bronze helmet -->
+  <use href="#helm" fill="#FFC51C"/>
+  <path fill="#D9920B" d="M200 70 C276 74 318 128 318 204 L312 292 C310 334 294 364 264 380 L230 338 L222 384 L200 384 Z"/>
+  <path fill="none" stroke="#FFF0A8" stroke-width="13" stroke-linecap="round" d="M104 186 C106 138 130 106 168 92"/>
+  <!-- the T-shaped opening -->
+  <path fill="#07101F" stroke="#0F1F33" stroke-width="8" stroke-linejoin="round" d="M108 186 C140 170 178 182 200 202 C222 182 260 170 292 186 C296 220 276 244 244 246 L224 250 L222 384 L178 384 L176 250 L156 246 C124 244 104 220 108 186 Z"/>
+  <!-- raised rims -->
+  <g fill="none" stroke-linecap="round">
+    <path stroke="#0F1F33" stroke-width="20" d="M100 172 C136 148 176 160 200 186 C224 160 264 148 300 172"/>
+    <path stroke="#237EF6" stroke-width="10" d="M100 172 C136 148 176 160 200 186 C224 160 264 148 300 172"/>
+    <path stroke="#FFF0A8" stroke-width="7" d="M112 232 C120 252 140 262 164 262 L164 330"/>
+    <path stroke="#A86F00" stroke-width="7" d="M288 232 C280 252 260 262 236 262 L236 330"/>
+  </g>
+  <!-- eyes burning in the dark -->
+  <path fill="#FFFFFF" d="M126 200 L184 214 C172 232 138 228 126 200 Z M274 200 L216 214 C228 232 262 228 274 200 Z"/>
+  <path fill="#5AB4FF" d="M148 206 L180 214 C172 226 154 223 148 206 Z M252 206 L220 214 C228 226 246 223 252 206 Z"/>
+  <!-- nose guard -->
+  <path fill="#FFC51C" stroke="#0F1F33" stroke-width="7" stroke-linejoin="round" d="M186 118 L214 118 L208 236 L200 258 L192 236 Z"/>
+  <path fill="#D9920B" d="M200 121 L211 121 L205 234 L200 250 Z"/>
+  <g fill="#0F1F33"><circle cx="118" cy="140" r="6"/><circle cx="282" cy="140" r="6"/><circle cx="108" cy="276" r="6"/><circle cx="292" cy="276" r="6"/><circle cx="118" cy="320" r="6"/><circle cx="282" cy="320" r="6"/></g>
+</svg>

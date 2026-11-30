@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -4 412 412" width="824" height="824">
+  <title>Bears</title>
+  <defs>
+    <path id="b" d="M84 40 L256 40 L328 98 L328 156 L292 196 L344 238 L344 304 L270 364 L84 364 Z"/>
+    <path id="c1" d="M176 104 L228 104 L246 118 L246 148 L228 162 L176 162 Z"/>
+    <path id="c2" d="M176 232 L236 232 L256 248 L256 280 L236 298 L176 298 Z"/>
+    <!-- one claw gouge, ragged along its lower edge -->
+    <path id="gouge" d="M318 66 C280 132 238 196 188 262 L194 264 C172 290 148 316 118 338 C136 306 152 282 168 258 L162 256 C204 188 254 122 318 66 Z"/>
+    <g id="claws"><use href="#gouge" transform="translate(-58 -8)"/><use href="#gouge" transform="translate(0 6)"/><use href="#gouge" transform="translate(58 20)"/></g>
+  </defs>
+  <use href="#b" fill="none" stroke="#33240F" stroke-width="40" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#b" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#b" fill="none" stroke="#33240F" stroke-width="14" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#b" fill="#F69A23"/>
+  <path fill="#AA660E" d="M328 98 L328 156 L292 196 L344 238 L344 304 L270 364 L84 364 L84 330 L256 330 L308 288 L308 252 L250 198 L292 154 L292 116 L238 74 L256 40 Z"/>
+  <path fill="#FCE9CF" d="M98 52 L250 52 L266 65 L112 65 L112 350 L98 350 Z"/>
+  <g fill="#33240F" stroke="#FFFFFF" stroke-width="9" stroke-linejoin="miter"><use href="#c1"/><use href="#c2"/></g>
+  <!-- three claw marks raked down through the letter -->
+  <g transform="translate(104 108) scale(.72)">
+    <g fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linejoin="round"><use href="#claws"/></g>
+    <g fill="#33240F" stroke="#33240F" stroke-width="4" stroke-linejoin="round"><use href="#claws"/></g>
+  </g>
+</svg>

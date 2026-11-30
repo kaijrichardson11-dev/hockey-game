@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -20 428 416" width="856" height="832">
+  <title>Volcanoes</title>
+  <!-- a volcano with a temper, blowing its top -->
+  <defs>
+    <path id="smoke" d="M104 150 C62 156 40 124 62 102 C34 78 56 40 92 48 C96 12 144 2 164 26 C184 -6 244 -2 254 30 C282 4 330 20 326 56 C364 54 380 94 350 110 C372 134 346 164 308 150 Z"/>
+    <path id="burst" d="M148 162 C130 128 100 128 74 98 C108 104 126 98 132 86 C108 70 100 42 108 14 C126 46 148 56 166 56 C160 30 176 8 204 -6 C198 22 210 42 228 48 C240 30 264 20 294 20 C274 38 268 60 274 78 C292 78 312 70 336 56 C320 98 292 112 272 118 C288 128 302 134 320 132 C296 154 272 162 252 162 Z"/>
+    <path id="rock" d="M130 148 L156 166 L178 146 L200 168 L222 146 L244 166 L270 148 L306 200 L322 196 L342 250 L360 248 L396 376 L4 376 L40 248 L58 250 L78 196 L94 200 Z"/>
+    <path id="mouth" d="M92 296 L132 312 L156 296 L178 316 L200 298 L222 316 L244 296 L268 312 L308 296 C292 346 252 364 200 364 C148 364 108 346 92 296 Z"/>
+    <g id="side">
+      <!-- glaring eye under a ledge of rock -->
+      <path fill="#05120A" d="M96 224 L190 266 C174 296 116 286 96 224 Z"/>
+      <path fill="#FFC51C" d="M116 244 L180 270 C168 282 134 276 116 244 Z"/>
+      <path fill="#FFF4C2" d="M136 255 L166 267 L146 268 Z"/>
+      <circle cx="164" cy="270" r="5" fill="#05120A"/>
+      <path fill="#23F657" stroke="#05120A" stroke-width="6" stroke-linejoin="round" d="M78 206 L196 258 L190 278 L90 236 Z"/>
+    </g>
+  </defs>
+  <use href="#smoke" fill="#2E4638" stroke="#05120A" stroke-width="22" stroke-linejoin="round"/>
+  <use href="#smoke" fill="#2E4638" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  <path fill="#4E6B5A" d="M70 106 C54 84 70 58 98 62 C104 32 136 22 158 40 C128 44 112 62 114 86 C96 82 76 90 70 106 Z M342 108 C358 86 342 62 316 64 C312 36 282 28 262 42 C288 48 302 66 300 90 C318 86 336 92 342 108 Z"/>
+  <g fill="none" stroke-linejoin="round">
+    <g stroke="#05120A" stroke-width="30"><use href="#rock"/><use href="#burst"/></g>
+    <g stroke="#FFFFFF" stroke-width="18"><use href="#rock"/><use href="#burst"/></g>
+    <g stroke="#05120A" stroke-width="8"><use href="#rock"/></g>
+  </g>
+  <!-- the blast -->
+  <use href="#burst" fill="#FF6A13" stroke="#05120A" stroke-width="6" stroke-linejoin="round"/>
+  <path fill="#FFC51C" d="M164 162 C152 130 136 118 118 108 C140 108 154 100 156 88 C142 74 138 58 140 44 C152 64 166 74 184 76 C182 52 190 34 204 22 C202 44 212 62 228 68 C238 56 252 48 268 46 C252 66 250 84 256 98 C268 98 282 94 296 86 C282 108 264 120 246 122 C250 138 246 154 236 162 Z"/>
+  <path fill="#FFF4C2" d="M182 162 C172 140 170 122 176 106 C182 120 190 126 198 126 C192 106 194 88 206 72 C208 96 218 110 232 114 C224 130 220 146 220 162 Z"/>
+  <!-- rock -->
+  <use href="#rock" fill="#12422A"/>
+  <path fill="#0B2A1A" d="M222 146 L244 166 L270 148 L306 200 L322 196 L342 250 L360 248 L396 376 L260 376 L290 300 L250 230 Z"/>
+  <path fill="#1E6B3F" d="M94 200 L78 196 L58 250 L40 248 L4 376 L56 376 L84 292 L72 262 Z"/>
+  <path fill="#0EAA35" d="M4 376 L40 248 L52 250 L24 376 Z"/>
+  <!-- lava pouring over the rim like a wild fringe -->
+  <path fill="#FF6A13" stroke="#05120A" stroke-width="7" stroke-linejoin="round" d="M130 148 L156 166 L178 146 L200 168 L222 146 L244 166 L270 148 L298 190 C300 206 306 232 290 234 C274 234 282 206 268 200 C252 194 260 232 242 238 C224 240 232 202 216 200 C200 200 210 250 192 252 C172 254 184 204 168 200 C152 196 156 222 142 222 C128 220 136 194 120 190 C110 192 112 212 100 210 C88 206 94 188 104 180 Z"/>
+  <path fill="#FFC51C" d="M138 160 L156 174 L178 156 L200 178 L222 156 L244 174 L266 160 L276 178 C262 180 254 188 252 204 C248 224 238 226 238 208 C236 188 218 184 206 194 C198 208 200 236 192 236 C184 234 192 200 176 188 C162 180 150 186 146 204 C140 188 132 178 122 178 Z"/>
+  <use href="#side"/><use href="#side" transform="translate(400 0) scale(-1 1)"/>
+  <!-- a mouth full of rock teeth, glowing inside -->
+  <use href="#mouth" fill="#FF6A13" stroke="#05120A" stroke-width="9" stroke-linejoin="round"/>
+  <path fill="#FFC51C" d="M122 332 C146 316 170 336 200 322 C230 336 254 316 278 332 C260 350 232 358 200 358 C168 358 140 350 122 332 Z"/>
+  <path fill="#FFF4C2" d="M164 346 C180 338 220 338 236 346 C224 354 176 354 164 346 Z"/>
+  <path fill="#1E6B3F" stroke="#05120A" stroke-width="5" stroke-linejoin="round" d="M101 300 L132 312 L122 336 Z M140 308 L156 296 L170 308 L160 336 Z M186 309 L200 298 L214 309 L200 334 Z M230 308 L244 296 L260 308 L240 336 Z M268 312 L299 300 L278 336 Z M128 345 L146 330 L158 356 Z M180 362 L192 340 L208 362 Z M242 356 L254 330 L272 345 Z"/>
+  <!-- cracks glowing in the slopes -->
+  <path fill="none" stroke="#FF6A13" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M66 292 L82 312 L66 330 L74 350 M334 292 L318 314 L336 332 L328 352"/>
+  <!-- rocks thrown clear -->
+  <g fill="#FF6A13" stroke="#05120A" stroke-width="7" stroke-linejoin="round"><path d="M20 150 L44 142 L48 166 L28 172 Z"/><path d="M48 202 L64 192 L70 212 L56 218 Z"/><path d="M356 160 L380 168 L368 188 L350 178 Z"/><path d="M328 196 L342 190 L346 206 L334 210 Z"/></g>
+</svg>

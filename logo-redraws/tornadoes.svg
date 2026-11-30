@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -6 420 416" width="840" height="832">
+  <title>Tornadoes</title>
+  <!-- abstract: five blades of wind stacked into a leaning funnel -->
+  <defs>
+    <path id="b1" d="M12 84 C76 20 262 4 390 46 C340 46 306 60 296 76 C340 70 366 78 380 92 C282 132 112 138 12 84 Z"/>
+    <path id="b2" d="M52 154 C132 178 252 168 340 130 C336 150 316 164 292 172 C316 172 334 180 340 190 C256 218 142 214 52 154 Z"/>
+    <path id="b3" d="M92 218 C156 246 234 244 304 214 C298 234 280 244 262 250 C280 252 294 258 298 268 C230 290 148 276 92 218 Z"/>
+    <path id="b4" d="M128 280 C170 308 218 312 270 292 C262 308 248 318 234 322 C248 324 258 330 260 338 C212 354 160 334 128 280 Z"/>
+    <path id="b5" d="M164 340 C186 358 208 364 232 360 C216 372 208 382 206 398 C190 380 176 362 164 340 Z"/>
+    <g id="all"><use href="#b1"/><use href="#b2"/><use href="#b3"/><use href="#b4"/><use href="#b5"/></g>
+  </defs>
+  <use href="#all" fill="none" stroke="#0F331F" stroke-width="28" stroke-linejoin="round"/>
+  <use href="#all" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linejoin="round"/>
+  <use href="#all" fill="none" stroke="#0F331F" stroke-width="7" stroke-linejoin="round"/>
+  <g fill="#23F67E"><use href="#all"/></g>
+  <path fill="#0EAA51" d="M12 84 C112 120 282 114 380 92 C282 132 112 138 12 84 Z M52 154 C142 196 256 198 340 190 C256 218 142 214 52 154 Z M92 218 C156 262 232 268 298 268 C230 290 148 276 92 218 Z M128 280 C164 322 212 338 260 338 C212 354 160 334 128 280 Z M164 340 C180 362 194 380 206 398 C190 380 176 362 164 340 Z"/>
+  <path fill="#CFFCE2" d="M40 74 C108 34 232 26 330 40 C228 40 124 50 40 74 Z M92 166 C158 176 236 168 300 148 C240 180 158 186 92 166 Z M130 232 C172 244 224 244 268 232 C226 256 170 256 130 232 Z"/>
+  <!-- the dark eye of the storm in the top blade, with a puck caught in it -->
+  <path fill="#0F331F" d="M84 78 C126 54 246 50 300 66 C260 100 140 108 84 78 Z"/>
+  <g transform="rotate(-15 190 74)">
+    <path fill="#05150C" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round" d="M148 64 C148 52 167 45 190 45 C213 45 232 52 232 64 L232 84 C232 96 213 103 190 103 C167 103 148 96 148 84 Z"/>
+    <ellipse cx="190" cy="64" rx="42" ry="19" fill="#1D5A3A"/>
+    <path fill="none" stroke="#23F67E" stroke-width="5" stroke-linecap="round" d="M154 80 C166 94 214 94 226 80"/>
+  </g>
+  <!-- debris -->
+  <g fill="#FFFFFF" stroke="#0F331F" stroke-width="5" stroke-linejoin="round"><path d="M54 236 L76 226 L74 246 Z"/><path d="M340 240 L362 250 L342 260 Z"/><path d="M82 312 L100 308 L96 326 Z"/><path d="M302 318 L322 306 L320 328 Z"/></g>
+</svg>

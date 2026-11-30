@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -4 420 412" width="840" height="824">
+  <title>Royals</title>
+  <defs>
+    <path id="stick" d="M328 38 L356 50 L120 350 C110 364 96 370 80 370 L26 368 C16 356 22 340 38 340 L82 342 C92 342 98 338 104 330 Z"/>
+    <path id="crown" d="M82 282 L54 116 L132 188 L200 66 L268 188 L346 116 L318 282 Z"/>
+    <path id="band" d="M78 270 L322 270 L310 338 L90 338 Z"/>
+  </defs>
+  <!-- crossed sticks behind the crown -->
+  <g fill="none" stroke-linejoin="round">
+    <g stroke="#33160F" stroke-width="22"><use href="#stick"/><use href="#stick" transform="translate(400 0) scale(-1 1)"/></g>
+    <g stroke="#FFFFFF" stroke-width="10"><use href="#stick"/><use href="#stick" transform="translate(400 0) scale(-1 1)"/></g>
+  </g>
+  <g fill="#F64923"><use href="#stick"/><use href="#stick" transform="translate(400 0) scale(-1 1)"/></g>
+  <path fill="#FFFFFF" d="M26 368 C16 356 22 340 38 340 L52 341 L48 369 Z M374 368 C384 356 378 340 362 340 L348 341 L352 369 Z M320 50 L348 62 L340 73 L312 61 Z M80 50 L52 62 L60 73 L88 61 Z"/>
+  <g fill="none" stroke-linejoin="round">
+    <g stroke="#33160F" stroke-width="32"><use href="#crown"/><use href="#band"/><circle cx="54" cy="104" r="18"/><circle cx="200" cy="52" r="21"/><circle cx="346" cy="104" r="18"/></g>
+    <g stroke="#FFFFFF" stroke-width="20"><use href="#crown"/><use href="#band"/><circle cx="54" cy="104" r="18"/><circle cx="200" cy="52" r="21"/><circle cx="346" cy="104" r="18"/></g>
+    <g stroke="#33160F" stroke-width="9"><use href="#crown"/><use href="#band"/><circle cx="54" cy="104" r="18"/><circle cx="200" cy="52" r="21"/><circle cx="346" cy="104" r="18"/></g>
+  </g>
+  <use href="#crown" fill="#FFC51C"/>
+  <path fill="#D9920B" d="M200 66 L268 188 L346 116 L318 282 L200 282 Z"/>
+  <!-- velvet panels -->
+  <path fill="#F64923" d="M200 112 L248 198 C240 230 224 250 200 270 C176 250 160 230 152 198 Z"/>
+  <path fill="#AA2A0E" d="M200 112 L248 198 C240 230 224 250 200 270 Z"/>
+  <path fill="#F64923" d="M82 162 L128 206 L142 270 L100 270 Z"/>
+  <path fill="#AA2A0E" d="M318 162 L272 206 L258 270 L300 270 Z"/>
+  <path fill="#FFF0A8" d="M54 116 L132 188 L200 66 L200 88 L136 206 L60 136 Z"/>
+  <g fill="#FFC51C"><circle cx="54" cy="104" r="18"/><circle cx="200" cy="52" r="21"/><circle cx="346" cy="104" r="18"/></g>
+  <g fill="#FFF0A8"><circle cx="48" cy="98" r="6"/><circle cx="193" cy="45" r="7"/><circle cx="340" cy="98" r="6"/></g>
+  <!-- jewelled band -->
+  <use href="#band" fill="#FFC51C"/>
+  <path fill="#FFF0A8" d="M80 280 L320 280 L318 290 L82 290 Z"/>
+  <path fill="#D9920B" d="M87 322 L313 322 L310 338 L90 338 Z"/>
+  <g stroke="#33160F" stroke-width="6" stroke-linejoin="round">
+    <path fill="#F64923" d="M200 286 L224 304 L200 322 L176 304 Z"/>
+    <circle fill="#FFFFFF" cx="130" cy="304" r="13"/><circle fill="#FFFFFF" cx="270" cy="304" r="13"/>
+  </g>
+</svg>

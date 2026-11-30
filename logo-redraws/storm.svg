@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -14 436 420" width="872" height="840">
+  <title>Storm</title>
+  <!-- a thunderhead, split by a lightning bolt that is also a hockey stick -->
+  <defs>
+    <path id="cloud" d="M66 250 C26 252 2 222 16 192 C-4 162 20 122 60 128 C58 86 104 60 142 80 C154 40 218 24 254 56 C284 32 342 46 344 94 C388 88 412 142 380 168 C410 196 388 244 344 238 C328 266 284 270 262 248 C238 272 188 272 166 248 C142 270 100 268 88 246 Z"/>
+    <path id="bolt" d="M292 6 L358 6 L264 142 L320 142 L196 306 C190 318 198 328 212 328 L300 328 C328 332 328 370 300 376 L186 378 C146 378 124 350 140 316 L206 192 L148 192 Z"/>
+    <clipPath id="incloud"><use href="#cloud"/></clipPath>
+  </defs>
+  <!-- driving rain -->
+  <g fill="#F6E823" stroke="#14172A" stroke-width="6" stroke-linejoin="round">
+    <path d="M80 270 L102 270 L52 346 Z M128 274 L148 274 L108 336 Z M42 258 L58 258 L10 322 Z M328 262 L350 262 L306 328 Z M370 244 L388 244 L352 298 Z"/>
+  </g>
+  <use href="#cloud" fill="none" stroke="#14172A" stroke-width="30" stroke-linejoin="round"/>
+  <use href="#cloud" fill="none" stroke="#FFFFFF" stroke-width="17" stroke-linejoin="round"/>
+  <use href="#cloud" fill="none" stroke="#14172A" stroke-width="7" stroke-linejoin="round"/>
+  <use href="#cloud" fill="#7D88B4"/>
+  <g clip-path="url(#incloud)">
+    <!-- heavy dark belly -->
+    <path fill="#454E78" d="M-10 186 C40 170 66 196 100 190 C128 158 178 164 196 192 C226 164 276 170 292 200 C320 178 364 182 410 164 L410 290 L-10 290 Z"/>
+    <path fill="#262C4C" d="M-10 228 C30 206 66 232 96 224 C122 198 164 204 184 228 C210 204 256 208 276 232 C306 212 358 220 410 196 L410 290 L-10 290 Z"/>
+    <!-- light catching the tops -->
+    <g fill="none" stroke="#C9D0EC" stroke-width="13" stroke-linecap="round">
+      <path d="M36 168 C38 144 56 134 80 142"/>
+      <path d="M84 110 C94 86 118 82 138 96"/>
+      <path d="M168 78 C184 54 220 52 240 72"/>
+      <path d="M270 70 C292 56 320 66 324 94"/>
+      <path d="M348 118 C370 116 384 134 374 154"/>
+    </g>
+    <!-- curls of wind inside the cloud -->
+    <g fill="none" stroke="#262C4C" stroke-width="10" stroke-linecap="round">
+      <path d="M62 188 C66 158 108 154 114 178 C118 196 96 204 88 192"/>
+      <path d="M356 192 C352 162 310 158 304 182 C300 200 322 208 330 196"/>
+    </g>
+  </g>
+  <!-- the bolt-stick -->
+  <g fill="none" stroke-linejoin="miter" stroke-miterlimit="3">
+    <use href="#bolt" stroke="#14172A" stroke-width="32"/>
+    <use href="#bolt" stroke="#FFFFFF" stroke-width="20"/>
+    <use href="#bolt" stroke="#14172A" stroke-width="9"/>
+  </g>
+  <use href="#bolt" fill="#F6E823"/>
+  <path fill="#AA9F0E" d="M358 6 L264 142 L246 142 L330 6 Z M320 142 L196 306 L178 306 L290 142 Z M300 328 C328 332 328 370 300 376 L186 378 C166 378 150 371 141 358 C156 361 170 360 186 360 L294 358 C310 356 312 340 300 328 Z"/>
+  <path fill="#FFFDD6" d="M296 12 L316 12 L184 182 L164 184 Z M214 192 L232 192 L158 330 C154 340 156 350 162 356 C142 346 138 330 148 314 Z"/>
+  <!-- tape that makes it a stick -->
+  <g fill="#14172A">
+    <path d="M296 6 L358 6 L350 18 L287 18 Z M281 26 L344 26 L338 35 L274 35 Z"/>
+    <path d="M232 328 L246 328 L240 377 L226 377 Z M256 328 L270 328 L264 376 L250 376 Z M280 328 L294 328 L288 376 L274 376 Z"/>
+  </g>
+  <!-- the puck it has just struck -->
+  <g transform="rotate(-16 360 342)">
+    <path fill="#0B0D18" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round" d="M332 334 C332 326 345 321 360 321 C375 321 388 326 388 334 L388 350 C388 358 375 363 360 363 C345 363 332 358 332 350 Z"/>
+    <ellipse cx="360" cy="334" rx="28" ry="12" fill="#3A4064"/>
+  </g>
+  <path fill="#F6E823" stroke="#14172A" stroke-width="5" stroke-linejoin="round" d="M380 308 L386 290 L392 308 L410 302 L398 318 L412 326 L394 328 L382 316 Z"/>
+</svg>

@@ -82,12 +82,15 @@ const mascots = [
 Mascot? mascotNamed(String name) =>
     mascots.where((m) => m.name == name).firstOrNull;
 
-/// The mascots that have a picture logo. Only these can be chosen in a new
-/// league; the rest show as "no mascot yet" until their logo is made.
+/// The mascots that have a picture logo, which is now all of them. Only these
+/// can be chosen in a new league, so leave a mascot out until its picture is
+/// made.
 const logoMascots = {
   'Avalanche', 'Royals', 'Wolves', 'Bears', 'Hawks', 'Storm', 'Pirates',
   'Knights', 'Miners', 'Lumberjacks', 'Falcons', 'Comets', 'Volcanoes',
-  'Tornadoes', 'Sharks', 'Stallions',
+  'Tornadoes', 'Sharks', 'Stallions', 'Beacons', 'Pioneers', 'Rockets',
+  'Titans', 'Vikings', 'Wildcats', 'Ironclads', 'Maples', 'Mariners',
+  'Glaciers', 'Suns', 'Hornets', 'Mammoths', 'Cougars', 'Ravens', 'Stags',
 };
 
 /// The name a club has before a manager builds it or the first round opens.

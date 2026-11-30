@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -4 416 416" width="832" height="832">
+  <title>Wolves</title>
+  <defs>
+    <path id="head" d="M108 380 L118 334 L72 340 L106 298 L62 282 L112 258 L80 228 L130 222 C132 200 140 180 154 166 L76 96 L178 128 C196 122 210 112 220 98 C240 86 270 62 296 40 C312 30 336 42 332 62 L320 80 L252 164 L338 112 L330 138 C314 166 292 182 272 194 C264 204 262 214 264 224 L296 242 L262 250 L288 296 L248 288 L262 340 L224 324 L222 384 Z"/>
+  </defs>
+  <circle cx="200" cy="202" r="180" fill="#331C0F"/>
+  <circle cx="200" cy="202" r="171" fill="#FFFFFF"/>
+  <circle cx="200" cy="202" r="161" fill="#F67023"/>
+  <circle cx="200" cy="202" r="142" fill="#1C1230"/>
+  <!-- crescent moon -->
+  <path fill="#FFF0C2" d="M270 88 C332 128 352 212 314 272 C290 310 250 332 208 332 C260 300 296 248 292 192 C292 152 284 116 270 88 Z"/>
+  <g fill="#FFFFFF"><circle cx="100" cy="164" r="4"/><circle cx="128" cy="108" r="3"/><circle cx="184" cy="78" r="4"/></g>
+  <use href="#head" fill="none" stroke="#331C0F" stroke-width="28" stroke-linejoin="round"/>
+  <use href="#head" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linejoin="round"/>
+  <use href="#head" fill="none" stroke="#331C0F" stroke-width="7" stroke-linejoin="round"/>
+  <use href="#head" fill="#AEB8C9"/>
+  <!-- darker fur down the back of the neck and the ear -->
+  <path fill="#5F6B82" d="M108 380 L118 334 L72 340 L106 298 L62 282 L112 258 L80 228 L130 222 C132 200 140 180 154 166 C162 200 156 234 134 258 L166 260 L140 298 L170 300 L142 342 L174 340 L158 382 Z"/>
+  <path fill="#5F6B82" d="M154 166 L76 96 L178 128 C168 138 160 152 154 166 Z"/>
+  <path fill="#F67023" d="M102 118 L168 134 L154 150 Z"/>
+  <path fill="#E4EAF4" d="M178 128 C196 122 210 112 220 98 C240 86 270 62 296 40 C268 74 240 104 206 128 Z"/>
+  <path fill="#F67023" d="M130 222 L80 228 L112 258 L96 240 L138 236 Z M112 258 L62 282 L106 298 L90 282 L128 274 Z"/>
+  <!-- pale lip, throat and chest -->
+  <path fill="#FFFFFF" d="M204 172 C236 150 278 110 320 80 L252 164 L204 190 Z"/>
+  <path fill="#FFFFFF" d="M204 190 L252 164 L338 112 L330 138 C314 166 292 182 272 194 C264 204 262 214 264 224 L296 242 L262 250 L288 296 L248 288 L262 340 L224 324 L222 384 L196 320 L218 304 L196 282 L226 262 C206 242 198 216 204 190 Z"/>
+  <path fill="#E7D3C6" d="M264 224 L296 242 L262 250 L288 296 L248 288 L262 340 L224 324 L222 384 L214 322 L236 306 L226 280 L252 264 L244 238 Z"/>
+  <!-- open jaws -->
+  <path fill="#7C1530" d="M226 180 L320 80 L252 164 L338 112 C306 148 274 172 244 188 Z"/>
+  <path fill="#FFFFFF" d="M290 112 L300 134 L280 126 Z M264 140 L271 158 L256 153 Z M306 134 L294 130 L304 118 Z M280 150 L268 148 L277 136 Z"/>
+  <!-- nose -->
+  <path fill="#1C1230" d="M298 40 C314 30 336 42 332 62 L322 74 C308 70 296 56 298 40 Z"/>
+  <path fill="#FFFFFF" d="M308 42 C314 40 322 44 324 50 C318 49 312 47 308 42 Z"/>
+  <!-- eye, shut tight as it howls -->
+  <path fill="#1C1230" d="M176 164 C194 164 214 152 224 138 C224 162 202 180 176 164 Z"/>
+  <path fill="none" stroke="#1C1230" stroke-width="7" stroke-linecap="round" d="M166 150 C188 148 208 138 222 120"/>
+</svg>

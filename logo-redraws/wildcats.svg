@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -10 432 428" width="864" height="856">
+  <title>Wildcats</title>
+  <defs>
+    <path id="sil" d="M200 88 L148 98 L72 22 L68 124 L38 146 L74 174 L18 214 L68 228 L28 282 L92 276 L86 328 L140 308 L168 362 L200 376 L232 362 L260 308 L314 328 L308 276 L372 282 L332 228 L382 214 L326 174 L362 146 L332 124 L328 22 L252 98 Z"/>
+    <g id="half">
+      <path fill="#0E18AA" d="M68 124 L38 146 L74 174 L18 214 L68 228 L28 282 L92 276 L86 328 L140 308 L168 362 L200 376 L200 330 L130 280 L104 216 L110 150 Z"/>
+      <path fill="#CFD2FC" d="M82 46 L136 102 L84 118 Z"/>
+      <path fill="#0F1133" d="M82 46 L116 82 L88 96 Z"/>
+      <!-- stripes -->
+      <path fill="#0F1133" d="M196 98 L176 104 L190 166 L200 150 Z M158 108 L132 112 L174 172 Z M72 196 L116 214 L56 214 Z M80 244 L124 244 L66 264 Z"/>
+      <!-- cheek and muzzle fur -->
+      <path fill="#FFFFFF" d="M104 232 L134 246 C144 258 142 268 132 282 L148 292 L120 296 L124 280 L92 262 L116 258 Z"/>
+      <!-- socket, eye and brow -->
+      <path fill="#0F1133" d="M92 164 L192 208 L180 236 C140 238 108 214 92 164 Z"/>
+      <path fill="#FFC51C" d="M111 187 L178 214 C162 231 130 224 111 187 Z"/>
+      <path fill="#0F1133" d="M150 200 C158 208 156 220 148 224 C143 214 144 206 150 200 Z"/>
+      <circle cx="141" cy="205" r="4" fill="#FFFFFF"/>
+      <path fill="#FFFFFF" d="M86 150 L196 200 L188 210 L102 176 Z"/>
+      <!-- muzzle -->
+      <path fill="#FFFFFF" d="M200 256 C176 238 138 252 128 282 C144 306 174 298 200 286 Z"/>
+      <g fill="#0F1133"><circle cx="156" cy="270" r="3.5"/><circle cx="170" cy="278" r="3.5"/><circle cx="152" cy="284" r="3.5"/></g>
+      <!-- open mouth, fangs and chin -->
+      <path fill="#0F1133" d="M144 294 C166 296 186 292 200 284 L200 356 C170 354 150 328 144 294 Z"/>
+      <path fill="#FF4D6D" d="M200 318 C186 320 174 332 172 342 C182 350 192 354 200 354 Z"/>
+      <path fill="#FFFFFF" d="M156 296 L176 294 L170 330 Z M179 293 L190 290 L186 302 Z"/>
+      <path fill="#FFFFFF" d="M172 344 L186 351 L180 322 Z"/>
+      <path fill="#CFD2FC" d="M146 316 C156 344 176 362 200 366 L200 355 C178 354 160 338 146 316 Z"/>
+    </g>
+  </defs>
+  <use href="#sil" fill="none" stroke="#0F1133" stroke-width="34" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#sil" fill="none" stroke="#FFFFFF" stroke-width="23" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#sil" fill="none" stroke="#0F1133" stroke-width="12" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#sil" fill="#2331F6"/>
+  <use href="#half"/>
+  <use href="#half" transform="translate(400 0) scale(-1 1)"/>
+  <!-- bridge of the nose and the nose -->
+  <path fill="#5A66FF" d="M188 176 L212 176 L220 240 L180 240 Z"/>
+  <path fill="#0F1133" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" d="M174 240 L226 240 C224 252 212 264 200 268 C188 264 176 252 174 240 Z"/>
+  <path stroke="#0F1133" stroke-width="5" d="M200 266 L200 284"/>
+</svg>

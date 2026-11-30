@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -2 420 412" width="840" height="824">
+  <title>Pirates</title>
+  <defs>
+    <path id="stick" d="M334 112 L360 128 L118 358 C106 372 92 376 76 376 L24 372 C14 360 20 344 36 344 L80 348 C90 348 96 344 102 336 Z"/>
+    <path id="skull" d="M108 190 C104 136 148 112 200 112 C252 112 296 136 292 190 C294 226 280 242 264 252 L260 286 L240 302 L242 330 L222 350 L178 350 L158 330 L160 302 L140 286 L136 252 C120 242 106 226 108 190 Z"/>
+    <path id="hat" d="M30 138 C72 136 100 108 114 56 C142 78 176 56 200 24 C224 56 258 78 286 56 C300 108 328 136 370 138 C330 190 262 156 200 156 C138 156 70 190 30 138 Z"/>
+  </defs>
+  <g fill="none" stroke-linejoin="round">
+    <g stroke="#2F330F" stroke-width="24"><use href="#stick"/><use href="#stick" transform="translate(400 0) scale(-1 1)"/></g>
+    <g stroke="#FFFFFF" stroke-width="11"><use href="#stick"/><use href="#stick" transform="translate(400 0) scale(-1 1)"/></g>
+  </g>
+  <g fill="#DDF623"><use href="#stick"/><use href="#stick" transform="translate(400 0) scale(-1 1)"/></g>
+  <path fill="#14170A" d="M24 372 C14 360 20 344 36 344 L54 345 L50 374 Z M376 372 C386 360 380 344 364 344 L346 345 L350 374 Z"/>
+  <g fill="none" stroke-linejoin="round">
+    <g stroke="#2F330F" stroke-width="30"><use href="#skull"/><use href="#hat"/></g>
+    <g stroke="#FFFFFF" stroke-width="18"><use href="#skull"/><use href="#hat"/></g>
+    <g stroke="#2F330F" stroke-width="8"><use href="#skull"/><use href="#hat"/></g>
+  </g>
+  <!-- skull -->
+  <use href="#skull" fill="#FFFBEA"/>
+  <path fill="#D6D1B4" d="M292 190 C294 226 280 242 264 252 L260 286 L240 302 L242 330 L222 350 L206 350 L222 326 L220 296 L244 276 L246 244 C268 232 282 214 276 180 Z M140 252 L168 264 L158 288 L140 286 Z"/>
+  <path fill="#14170A" d="M126 184 L192 208 C190 240 140 246 126 184 Z"/>
+  <path fill="#DDF623" d="M148 205 L180 214 C172 227 156 224 148 205 Z"/>
+  <path fill="#FFFBEA" d="M118 170 L196 198 L196 208 L120 184 Z"/>
+  <!-- eye patch and strap -->
+  <path fill="none" stroke="#14170A" stroke-width="11" d="M112 168 L292 232"/>
+  <path fill="#14170A" stroke="#DDF623" stroke-width="6" stroke-linejoin="round" d="M208 206 L276 180 C282 232 232 254 208 206 Z"/>
+  <path fill="#14170A" d="M200 228 L216 262 L204 266 L200 258 L196 266 L184 262 Z"/>
+  <path fill="#14170A" d="M156 288 C180 300 220 300 244 288 L240 304 C220 314 180 314 160 304 Z"/>
+  <path fill="none" stroke="#14170A" stroke-width="6" stroke-linecap="round" d="M180 300 L180 332 M200 304 L200 340 M220 300 L220 332"/>
+  <!-- hat -->
+  <use href="#hat" fill="#1E2210"/>
+  <path fill="#3A421C" d="M114 56 C142 78 176 56 200 24 C224 56 258 78 286 56 C290 76 296 92 304 104 C262 112 228 92 200 64 C172 92 138 112 96 104 C104 92 110 76 114 56 Z"/>
+  <path fill="#DDF623" d="M30 138 C72 150 100 140 120 130 C146 120 172 118 200 118 C228 118 254 120 280 130 C300 140 328 150 370 138 C358 156 342 168 322 168 C284 156 244 138 200 138 C156 138 116 156 78 168 C58 168 42 156 30 138 Z"/>
+  <circle cx="200" cy="96" r="22" fill="#DDF623" stroke="#14170A" stroke-width="5"/>
+  <path fill="none" stroke="#14170A" stroke-width="6" stroke-linecap="round" d="M190 84 L206 104 L216 104 M210 84 L194 104 L184 104"/>
+</svg>

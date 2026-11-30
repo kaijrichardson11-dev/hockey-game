@@ -14,18 +14,16 @@ void main() {
         for (final m in options['mascots'] as List) m as Map,
       ];
       expect(mascotRows, hasLength(32));
-      final noLogo = mascotRows.where((m) => m['noLogo'] == true);
-      expect(noLogo.map((m) => m['name']).toSet(),
-          isNot(contains('Avalanche')));
-      expect(noLogo, hasLength(32 - logoMascots.length));
+      expect(mascotRows.where((m) => m['noLogo'] == true), isEmpty);
     });
 
-    test('a mascot with no logo cannot be chosen yet', () {
-      final league = League.create(secret: 'open-nologo', openClubs: true);
-      expect(() => league.claimBuilt('Aurora Bay', 'Rockets'),
-          throwsArgumentError);
-      expect(league.builderProblem('t0', 'Aurora Bay', 'Rockets'),
-          'The Rockets have no mascot yet.');
+    test('every mascot has a logo, so any of them can be chosen', () {
+      expect(logoMascots, {for (final m in mascots) m.name});
+      for (final m in mascots) {
+        final league = League.create(secret: 'open-logo', openClubs: true);
+        expect(league.builderProblem('t0', 'Aurora Bay', m.name), isNull,
+            reason: m.name);
+      }
     });
 
     test('bots take the mascots nobody picked when the first round opens', () {

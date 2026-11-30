@@ -167,6 +167,11 @@ const gameUpdates = [
     'The old league clubs are out for now, so their names are free.',
     'Changes apply to new leagues only. The current league keeps its clubs.',
   ]),
+  GameUpdate(34, 'Update 34: new club logos', [
+    'All 32 mascots have new logos. A club built with one shows it now.',
+    'In a new league, every mascot can now be chosen.',
+    'Clubs with the old league names keep their old logos.',
+  ]),
 ];
 
 /// Worlds saved before notices existed have not been told about any update

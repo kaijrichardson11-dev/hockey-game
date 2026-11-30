@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 412 412" width="824" height="824">
+  <title>Ironclads</title>
+  <defs>
+    <rect id="tooth" x="178" y="14" width="44" height="44" rx="4"/>
+    <g id="gear">
+      <circle cx="200" cy="200" r="160"/>
+      <use href="#tooth"/><use href="#tooth" transform="rotate(30 200 200)"/><use href="#tooth" transform="rotate(60 200 200)"/><use href="#tooth" transform="rotate(90 200 200)"/><use href="#tooth" transform="rotate(120 200 200)"/><use href="#tooth" transform="rotate(150 200 200)"/><use href="#tooth" transform="rotate(180 200 200)"/><use href="#tooth" transform="rotate(210 200 200)"/><use href="#tooth" transform="rotate(240 200 200)"/><use href="#tooth" transform="rotate(270 200 200)"/><use href="#tooth" transform="rotate(300 200 200)"/><use href="#tooth" transform="rotate(330 200 200)"/>
+    </g>
+    <clipPath id="in"><circle cx="200" cy="200" r="134"/></clipPath>
+    <g id="side">
+      <!-- a gun poking out of the armour -->
+      <circle cx="140" cy="186" r="19" fill="#130F33"/>
+      <path fill="#3A4266" stroke="#130F33" stroke-width="5" stroke-linejoin="round" d="M142 176 L78 190 L82 214 L146 196 Z"/>
+      <ellipse cx="80" cy="202" rx="8" ry="14" transform="rotate(-13 80 202)" fill="#FF6A13" stroke="#130F33" stroke-width="5"/>
+    </g>
+  </defs>
+  <use href="#gear" fill="#130F33" stroke="#130F33" stroke-width="26" stroke-linejoin="round"/>
+  <use href="#gear" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"/>
+  <use href="#gear" fill="#3B23F6"/>
+  <circle cx="200" cy="200" r="146" fill="#FFFFFF"/>
+  <circle cx="200" cy="200" r="138" fill="#200EAA"/>
+  <g clip-path="url(#in)">
+    <path fill="#130F33" d="M40 40 L360 40 L360 118 C316 98 300 128 266 116 C240 140 214 112 200 118 C170 134 156 108 128 122 C98 134 84 100 40 124 Z"/>
+    <!-- funnels -->
+    <path fill="#2B2F4A" stroke="#C9D1E8" stroke-width="5" d="M150 90 L186 90 L190 170 L146 170 Z M214 90 L250 90 L254 170 L210 170 Z"/>
+    <path fill="#FF6A13" d="M149 106 L187 106 L188 124 L148 124 Z M213 106 L251 106 L252 124 L212 124 Z"/>
+    <!-- sloped iron casemate -->
+    <path fill="#8590B5" stroke="#130F33" stroke-width="9" stroke-linejoin="round" d="M140 148 L260 148 L318 222 L82 222 Z"/>
+    <path fill="#B7C0DC" d="M144 153 L200 153 L200 218 L92 218 Z"/>
+    <path fill="none" stroke="#130F33" stroke-width="4" d="M174 150 L158 222 M226 150 L242 222 M110 184 L290 184"/>
+    <use href="#side"/><use href="#side" transform="translate(400 0) scale(-1 1)"/>
+    <!-- the ram: a sharp iron prow -->
+    <path fill="#5C6690" stroke="#130F33" stroke-width="10" stroke-linejoin="round" d="M72 218 L328 218 L300 258 L248 296 L200 364 L152 296 L100 258 Z"/>
+    <path fill="#AAB4D4" d="M84 224 L200 224 L200 350 L156 292 L106 254 Z"/>
+    <path fill="#E8ECF8" d="M200 224 L214 224 L204 354 L200 360 L188 342 Z"/>
+    <path fill="#FFC51C" stroke="#130F33" stroke-width="5" stroke-linejoin="round" d="M92 236 L200 262 L308 236 L297 258 L200 284 L103 258 Z"/>
+    <g fill="#130F33"><circle cx="106" cy="228" r="4.5"/><circle cx="132" cy="228" r="4.5"/><circle cx="162" cy="228" r="4.5"/><circle cx="238" cy="228" r="4.5"/><circle cx="268" cy="228" r="4.5"/><circle cx="294" cy="228" r="4.5"/><circle cx="130" cy="276" r="4.5"/><circle cx="152" cy="288" r="4.5"/><circle cx="248" cy="288" r="4.5"/><circle cx="270" cy="276" r="4.5"/></g>
+    <!-- water thrown up by the ram -->
+    <path fill="#FFFFFF" d="M58 268 L98 282 L92 260 L136 294 L136 278 L164 316 L196 366 L150 346 L132 354 L120 332 L92 340 L90 318 L56 312 Z M342 268 L302 282 L308 260 L264 294 L264 278 L236 316 L204 366 L250 346 L268 354 L280 332 L308 340 L310 318 L344 312 Z"/>
+    <path fill="#3B23F6" d="M52 326 L96 344 L116 336 L138 362 L160 352 L200 374 L240 352 L262 362 L284 336 L304 344 L348 326 L348 380 L52 380 Z"/>
+  </g>
+</svg>

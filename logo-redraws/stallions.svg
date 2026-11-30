@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 450 410" width="900" height="820">
+  <title>Stallions</title>
+  <!-- a black stallion charging, head down, snorting -->
+  <defs>
+    <path id="mane" d="M176 94 C226 40 302 22 394 40 C348 50 322 68 314 86 C350 80 384 94 402 126 C366 116 344 122 330 136 C364 148 390 176 394 216 C368 192 346 184 330 188 C356 214 372 252 362 296 C346 262 326 244 308 240 C328 276 330 322 308 366 C298 310 278 272 252 246 Z"/>
+    <path id="head" d="M176 98 L168 24 C190 40 204 62 208 82 L238 32 C252 58 252 86 244 104 C300 160 340 262 366 380 L262 380 C236 350 222 316 224 276 C214 318 184 350 132 366 C106 372 88 366 86 350 C86 342 92 336 102 334 L64 330 C42 322 30 302 36 282 C40 266 56 254 62 244 C88 196 124 142 176 98 Z"/>
+    <g id="all"><use href="#mane"/><use href="#head"/></g>
+  </defs>
+  <use href="#all" fill="none" stroke="#07201C" stroke-width="34" stroke-linejoin="round"/>
+  <use href="#all" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round"/>
+  <use href="#all" fill="none" stroke="#23F6CF" stroke-width="11" stroke-linejoin="round"/>
+  <!-- mane like green fire -->
+  <use href="#mane" fill="#23F6CF"/>
+  <path fill="#0EAA8D" d="M176 94 C238 66 298 66 314 86 C282 84 252 96 238 112 C280 106 314 118 330 136 C300 140 278 156 272 176 C300 172 320 176 330 188 C308 196 296 214 296 232 L308 240 C290 244 280 256 278 270 L252 246 Z"/>
+  <path fill="#CFFCF4" d="M394 40 C320 36 252 54 204 90 C256 66 318 50 394 40 Z M402 126 C372 100 330 94 292 102 C330 102 368 110 402 126 Z M394 216 C384 184 362 164 336 154 C362 172 380 192 394 216 Z"/>
+  <!-- black coat -->
+  <use href="#head" fill="#103B36"/>
+  <path fill="#1C5E55" d="M176 98 C124 142 88 196 62 244 C56 254 40 266 36 282 C34 292 36 300 40 308 C70 286 84 246 112 204 C134 172 158 146 192 128 Z"/>
+  <path fill="#1C5E55" d="M224 276 C214 318 184 350 132 366 C150 340 154 318 150 292 C176 300 206 292 224 276 Z"/>
+  <path fill="#07201C" d="M244 104 C300 160 340 262 366 380 L320 380 C306 280 272 190 218 130 Z"/>
+  <path fill="none" stroke="#23F6CF" stroke-width="7" stroke-linecap="round" d="M220 214 C226 244 214 272 186 290 M238 300 C244 330 256 354 274 372"/>
+  <path fill="#23F6CF" d="M177 46 C190 58 198 70 201 84 L182 90 Z M236 52 C244 66 244 82 240 96 L226 90 Z"/>
+  <!-- white blaze down the face -->
+  <path fill="#E8FFFA" d="M184 108 C152 140 124 180 100 220 L80 262 L94 258 L88 280 C110 244 130 210 152 184 L142 184 C158 156 172 130 196 114 Z"/>
+  <!-- furious eye -->
+  <path fill="#020D0B" d="M104 190 L194 146 C206 190 150 222 104 190 Z"/>
+  <path fill="#FFFFFF" d="M124 192 L182 164 C184 190 152 206 124 192 Z"/>
+  <circle cx="156" cy="188" r="9" fill="#23F6CF"/>
+  <circle cx="153" cy="190" r="4" fill="#020D0B"/>
+  <path fill="#23F6CF" stroke="#07201C" stroke-width="5" stroke-linejoin="round" d="M92 190 L196 132 L204 154 L114 196 Z"/>
+  <!-- forelock thrown forward -->
+  <path fill="#23F6CF" stroke="#07201C" stroke-width="7" stroke-linejoin="round" d="M184 98 C146 82 100 94 72 132 C100 122 118 122 128 128 C102 140 86 164 82 194 C106 164 134 146 160 142 C158 126 168 110 184 98 Z"/>
+  <path fill="#CFFCF4" d="M168 98 C134 92 102 104 82 126 C108 110 138 102 168 98 Z"/>
+  <!-- flared nostril -->
+  <path fill="#020D0B" stroke="#23F6CF" stroke-width="5" stroke-linejoin="round" d="M54 268 C74 258 94 272 88 294 C72 302 52 290 54 268 Z"/>
+  <path fill="#0EAA8D" d="M66 274 C76 274 82 282 80 290 C72 290 66 284 66 274 Z"/>
+  <!-- a snarl: lip curled up, corner dragged down -->
+  <path fill="#5C0A18" stroke="#020D0B" stroke-width="7" stroke-linejoin="round" d="M60 312 C76 294 104 288 130 296 C150 302 168 316 186 336 C164 330 148 336 130 342 C112 348 94 348 78 340 Z"/>
+  <path fill="#FFFFFF" stroke="#020D0B" stroke-width="3" stroke-linejoin="round" d="M66 309 L82 298 L82 322 Z M82 298 L98 294 L94 318 Z M98 294 L115 293 L108 315 Z M115 293 L132 297 L124 316 Z M132 297 L148 305 L139 320 Z M148 305 L162 315 L154 324 Z"/>
+  <path fill="#FFFFFF" stroke="#020D0B" stroke-width="3" stroke-linejoin="round" d="M80 340 L88 322 L96 345 Z M96 345 L108 326 L114 346 Z M114 346 L124 328 L130 342 Z M130 342 L141 327 L147 335 Z"/>
+  <path fill="none" stroke="#23F6CF" stroke-width="5" stroke-linecap="round" d="M96 274 C112 270 128 272 142 280 M104 262 C116 258 128 259 140 264"/>
+  <!-- steam blasting from the nose -->
+  <path fill="#FFFFFF" stroke="#07201C" stroke-width="7" stroke-linejoin="round" d="M48 296 C34 288 18 294 18 308 C2 304 -8 320 4 330 C-10 338 -2 358 14 354 C14 370 38 374 46 362 C58 370 74 360 68 346 C80 342 78 324 64 324 C48 326 40 312 48 296 Z"/>
+  <path fill="#BFEDE4" d="M4 330 C-10 338 -2 358 14 354 C14 370 38 374 46 362 C58 370 74 360 68 346 C52 356 40 350 38 342 C26 350 10 346 4 330 Z"/>
+</svg>

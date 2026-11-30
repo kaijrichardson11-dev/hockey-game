@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -4 420 412" width="840" height="824">
+  <title>Mariners</title>
+  <defs>
+    <path id="m" d="M54 62 L130 62 L200 160 L270 62 L346 62 L346 340 L276 340 L276 190 L200 288 L124 190 L124 340 L54 340 Z"/>
+    <path id="w" d="M2 262 C52 206 118 200 174 238 C224 272 262 274 292 244 C324 210 374 208 398 240 C376 232 356 240 352 258 C374 252 392 266 388 286 C372 270 350 272 332 290 C286 336 214 338 156 298 C110 266 60 268 2 312 Z"/>
+  </defs>
+  <use href="#m" fill="none" stroke="#210F33" stroke-width="40" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#m" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#m" fill="none" stroke="#210F33" stroke-width="14" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#m" fill="#8C23F6"/>
+  <path fill="#5C0EAA" d="M346 62 L346 340 L312 340 L312 106 L200 258 L200 218 L312 62 Z M124 190 L124 340 L90 340 L90 144 Z"/>
+  <path fill="#E5CFFC" d="M66 72 L124 72 L136 88 L66 88 Z M276 72 L334 72 L334 88 L264 88 Z"/>
+  <!-- the wave -->
+  <use href="#w" fill="none" stroke="#210F33" stroke-width="26" stroke-linejoin="round"/>
+  <use href="#w" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linejoin="round"/>
+  <use href="#w" fill="#23E0F6"/>
+  <path fill="#FFFFFF" d="M18 268 C66 224 122 222 172 256 C222 290 268 292 302 258 C328 232 362 228 384 236 C356 228 328 242 308 264 C268 306 220 306 168 272 C120 240 70 236 18 268 Z"/>
+  <path fill="#0E9FB8" d="M2 312 C60 268 110 266 156 298 C214 338 286 336 332 290 C348 274 364 270 378 276 C362 276 348 286 336 298 C288 348 208 352 150 314 C108 288 62 286 2 312 Z"/>
+  <!-- right leg back on top of the wave -->
+  <clipPath id="weave"><path d="M276 190 L372 190 L372 380 L250 380 L250 262 L276 262 Z"/></clipPath>
+  <g clip-path="url(#weave)">
+    <g fill="none" stroke-linejoin="miter">
+      <path stroke="#210F33" stroke-width="40" d="M276 190 L276 340 L346 340 L346 190"/>
+      <path stroke="#FFFFFF" stroke-width="28" d="M276 190 L276 340 L346 340 L346 190"/>
+      <path stroke="#210F33" stroke-width="14" d="M276 190 L276 340 L346 340 L346 190"/>
+    </g>
+    <path fill="#8C23F6" d="M276 190 L346 190 L346 340 L276 340 Z"/>
+    <path fill="#5C0EAA" d="M312 190 L346 190 L346 340 L312 340 Z"/>
+  </g>
+</svg>

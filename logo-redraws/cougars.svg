@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 4 404 384" width="808" height="768">
+  <title>Cougars</title>
+  <defs>
+    <path id="sil" d="M346 172 C334 160 312 156 300 148 C282 120 252 98 216 94 L190 96 C178 68 158 46 128 36 C120 62 122 88 134 108 C102 114 66 134 14 148 L88 168 L16 212 L96 214 L36 276 L116 262 L92 330 L158 296 L172 340 L196 304 C230 332 280 342 322 316 L326 288 L268 276 L226 238 L322 218 C340 210 352 192 346 172 Z"/>
+  </defs>
+  <use href="#sil" fill="none" stroke="#330F24" stroke-width="34" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#sil" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#sil" fill="none" stroke="#330F24" stroke-width="10" stroke-linejoin="miter" stroke-miterlimit="3"/>
+  <use href="#sil" fill="#F6239A"/>
+  <!-- sleek swept-back shading -->
+  <path fill="#AA0E66" d="M134 108 C102 114 66 134 14 148 L88 168 C122 146 152 138 190 136 C170 126 150 118 134 108 Z"/>
+  <path fill="#AA0E66" d="M96 214 L36 276 L116 262 C132 234 152 218 182 206 C150 204 122 206 96 214 Z"/>
+  <path fill="#AA0E66" d="M116 262 L92 330 L158 296 L172 340 L196 304 C174 288 164 264 164 236 C152 252 136 260 116 262 Z"/>
+  <path fill="#FF7CC4" d="M88 168 C120 156 158 156 196 164 C160 170 130 184 110 204 L16 212 Z"/>
+  <!-- ear -->
+  <path fill="#330F24" d="M136 50 C156 60 170 78 178 100 L150 106 C140 90 134 70 136 50 Z"/>
+  <path fill="#FCCFE9" d="M146 68 C156 78 162 88 165 100 L154 102 C148 92 145 80 146 68 Z"/>
+  <!-- muzzle -->
+  <path fill="#FFFFFF" d="M246 192 C262 170 298 166 318 178 C334 170 346 178 344 192 C342 206 334 214 322 218 L226 238 C228 220 236 204 246 192 Z"/>
+  <g fill="#330F24"><circle cx="276" cy="196" r="3.5"/><circle cx="290" cy="204" r="3.5"/><circle cx="264" cy="208" r="3.5"/></g>
+  <!-- nose -->
+  <path fill="#330F24" d="M306 150 C324 156 340 162 347 174 C344 184 334 190 322 188 C312 180 306 168 306 150 Z"/>
+  <path fill="#FF7CC4" d="M316 160 L334 168 L322 168 Z"/>
+  <!-- eye, with a long dark line running back from it -->
+  <path fill="#330F24" d="M190 124 L288 148 C276 180 240 182 220 166 C204 160 176 162 150 178 C170 158 188 146 190 124 Z"/>
+  <path fill="#FFD21F" d="M222 141 L274 153 C262 170 236 168 222 141 Z"/>
+  <path fill="#330F24" d="M252 147 C258 154 256 163 249 167 C245 159 247 152 252 147 Z"/>
+  <path fill="#FFFFFF" d="M196 108 L292 142 L282 148 L214 134 Z"/>
+  <!-- mouth, tongue and fangs -->
+  <path fill="#330F24" d="M226 238 L322 218 C316 244 316 266 322 288 L268 276 Z"/>
+  <path fill="#E0245E" d="M248 252 C268 250 290 262 314 282 L270 272 Z"/>
+  <path fill="#FFFFFF" d="M284 227 L304 222 L297 262 Z M250 234 L264 231 L260 248 Z M306 284 L290 280 L304 252 Z"/>
+  <!-- chin -->
+  <path fill="#FFFFFF" d="M226 238 L268 276 L322 290 L322 316 C290 334 252 332 222 316 C246 312 258 306 262 296 C240 282 228 262 226 238 Z"/>
+</svg>

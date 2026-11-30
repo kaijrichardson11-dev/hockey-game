@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 430 416" width="860" height="832">
+  <title>Sharks</title>
+  <!-- a shark lunging out of the water, grinning, with a stick in its fin -->
+  <defs>
+    <path id="tail" d="M124 362 C94 372 72 366 62 350 C40 372 14 380 -8 372 C18 356 30 338 30 314 C6 292 -2 258 4 222 C26 268 58 296 104 304 Z"/>
+    <path id="dorsal" d="M146 138 C142 94 124 56 92 28 C168 30 224 62 248 108 Z"/>
+    <path id="body" d="M62 340 C54 222 108 126 202 106 C272 90 340 112 390 156 C394 166 386 174 372 174 L350 176 L236 224 L348 282 C340 304 320 316 296 320 C252 334 214 326 188 306 C176 336 160 358 132 374 L90 366 Z"/>
+    <path id="stick" d="M40 218 L62 204 L304 340 C314 346 322 346 332 342 L378 322 C394 328 394 348 378 356 L322 380 C306 386 292 384 278 376 L32 236 Z"/>
+    <path id="fin" d="M150 244 C186 262 204 290 216 308 C232 322 254 328 270 342 C246 366 204 368 172 350 C142 330 134 286 150 244 Z"/>
+    <g id="shark"><use href="#tail"/><use href="#dorsal"/><use href="#body"/></g>
+  </defs>
+  <use href="#shark" fill="none" stroke="#0F3325" stroke-width="32" stroke-linejoin="round"/>
+  <use href="#shark" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linejoin="round"/>
+  <use href="#shark" fill="none" stroke="#0F3325" stroke-width="9" stroke-linejoin="round"/>
+  <!-- tail and top fin -->
+  <use href="#tail" fill="#0EAA6E"/>
+  <use href="#dorsal" fill="#23F6A5"/>
+  <path fill="#0EAA6E" d="M146 138 C142 94 124 56 92 28 C136 58 168 88 188 126 Z"/>
+  <!-- back -->
+  <use href="#body" fill="#13BE80"/>
+  <path fill="#23F6A5" d="M80 266 C100 184 152 124 216 112 C278 100 336 116 384 156 C330 132 270 126 224 140 C164 156 120 202 80 266 Z"/>
+  <path fill="#0A7A50" d="M62 340 C58 270 76 218 108 180 C98 236 112 290 148 322 C136 346 118 362 90 366 Z"/>
+  <!-- white jaw and belly -->
+  <path fill="#FFFFFF" d="M390 156 C394 166 386 174 372 174 L350 176 L236 224 C256 194 298 168 390 156 Z"/>
+  <path fill="#FFFFFF" d="M236 224 L348 282 C340 304 320 316 296 320 C252 334 214 326 188 306 C176 336 160 358 132 374 L118 372 C134 316 168 250 236 224 Z"/>
+  <path fill="#C4E9DC" d="M296 320 C252 334 214 326 188 306 C176 336 160 358 132 374 L126 373 C148 340 158 314 168 288 C200 316 248 326 306 308 Z"/>
+  <!-- open jaws -->
+  <path fill="#4A0A1C" stroke="#0F3325" stroke-width="7" stroke-linejoin="round" d="M364 172 L230 224 L346 282 C328 254 328 208 364 172 Z"/>
+  <path fill="#E8275A" d="M262 238 C292 228 320 240 334 270 C310 264 284 254 262 238 Z"/>
+  <path fill="#FFFFFF" stroke="#0F3325" stroke-width="2.5" stroke-linejoin="round" d="M360 174 L338 183 L346 208 Z M338 183 L316 191 L322 220 Z M316 191 L294 200 L298 227 Z M294 200 L272 208 L275 229 Z M272 208 L250 216 L255 230 Z"/>
+  <path fill="#FFFFFF" stroke="#0F3325" stroke-width="2.5" stroke-linejoin="round" d="M342 280 L322 270 L334 246 Z M322 270 L300 258 L314 236 Z M300 258 L278 247 L290 226 Z M278 247 L256 236 L264 222 Z"/>
+  <!-- angry eye under a heavy brow -->
+  <path fill="#0F3325" d="M246 122 L324 156 C312 182 262 178 246 122 Z"/>
+  <path fill="#FFFFFF" d="M262 140 L310 158 C298 172 270 168 262 140 Z"/>
+  <circle cx="292" cy="158" r="7.5" fill="#E8275A"/>
+  <circle cx="294" cy="158" r="3.5" fill="#0F3325"/>
+  <path fill="#0F3325" d="M232 104 L336 152 L324 164 L244 138 Z"/>
+  <path fill="#23F6A5" d="M236 104 L322 144 L314 146 L240 116 Z"/>
+  <path fill="#0F3325" d="M358 150 C366 148 372 152 374 158 C366 158 360 156 358 150 Z"/>
+  <!-- gills -->
+  <g fill="none" stroke="#0F3325" stroke-width="8" stroke-linecap="round">
+    <path d="M200 158 C186 182 186 206 196 224"/>
+    <path d="M176 172 C162 196 162 220 170 236"/>
+    <path d="M152 190 C140 210 140 230 146 244"/>
+  </g>
+  <!-- stick, then the fin wrapped over it -->
+  <g fill="none" stroke-linejoin="round">
+    <use href="#stick" stroke="#0F3325" stroke-width="22"/>
+    <use href="#stick" stroke="#FFFFFF" stroke-width="9"/>
+  </g>
+  <use href="#stick" fill="#E7B26A"/>
+  <path fill="#B97F3A" d="M32 236 L38 227 L296 374 C306 378 316 378 326 374 L378 352 C376 356 370 358 364 361 L322 380 C306 386 292 384 278 376 Z"/>
+  <path fill="#0F3325" d="M356 332 L378 322 C394 328 394 348 378 356 L362 363 Z M40 218 L62 204 L78 213 L52 231 Z"/>
+  <use href="#fin" fill="none" stroke="#0F3325" stroke-width="18" stroke-linejoin="round"/>
+  <use href="#fin" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"/>
+  <use href="#fin" fill="#13BE80"/>
+  <path fill="#23F6A5" d="M150 244 C186 262 204 290 216 308 C232 322 254 328 270 342 C232 340 196 326 178 300 C164 280 158 262 150 244 Z"/>
+  <path fill="none" stroke="#0F3325" stroke-width="5" stroke-linecap="round" d="M222 336 L238 356 M244 334 L260 350"/>
+  <!-- the water it bursts out of -->
+  <path fill="#FFFFFF" stroke="#0F3325" stroke-width="7" stroke-linejoin="round" d="M20 402 C40 394 52 384 54 368 C66 378 72 384 78 388 C84 372 96 362 112 358 C106 372 108 380 114 386 C130 370 150 366 168 368 C156 376 152 384 154 390 C176 380 202 378 224 386 C206 390 196 396 192 402 Z"/>
+</svg>
