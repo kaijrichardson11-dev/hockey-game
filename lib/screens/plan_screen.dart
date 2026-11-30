@@ -1,3 +1,5 @@
+// The plan for one game: lines, tactics, resting rules, the opponent and starting
+// the game.
 import 'package:hockey_core/hockey_core.dart';
 import 'package:material_ui/material_ui.dart';
 

@@ -1,3 +1,5 @@
+// Management > Staff & facilities: the yearly budget and what it pays for. The
+// scouts part is in scouts_tab.dart.
 import 'package:hockey_core/hockey_core.dart';
 import 'package:material_ui/material_ui.dart';
 

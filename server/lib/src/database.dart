@@ -1,3 +1,5 @@
+// The SQLite database: accounts, sessions, the saved world, stored orders and
+// finished games.
 import 'dart:convert';
 
 import 'package:sqlite3/sqlite3.dart' as sqlite;

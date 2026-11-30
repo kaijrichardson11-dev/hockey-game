@@ -1,3 +1,6 @@
+// The match simulation. It plays full 20 minute periods; the league fits them into
+// about a minute of real time. Server only. After changing it, check the balance
+// with tool/balance.dart and tool/tactics.dart.
 import 'dart:math' as math;
 
 import '../lineup.dart';

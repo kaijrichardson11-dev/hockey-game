@@ -1,3 +1,4 @@
+// Games: results around the league, and your own schedule.
 import 'package:hockey_core/hockey_core.dart';
 import 'package:material_ui/material_ui.dart';
 

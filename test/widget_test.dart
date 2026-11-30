@@ -2,7 +2,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hockey_core/engine.dart' show League, Team, TeamRole;
+// LeagueScouting is the part of League with the scouting methods. With `show`,
+// each part whose methods are used has to be named.
+import 'package:hockey_core/engine.dart'
+    show League, LeagueScouting, Team, TeamRole;
 import 'package:hockey_dynasty/screens/lines_editor.dart';
 import 'package:hockey_dynasty/api_client.dart';
 import 'package:hockey_dynasty/game_controller.dart';

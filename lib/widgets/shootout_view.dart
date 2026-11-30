@@ -1,3 +1,4 @@
+// The shootout, one attempt at a time on a picture of the net.
 import 'dart:async';
 import 'dart:math' as math;
 

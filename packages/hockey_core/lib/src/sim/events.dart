@@ -1,3 +1,4 @@
+// What happens in a game, as recorded for the play-by-play.
 enum EventType { period, goal, shot, block, hit, penalty, injury, info }
 
 class GameEvent {

@@ -8,3 +8,4 @@ export 'src/league/public_view.dart';
 export 'src/lineup.dart' show autoPlan, fillRoles;
 export 'src/sim/match.dart'
     show MatchSim, MatchSide, PenaltyState, periodSeconds;
+export 'src/updates.dart' show latestGameUpdate;

@@ -1,3 +1,5 @@
+// Every web address the app uses (all under /api/): accounts, keeping the app up
+// to date, each order and the debug tools.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';

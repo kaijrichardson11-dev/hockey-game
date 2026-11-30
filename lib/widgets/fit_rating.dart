@@ -1,3 +1,4 @@
+// Line fit for a group of your own players, and its colour.
 import 'package:hockey_core/hockey_core.dart';
 import 'package:material_ui/material_ui.dart';
 

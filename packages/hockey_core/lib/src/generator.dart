@@ -1,3 +1,5 @@
+// Creates a new world's clubs and players, and each draft class, with their hidden
+// ratings. Also the people clubs can hire. Server only.
 import 'dart:math' as math;
 
 import 'league/contracts.dart';

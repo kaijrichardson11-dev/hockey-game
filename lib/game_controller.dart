@@ -1,3 +1,5 @@
+// The app's link to the server: it keeps the league up to date and sends every
+// order. A new server order needs a method here.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';

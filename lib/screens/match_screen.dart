@@ -1,3 +1,4 @@
+// A game, live or finished: the scoreboard, what happened and the statistics.
 import 'package:hockey_core/hockey_core.dart';
 import 'package:material_ui/material_ui.dart';
 

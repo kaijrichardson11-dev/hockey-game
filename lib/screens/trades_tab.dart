@@ -1,3 +1,4 @@
+// Management > Trades: putting a trade together, and answering offers.
 import 'package:hockey_core/hockey_core.dart';
 import 'package:material_ui/material_ui.dart';
 

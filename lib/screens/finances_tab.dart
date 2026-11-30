@@ -1,3 +1,4 @@
+// Management > Finances: this year's budget, and next year's as things stand.
 import 'package:hockey_core/hockey_core.dart';
 import 'package:material_ui/material_ui.dart';
 

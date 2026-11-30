@@ -1,3 +1,4 @@
+// Tools for finding problems. The clock controls change the league for everyone.
 import 'package:flutter/services.dart';
 import 'package:hockey_core/hockey_core.dart' show engineVersion;
 import 'package:material_ui/material_ui.dart';

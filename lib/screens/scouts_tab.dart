@@ -1,3 +1,4 @@
+// Hiring scouts and giving them their jobs. Shown by club_tab.dart.
 import 'package:hockey_core/hockey_core.dart';
 import 'package:material_ui/material_ui.dart';
 

@@ -1,3 +1,4 @@
+// Signing in and creating an account.
 import 'package:material_ui/material_ui.dart';
 
 import '../game_controller.dart';

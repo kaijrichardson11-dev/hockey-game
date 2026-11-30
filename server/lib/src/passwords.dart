@@ -1,3 +1,4 @@
+// Password hashing, random secrets and session token digests.
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math';

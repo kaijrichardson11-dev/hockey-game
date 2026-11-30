@@ -1,3 +1,5 @@
+// Small pieces used all over the app: time in words, condition bars, club badges,
+// panels, page layout, sortable tables and reportOrder.
 import 'package:material_ui/material_ui.dart';
 import 'team_logo.dart';
 import 'mascot_logo.dart';

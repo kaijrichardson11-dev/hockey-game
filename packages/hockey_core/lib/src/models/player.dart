@@ -1,3 +1,5 @@
+// A player: position, role, traits, contract, statistics, condition and morale.
+// The hidden ratings are kept apart, in ratings.dart.
 import 'contract.dart';
 import 'scouting.dart';
 

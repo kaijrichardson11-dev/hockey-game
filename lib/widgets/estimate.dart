@@ -1,3 +1,5 @@
+// Showing what scouts think of a player: rating ranges, trend, ceiling and
+// findings. Also choosing a player.
 import 'package:hockey_core/hockey_core.dart';
 import 'package:material_ui/material_ui.dart';
 

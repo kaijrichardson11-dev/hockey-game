@@ -1,3 +1,5 @@
+// Where the app starts, and its frame: signing in, the Team Builder, the main
+// sections, the top bar and the account menu.
 import 'package:material_ui/material_ui.dart';
 
 import 'debug_log.dart';
