@@ -28,8 +28,8 @@ class LeagueConfig {
     this.divisionSchedule = true,
     this.playoffTeams = 8,
     this.seriesLength = 3,
-    this.roundIntervalMinutes = 18 * 60,
-    this.firstRoundDelayMinutes = 18 * 60,
+    this.roundIntervalMinutes = 24 * 60,
+    this.firstRoundDelayMinutes = 24 * 60,
     this.periodRealSeconds = 20,
     this.salaryCap = 104000,
     this.draftPickSeconds = 120,
@@ -56,7 +56,8 @@ class LeagueConfig {
       ? (teamCount ~/ 2 - 1) * 2 + teamCount ~/ 2
       : (teamCount - 1) * roundRobinCycles;
 
-  /// 18 hours gives a season of about four weeks with the other defaults.
+  /// A day between games: a 22 game season takes a little over three weeks,
+  /// before the playoffs. Between seasons each step waits as long.
   final int roundIntervalMinutes;
   final int firstRoundDelayMinutes;
 
@@ -427,8 +428,13 @@ String? validatePlan(Team team, GamePlan plan) {
 }
 
 /// Identifies the round (or step between seasons) waiting to be started.
-String leagueRoundKey(int season, SeasonPhase phase, int roundIndex) =>
-    phase.betweenSeasons ? '$season:${phase.name}' : '$season:$roundIndex';
+String leagueRoundKey(int season, SeasonPhase phase, int roundIndex,
+        {bool launched = true}) =>
+    !launched
+        ? '$season:lobby'
+        : phase.betweenSeasons
+            ? '$season:${phase.name}'
+            : '$season:$roundIndex';
 
 // ------------------------------------------------------------ the salary cap
 

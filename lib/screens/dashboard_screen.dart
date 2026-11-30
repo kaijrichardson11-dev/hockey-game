@@ -185,6 +185,8 @@ class DashboardScreen extends StatelessWidget {
             ],
           ),
         )
+      else if (!league.launched)
+        const Panel(title: 'Before the league starts', child: LeagueLobby())
       else if (league.phase == SeasonPhase.draft)
         Panel(
           // A new league's starting draft comes before any champion.
@@ -193,8 +195,9 @@ class DashboardScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (league.draft?.starting ?? false)
-                const Text('Before the first season, every club drafts: two '
-                    'picks each round, in a random order.')
+                const Text('Before the first season, every club drafts in a '
+                    'snake: one pick each round, and every other round runs '
+                    'the other way.')
               else
                 Wrap(children: [
                   ClubNameText(league.champions.last.teamName),

@@ -1,7 +1,7 @@
 // Runs the Hockey Dynasty server. From the server folder:
 //   dart run bin/server.dart [--dev] [--port 8080] [--host 127.0.0.1]
 //                            [--data <folder>] [--web <folder>]
-//                            [--round-minutes 1080]  (new worlds only)
+//                            [--round-minutes 1440]  (new worlds only)
 //                            [--behind-cloudflare]  (needs --host 127.0.0.1)
 // The port defaults to the PORT environment variable, then 8080.
 import 'dart:async';
@@ -50,7 +50,7 @@ Future<void> main(List<String> args) async {
   }
 
   final db = Database.open('${dataDir.path}/hockey.db');
-  final roundMinutes = int.parse(option('round-minutes') ?? '1080');
+  final roundMinutes = int.parse(option('round-minutes') ?? '1440');
   if (roundMinutes < 2) {
     stderr.writeln('--round-minutes must be at least 2.');
     exit(64);

@@ -24,23 +24,53 @@ void main() {
     expect(league.prospects, hasLength(2 * 6 * 16));
   });
 
-  test('every club has two picks in each round, in a random order', () {
+  test('each round every club picks once, and the order snakes', () {
     final league = newWorld('order');
     final order = league.draft!.order;
-    expect(order, hasLength(3 * 2 * league.teams.length));
-    for (var round = 0; round < 3; round++) {
-      final slots = order.sublist(round * 32, (round + 1) * 32);
-      for (final t in league.teams) {
-        expect(slots.where((id) => id == t.id), hasLength(2), reason: t.id);
-      }
+    final ids = [for (final t in league.teams) t.id];
+    expect(order, hasLength(startingDraftRounds * ids.length));
+    List<String> round(int r) =>
+        order.sublist(r * ids.length, (r + 1) * ids.length);
+    final first = round(0);
+    // The first round is shuffled, and holds each club once.
+    expect(first, unorderedEquals(ids));
+    expect(first.join(','), isNot(ids.join(',')));
+    for (var r = 1; r < startingDraftRounds; r++) {
+      expect(round(r), r.isEven ? first : first.reversed.toList(),
+          reason: 'round ${r + 1}');
     }
-    // Shuffled, so the rounds are not all in the same order.
-    final first = order.sublist(0, 32).join(',');
-    final second = order.sublist(32, 64).join(',');
-    expect(first, isNot(second));
-    final sorted = [for (final t in league.teams) t.id, for (final t in league.teams) t.id]
-      ..sort();
-    expect(order.sublist(0, 32).join(','), isNot(sorted.join(',')));
+    // First in one round is last in the next.
+    expect(round(1).last, first.first);
+    expect(round(1).first, first.last);
+    // So over each pair of rounds, every club's two places add up the same.
+    for (final id in ids) {
+      expect(first.indexOf(id) + round(1).indexOf(id), ids.length - 1,
+          reason: id);
+    }
+  });
+
+  test('a starting draft saved before the snake takes it, until it begins', () {
+    final league = newWorld('resnake');
+    final snake = [...league.draft!.order];
+    League reload(League from) => League.fromState(from.toState(),
+        secret: 'resnake',
+        resultFor: (_, id) => throw StateError('no games yet: $id'));
+    // As saved by the old rules: some other order, not yet started.
+    final state = league.toState();
+    final old = [...snake]..sort();
+    (state['draft'] as Map)['order'] = old;
+    final waiting = League.fromState(state,
+        secret: 'resnake',
+        resultFor: (_, id) => throw StateError('no games yet: $id'));
+    expect(waiting.draft!.order, snake);
+    expect(reload(waiting).draft!.order, snake);
+    // Once it has begun, the order it began with stays.
+    (state['draft'] as Map)['order'] = old;
+    (state['draft'] as Map)['started'] = true;
+    final begun = League.fromState(state,
+        secret: 'resnake',
+        resultFor: (_, id) => throw StateError('no games yet: $id'));
+    expect(begun.draft!.order, old);
   });
 
   test('each club knows two minor leagues well, two okay and two badly', () {

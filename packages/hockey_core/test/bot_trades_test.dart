@@ -34,19 +34,31 @@ void main() {
     final managed = league.team('t0').name;
     final seen = <Object>{};
     final completed = <String, int>{};
+    const report = 'Trade: the ';
     for (var r = 1; r <= league.config.regularGames; r++) {
       playRounds(league, r);
       for (final n in league.news) {
         if (!seen.add(n)) continue;
         final text = n.text;
-        if (text.startsWith('The ') && text.contains(' traded ')) {
-          final club = text.substring(4, text.indexOf(' traded '));
+        // Nothing else announces a trade, so each is reported exactly once.
+        expect(text.startsWith('The ') && text.contains(' traded '), isFalse,
+            reason: text);
+        if (text.startsWith(report)) {
+          expect(n.teamId, isNull);
+          expect(n.link, 'trades');
+          final club = text.substring(report.length, text.indexOf(' send '));
           completed[club] = (completed[club] ?? 0) + 1;
           // A deal with the manager's club is only ever an offer.
-          expect(text, isNot(contains('to the $managed for')));
+          expect(text, isNot(contains(' to the $managed for ')));
         }
       }
     }
+    // No two reports are of the same deal.
+    final reports = [
+      for (final n in seen.cast<NewsItem>())
+        if (n.text.startsWith(report)) n.text
+    ];
+    expect(reports.toSet(), hasLength(reports.length));
 
     final done = completed.values.fold(0, (a, b) => a + b);
     expect(done, greaterThan(0));

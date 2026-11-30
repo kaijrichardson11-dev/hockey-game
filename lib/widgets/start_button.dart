@@ -10,6 +10,38 @@ String waitingFor(LeagueView league) => [
           league.managers[id]!
     ].join(' and ');
 
+/// What a new league shows until it starts: who has joined, who has pressed
+/// Start league, and the button.
+class LeagueLobby extends StatelessWidget {
+  const LeagueLobby({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final league = GameScope.of(context).league!;
+    final pressed = [
+      for (final e in league.managers.entries)
+        if (league.ready.contains(e.key)) e.value
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('The league starts once every manager who has joined '
+            'presses Start league. The computer clubs then pick their cities '
+            'and mascots, and the starting draft is next.'),
+        const SizedBox(height: 8),
+        Text('Joined: ${league.managers.values.join(', ')}.'),
+        Text(pressed.isEmpty
+            ? 'Nobody has pressed Start league yet.'
+            : 'Pressed Start league: ${pressed.join(', ')}.'),
+        const SizedBox(height: 4),
+        const Text('Check that everyone has picked a club before you press it.'),
+        const SizedBox(height: 10),
+        const StartButton(label: 'Start league'),
+      ],
+    );
+  }
+}
+
 /// Starts the next round, or says who it is waiting for.
 class StartButton extends StatefulWidget {
   const StartButton({super.key, required this.label, this.onStarted});

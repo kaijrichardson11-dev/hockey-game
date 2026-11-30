@@ -106,6 +106,7 @@ class LeagueView {
     this.hallOfFame = const [],
     this.powerOrder = const [],
     this.divisions = const {},
+    this.launched = true,
   });
 
   factory LeagueView.fromJson(Map<String, dynamic> j) {
@@ -147,8 +148,12 @@ class LeagueView {
       hallOfFame: list('hallOfFame', HallOfFameEntry.fromJson),
       powerOrder: ((j['power'] as List?) ?? const []).cast<String>(),
       divisions: ((j['divisions'] as Map?) ?? const {}).cast<String, int>(),
+      launched: j['launched'] as bool? ?? true,
     );
   }
+
+  /// False while a new league waits for every manager to press Start league.
+  final bool launched;
 
   final String userTeamId;
   final LeagueConfig config;
@@ -253,7 +258,8 @@ class LeagueView {
   Team get userTeam => team(userTeamId);
 
   /// Sent with a request to start, naming what is to be started.
-  String get roundKey => leagueRoundKey(season, phase, currentRoundIndex);
+  String get roundKey =>
+      leagueRoundKey(season, phase, currentRoundIndex, launched: launched);
 
   /// The managers who must all ask before what comes next starts: those with a
   /// game in the coming round, or, between seasons, all of them.

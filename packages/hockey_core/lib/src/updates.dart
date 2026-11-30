@@ -172,6 +172,14 @@ const gameUpdates = [
     'In a new league, every mascot can now be chosen.',
     'Clubs with the old league names keep their old logos.',
   ]),
+  GameUpdate(35, 'Update 35: starting a league, and a fairer first draft', [
+    'A new league waits until every manager presses Start league.',
+    'Computer clubs then take cities and mascots at random.',
+    'The starting draft is a snake: one pick a round, and each round reverses.',
+    'Games and each step between seasons are now 24 hours apart.',
+    'Players cut or released in a season join free agency when it ends.',
+    'Each trade is now announced once.',
+  ]),
 ];
 
 /// Worlds saved before notices existed have not been told about any update

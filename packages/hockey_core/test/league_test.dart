@@ -215,7 +215,7 @@ void main() {
     final league = newLeague();
     var guard = 0;
     while (league.phase != SeasonPhase.offseason) {
-      league.advanceTo(league.worldMs + 18 * hour);
+      league.advanceTo(league.worldMs + 24 * hour);
       expect(++guard, lessThan(60));
     }
     for (final t in league.teams) {
@@ -227,8 +227,8 @@ void main() {
     // The season is over once re-signing and then free agency have closed.
     final days = (league.nextSeasonStartMs + league.config.roundInterval) /
         (24 * hour);
-    // Twenty-two rounds, 18 hours apart, and then the offseason.
-    expect(days, inInclusiveRange(21, 27));
+    // Twenty-two rounds, a day apart, and then the offseason.
+    expect(days, inInclusiveRange(28, 36));
 
     league.advanceTo(league.nextSeasonStartMs + 1000);
     expect(league.phase, SeasonPhase.freeAgency);
@@ -243,7 +243,7 @@ void main() {
   });
 
   test('box scores are internally consistent', () {
-    final league = newLeague('box')..advanceTo(10 * 18 * hour);
+    final league = newLeague('box')..advanceTo(10 * 24 * hour);
     for (final round in league.rounds.take(9)) {
       for (final f in round.games) {
         final s = f.result!;
@@ -548,14 +548,14 @@ void main() {
       expect(league.rounds.first.games.every((f) => f.applied), isTrue);
       // The next one waits to be asked for, with a fresh deadline.
       expect(liveGames(league), 0);
-      expect(league.currentRound!.startMs, greaterThan(18 * hour));
+      expect(league.currentRound!.startMs, greaterThan(24 * hour));
     });
 
     test('left alone, a game still starts at its deadline', () {
       final league = League.create(secret: 'idle')..claim('t0');
-      league.advanceTo(18 * hour - 1000);
+      league.advanceTo(24 * hour - 1000);
       expect(liveGames(league), 0);
-      league.advanceTo(18 * hour + 1000);
+      league.advanceTo(24 * hour + 1000);
       expect(liveGames(league), 1);
     });
 

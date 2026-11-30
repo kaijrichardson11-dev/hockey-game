@@ -9,6 +9,7 @@ import 'package:test/test.dart';
 
 import 'contracts_test.dart'
     show newLeague, finishSeason, openFreeAgency, startNextSeason;
+import 'reports_test.dart' show playRounds;
 
 Player dearest(Team team) => team.roster
     .reduce((a, b) => a.contract.salary >= b.contract.salary ? a : b);
@@ -178,15 +179,74 @@ void main() {
       expect(league.freeAgents.map((p) => p.id), contains(again.id));
     });
 
-    test('someone cut during the season is gone', () {
+    test('someone cut during the season is out of sight until it ends', () {
       final league = newLeague('gone');
       final player = dearest(league.team('t0'));
       cutFor(league, 't0', player.id);
       expect(league.freeAgents, isEmpty);
+      expect(league.awaitingMarket.map((p) => p.id), [player.id]);
+      // Nobody is told who is waiting, and nobody can bid or cut them again.
+      for (final viewer in ['t0', 't1']) {
+        final seen = viewOf(league, viewer);
+        expect(seen.freeAgents, isEmpty);
+        expect([for (final t in seen.teams) ...t.roster.map((p) => p.id)],
+            isNot(contains(player.id)));
+        expect(publicLeague(league, viewer, const {}),
+            isNot(contains('awaitingMarket')));
+      }
+      expect(league.news.where((n) => n.teamId == 't0').map((n) => n.text),
+          anyElement(contains('joins free agency when the season ends')));
       expect(() => league.cut('t0', player.id), throwsArgumentError);
       expect(
           () => league.cut('t0', league.team('t1').roster.first.id),
           throwsArgumentError);
+    });
+
+    test('someone cut during the season is a free agent when it ends', () {
+      final league = newLeague('comeback');
+      playRounds(league, 3);
+      final player = league.team('t0').roster
+          .where((p) => p.season.gp > 0)
+          .reduce((a, b) => a.contract.salary >= b.contract.salary ? a : b);
+      final games = player.season.gp;
+      final age = player.age;
+      cutFor(league, 't0', player.id);
+      // The wait survives a restart of the server.
+      finishSeason(league);
+      final restored = copyOf(league);
+      expect(restored.awaitingMarket.map((p) => p.id), contains(player.id));
+      openFreeAgency(restored);
+      expect(restored.awaitingMarket, isEmpty);
+      final back = restored.freeAgents.firstWhere((p) => p.id == player.id);
+      expect(back.age, age + 1);
+      expect(back.season.gp, 0);
+      expect(back.asking, isNotNull);
+      // The games played for the old club are on their record.
+      expect(back.history.last.stats.gp, games);
+      expect(back.history.last.teamName, restored.team('t0').name);
+      expect(viewOf(restored, 't0').freeAgents.map((p) => p.id),
+          contains(player.id));
+      // And they can be bid for like anyone else.
+      final team = restored.team('t0');
+      final most = maxBid(team, restored.freeAgents, const {}, back,
+          restored.config.salaryCap);
+      if (most != null) {
+        restored.placeBid('t0', back.id, ContractTerms(most, 1));
+        expect(restored.bids['t0'], contains(back.id));
+      }
+    });
+
+    test('everyone cut during a season is on the market after it', () {
+      final league = newLeague('crowd');
+      final cut = <String>{};
+      for (var i = 0; i < 3; i++) {
+        final player = dearest(league.team('t0'));
+        cutFor(league, 't0', player.id);
+        cut.add(player.id);
+        playRounds(league, i + 1);
+      }
+      openFreeAgency(league);
+      expect(league.freeAgents.map((p) => p.id).toSet(), containsAll(cut));
     });
 
     /// A league where t0 comes out of bidding over the cap.
@@ -297,6 +357,29 @@ void main() {
       league.proposeTrade('t0', 't1', give, get);
       league.answerTrade('t1', league.tradeOffers.last.id, true);
     }
+
+    test('a player released to make room waits for free agency too', () {
+      final league = twoManagers('make-room');
+      final mine = league.team('t0');
+      final theirs = league.team('t1');
+      // Two cheap forwards for one: t0 ends up with one too many.
+      List<Player> cheapForwards(Team t) => [
+            for (final p in t.roster)
+              if (p.position != Position.d && p.position != Position.g) p
+          ]..sort((a, b) => a.contract.salary.compareTo(b.contract.salary));
+      // Cheap on both sides, so that neither club runs into the cap.
+      final give = cheapForwards(mine).first;
+      final get = cheapForwards(theirs).take(2).toList();
+      final before = {for (final p in mine.roster) p.id};
+      trade(league, [give.id], [for (final p in get) p.id]);
+      final gone = before
+          .difference({for (final p in mine.roster) p.id})
+          .difference({give.id});
+      expect(gone, hasLength(1));
+      expect(league.awaitingMarket.map((p) => p.id), contains(gone.single));
+      openFreeAgency(league);
+      expect(league.freeAgents.map((p) => p.id), contains(gone.single));
+    });
 
     test('picks three drafts ahead, in three rounds, can be traded', () {
       final league = twoManagers('picks');

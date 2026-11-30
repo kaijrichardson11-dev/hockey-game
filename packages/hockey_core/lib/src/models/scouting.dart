@@ -29,6 +29,9 @@ const minorLeagues = [
 
 const draftRounds = 3;
 
+/// A new world's starting draft is twice as long as the yearly one.
+const startingDraftRounds = draftRounds * 2;
+
 /// A prospect leaves a club's list on reaching this age without a call-up.
 const prospectAgeLimit = 23;
 

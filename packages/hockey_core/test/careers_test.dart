@@ -309,7 +309,7 @@ void main() {
             p.morale = morale;
           }
         }
-        league.advanceTo(19 * hour);
+        league.advanceTo(25 * hour);
         return jsonEncode(
             [for (final f in league.rounds.first.games) f.result!.toJson()]);
       }

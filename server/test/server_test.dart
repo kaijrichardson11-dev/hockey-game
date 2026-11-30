@@ -1213,6 +1213,9 @@ void main() {
     final world = WorldService.open(Database.memory(), secret: 'fresh');
     expect(world.league.phase, SeasonPhase.draft);
     expect(world.league.draft!.starting, isTrue);
+    // It waits for its managers to start the league first.
+    expect(world.league.launched, isFalse);
+    expect(world.league.nextStartMs, isNull);
   });
 
   group('database', () {
@@ -1279,7 +1282,7 @@ void main() {
       expect(h.world.league.liveFixtureFor('t0'), isNotNull);
 
       for (var i = 0; i < 4; i++) {
-        clock.pass(const Duration(hours: 18));
+        clock.pass(const Duration(hours: 24));
         h.world.tick();
       }
       await setPressure(1);
@@ -1322,10 +1325,10 @@ void main() {
           .saveClock();
       db.close();
 
-      clock.pass(const Duration(days: 65));
+      clock.pass(const Duration(days: 85));
       db = Database.open('${folder.path}/hockey.db');
       final world = WorldService.open(db, realNow: clock.call);
-      // Thirty game seasons, about a month each: two fit into 65 days.
+      // At a day a game, a season takes about five weeks: two fit into 85 days.
       expect(world.league.season, 3);
       expect(world.league.champions, hasLength(2));
       // Last season's games are still on record.

@@ -31,7 +31,7 @@ import 'trades.dart';
 
 /// Bump when the generator, simulation or league rules change. Stored results
 /// are unaffected; only a round that was in progress would play out differently.
-const engineVersion = 32;
+const engineVersion = 33;
 
 /// Condition everyone gets back between one game and the next, before staff
 /// and facilities add to it.
@@ -126,6 +126,9 @@ class League {
     league._refreshAskingPrices();
     if (startingDraft) {
       league._startingDraft(config.firstRoundDelayMinutes * minute);
+      // A new league of open clubs waits for its managers before anything
+      // counts down.
+      league.launched = !openClubs;
     } else {
       league._buildSeason(config.firstRoundDelayMinutes * minute);
       league._newDraftClass();
@@ -148,6 +151,11 @@ class League {
   /// (see [openClubName]). Worlds saved before this was added are not open.
   bool openClubs = false;
 
+  /// False while a new league waits to be started: managers join and build
+  /// their clubs, and nothing counts down until every one of them has pressed
+  /// Start league (see [_launch]).
+  bool launched = true;
+
   int worldMs = 0;
   int season = 1;
   SeasonPhase phase = SeasonPhase.regular;
@@ -169,6 +177,10 @@ class League {
 
   /// Players left unsigned, until free agency closes.
   final List<Player> freeAgents = [];
+
+  /// Players cut or released since the last market closed. Nobody can see or
+  /// sign them until the season ends, when they join [freeAgents].
+  final List<Player> awaitingMarket = [];
 
   /// Team id to its bids, by free agent id. Each club's are private.
   final Map<String, Map<String, ContractTerms>> bids = {};
@@ -238,8 +250,9 @@ class League {
   int get nextSeasonStartMs => _nextSeasonStart;
 
   /// The deadline by which something new starts on its own; null while games
-  /// are in progress.
+  /// are in progress, and before the league has been started.
   int? get nextStartMs {
+    if (!launched) return null;
     final r = currentRound;
     if (r == null) return _nextSeasonStart;
     return r.opened ? null : r.startMs;
@@ -250,7 +263,8 @@ class League {
 
   /// Names what [play] would start, so that a repeated or late request cannot
   /// start the thing after it.
-  String get roundKey => leagueRoundKey(season, phase, currentRoundIndex);
+  String get roundKey =>
+      leagueRoundKey(season, phase, currentRoundIndex, launched: launched);
 
   Fixture? liveFixtureFor(String teamId) {
     final r = currentRound;
@@ -775,10 +789,6 @@ class League {
             'trades');
       } else {
         _swap(club, other, out, back, closedAt);
-        final sweetener = pick == null ? '' : ' and a draft pick';
-        _post(closedAt,
-            'The ${club.name} traded ${give.name}$sweetener to the '
-            '${other.name} for ${get.name}.', null, 'trades');
       }
       return;
     }
@@ -894,9 +904,13 @@ class League {
     ]) {
       for (final p in change.released) {
         club.roster.remove(p);
-        _vault.remove(p.id);
+        _release(club, p);
         if (managed.contains(club.id)) {
-          _post(timeMs, '${p.name} was released to make room.', club.id);
+          _post(
+              timeMs,
+              '${p.name} was released to make room.'
+              '${_marketStillToClose ? '' : ' ${p.name} joins free agency when the season ends.'}',
+              club.id);
         }
       }
       for (final p in arriving) {
@@ -930,10 +944,13 @@ class League {
       _reline(club, heirs);
     }
 
+    // Every trade is reported to the league here, and only here.
     _post(
         timeMs,
         'Trade: the ${from.name} send $sent to the ${to.name} for '
-        '$received.');
+        '$received.',
+        null,
+        'trades');
     _dropStaleOffers();
     for (final club in [from, to]) {
       _dropBidsThatNoLongerFit(club, timeMs);
@@ -1078,27 +1095,46 @@ class League {
           timeMs,
           '${forced ? 'Over the cap at the deadline, so ' : ''}'
           '${player.name} was cut. ${formatMoney(dead.first)} a season stays '
-          'on your cap. ${callUp.name} takes the spot.',
+          'on your cap. ${callUp.name} takes the spot.'
+          '${_marketStillToClose ? '' : ' ${player.name} joins free agency when the season ends.'}',
           club.id);
     }
-    // Until bidding closes, someone cut can still be picked up.
-    if (phase == SeasonPhase.draft ||
-        phase == SeasonPhase.offseason ||
-        phase == SeasonPhase.freeAgency) {
-      player
-        ..previousSalary = player.contract.salary
-        ..contract = Contract(minSalary, 1);
-      _freshStart(player);
+    _release(club, player);
+    _reline(club, {player.id: callUp.id});
+    _dropStaleOffers();
+    _dropBidsThatNoLongerFit(club, timeMs);
+  }
+
+  /// Whether the summer's market is open or about to be, so that someone let go
+  /// now can still be bid for before it closes.
+  bool get _marketStillToClose =>
+      phase == SeasonPhase.offseason ||
+      phase == SeasonPhase.freeAgency ||
+      (phase == SeasonPhase.draft && !(draft?.starting ?? false));
+
+  /// [player] has been cut or released by [club]. They become a free agent: at
+  /// once if this summer's market has yet to close, and otherwise when the
+  /// coming season ends.
+  void _release(Team club, Player player) {
+    // The games played for this club go on the record before they leave it.
+    if (player.season.gp > 0) {
+      player.history
+          .add(SeasonRecord('Season $season', club.name, player.season));
+    }
+    player
+      ..season = StatLine()
+      ..playoffs = StatLine()
+      ..previousSalary = player.contract.salary
+      ..contract = Contract(minSalary, 1);
+    _freshStart(player);
+    if (_marketStillToClose) {
       player.asking = askingTerms(secret, season, player, config.salaryCap);
       freeAgents
         ..add(player)
         ..sort(_bestFirst);
     } else {
-      _vault.remove(player.id);
+      awaitingMarket.add(player);
     }
-    _reline(club, {player.id: callUp.id});
-    _dropStaleOffers();
-    _dropBidsThatNoLongerFit(club, timeMs);
   }
 
   int _bestFirst(Player a, Player b) => a.overall != b.overall
@@ -1208,6 +1244,7 @@ class League {
     for (final p in [
       for (final t in teams) ...[...t.roster, ...t.prospects],
       ...freeAgents,
+      ...awaitingMarket,
       for (final x in prospects) x.player,
     ]) {
       _attach(p);
@@ -1356,8 +1393,8 @@ class League {
   }
 
   /// A new world's starting draft, held before its first season. The class is
-  /// twice the usual size, and every club has two picks in each round, in an
-  /// order that is random each round.
+  /// twice the usual size, and the draft runs twice as many rounds, in a snake
+  /// order (see [_startingOrder]).
   void _startingDraft(int startMs) {
     phase = SeasonPhase.draft;
     rounds.clear();
@@ -1392,15 +1429,16 @@ class League {
     }
   }
 
-  /// The starting draft's order: in each round, every club twice, shuffled.
+  /// The starting draft's order, a snake: every club picks once a round, the
+  /// first round in a random order and each round after it the other way round.
+  /// Whoever picks first in one round picks last in the next.
   List<String> _startingOrder() {
-    final order = <String>[];
-    for (var round = 0; round < draftRounds; round++) {
-      final slots = [for (final t in teams) ...[t.id, t.id]];
-      Rng.keyed(secret, 'start-order:$round').shuffle(slots);
-      order.addAll(slots);
-    }
-    return order;
+    final first = [for (final t in teams) t.id];
+    Rng.keyed(secret, 'start-order').shuffle(first);
+    return [
+      for (var round = 0; round < startingDraftRounds; round++)
+        ...round.isEven ? first : first.reversed,
+    ];
   }
 
   /// The starting draft is over. The first season's prospects arrive, and the
@@ -1864,9 +1902,30 @@ class League {
     _nextSeasonStart = timeMs + _pickMs;
   }
 
+  /// Every manager has pressed Start league. The clubs nobody built take their
+  /// names, and the countdown to the starting draft begins.
+  void _launch() {
+    launched = true;
+    ready.clear();
+    _nameBots();
+    _nextSeasonStart = worldMs + config.firstRoundDelayMinutes * minute;
+    _post(
+        worldMs,
+        'The league has started. The computer clubs have picked their names, '
+        'and the starting draft is next.',
+        null,
+        'draft');
+  }
+
   /// Runs the draft as far as it can go by [ms]. Returns whether anything
-  /// that needs saving happened: it starting, or it ending.
+  /// that needs saving happened: the league or the draft starting, or it
+  /// ending.
   bool _runDraft(int ms) {
+    if (!launched) {
+      if (managed.isEmpty || !ready.containsAll(managed)) return false;
+      _launch();
+      return true;
+    }
     final d = draft!;
     if (!d.started) {
       if (ms < _nextSeasonStart) return false;
@@ -2457,6 +2516,13 @@ class League {
             'ratings': ratingsToJson(_vault[p.id]!),
           }
       ],
+      'awaitingMarket': [
+        for (final p in awaitingMarket)
+          {
+            ...playerToJson(p, private: true),
+            'ratings': ratingsToJson(_vault[p.id]!),
+          }
+      ],
       'bids': {
         for (final e in bids.entries)
           e.key: {
@@ -2487,6 +2553,7 @@ class League {
       'news': [for (final n in news) n.toJson()],
       'announced': announcedUpdate,
       'open': openClubs,
+      'launched': launched,
       'champions': [for (final c in champions) c.toJson()],
       'awards': [for (final a in awards) a.toJson()],
       'teamSeasons': [for (final s in teamSeasons) s.toJson()],
@@ -2641,8 +2708,15 @@ class League {
     final saved = (state['config'] as Map).cast<String, dynamic>();
     // Seasons used to play every opponent twice.
     final longSeason = oldShape && saved['cycles'] == 2;
-    final config =
-        LeagueConfig.fromJson({...saved, if (longSeason) 'cycles': 1});
+    // Games and every other step used to be 18 hours apart. A world saved then
+    // (before there was a Start league button) moves to a day apart.
+    final oldPace = !state.containsKey('launched');
+    final config = LeagueConfig.fromJson({
+      ...saved,
+      if (longSeason) 'cycles': 1,
+      if (oldPace && saved['interval'] == 18 * 60) 'interval': 24 * 60,
+      if (oldPace && saved['delay'] == 18 * 60) 'delay': 24 * 60,
+    });
     // A world from before the spread of ratings was widened.
     final narrow = !state.containsKey('ratingScale');
     final teams = <Team>[];
@@ -2684,6 +2758,12 @@ class League {
       vault[player.id] = ratingsFromJson((j['ratings'] as Map).cast());
       if (narrow) _widen(player, vault);
       league.freeAgents.add(player);
+    }
+    // Absent in worlds saved before players cut in a season came back.
+    for (final j in maps(state['awaitingMarket'] ?? const [])) {
+      final player = playerFromJson(j);
+      vault[player.id] = ratingsFromJson((j['ratings'] as Map).cast());
+      league.awaitingMarket.add(player);
     }
     for (final e in ((state['bids'] as Map?) ?? const {}).entries) {
       league.bids[e.key as String] =
@@ -2773,6 +2853,13 @@ class League {
     }
     final draft = state['draft'] as Map?;
     if (draft != null) league.draft = Draft.fromJson(draft.cast());
+    // A starting draft that has not begun takes the current order, which comes
+    // out the same every time. One under way keeps the order it began with.
+    final waiting = league.draft;
+    if (waiting != null && waiting.starting && !waiting.started) {
+      league.draft =
+          Draft(waiting.season, league._startingOrder(), starting: true);
+    }
     // A world from before the minor leagues gets this season's class, with
     // the games it would have played so far.
     if (!state.containsKey('draftClass') && !league.phase.betweenSeasons) {
@@ -2803,6 +2890,13 @@ class League {
     league.announcedUpdate =
         state['announced'] as int? ?? unnoticedUpdates;
     league.openClubs = state['open'] as bool? ?? false;
+    // A new league saved before there was a Start league button, whose draft
+    // has not begun, now waits for its managers to press it.
+    league.launched = state['launched'] as bool? ??
+        !(league.openClubs &&
+            (league.draft?.starting ?? false) &&
+            !league.draft!.started);
+    if (oldPace && saved['interval'] == 18 * 60) league._slowToDaily();
     league.champions.addAll(maps(state['champions']).map(Champion.fromJson));
     league.awards.addAll(
         maps(state['awards'] ?? const []).map(SeasonAward.fromJson));
@@ -2817,6 +2911,26 @@ class League {
     league._attachScouting();
     league._refreshAskingPrices();
     return league;
+  }
+
+  /// Moves what was already waiting, in a world saved with 18 hour steps, to
+  /// the daily pace: the next game or step comes 6 hours later, and the games
+  /// after it follow a day apart. A draft under way keeps its pick clock.
+  void _slowToDaily() {
+    const extra = 6 * hour;
+    if (!launched) return;
+    if (phase.betweenSeasons) {
+      if (!(draft?.started == true && phase == SeasonPhase.draft)) {
+        _nextSeasonStart += extra;
+      }
+      return;
+    }
+    final next = currentRoundIndex;
+    if (next >= rounds.length || rounds[next].opened) return;
+    final start = rounds[next].startMs + extra;
+    for (var i = next; i < rounds.length; i++) {
+      rounds[i].startMs = start + (i - next) * config.roundInterval;
+    }
   }
 
   void _refreshAskingPrices() {
@@ -3463,12 +3577,19 @@ class League {
     final allowances = {for (final t in teams) t.id: allowanceFor(t)};
     // Everyone is still last season's age.
     _summerDevelopment();
-    // Anyone cut since the season ended is already waiting.
+    // Everyone cut or released during the season joins whoever was cut since
+    // it ended, who is already waiting.
+    freeAgents.addAll(awaitingMarket);
+    awaitingMarket.clear();
     for (final p in freeAgents) {
       p
         ..season = StatLine()
         ..playoffs = StatLine()
-        ..age += 1;
+        ..age += 1
+        ..condition = 100
+        ..returnRound = 0
+        ..injury = null
+        ..consecutiveStarts = 0;
     }
     for (final t in teams) {
       // A season of what was owed to cut players has been paid.

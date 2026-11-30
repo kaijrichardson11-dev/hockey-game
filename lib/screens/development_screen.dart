@@ -250,6 +250,12 @@ class _DraftTabState extends State<DraftTab> {
 
   /// Before the draft: how many picks the club has, and who holds every pick.
   Widget _beforeDraft(BuildContext context, LeagueView league, Draft draft) {
+    // The order is shown once the league has started and the clubs have names.
+    if (!league.launched) {
+      return const PageList(children: [
+        Panel(title: 'Starting draft', child: LeagueLobby()),
+      ]);
+    }
     final owners = _owners(league, draft);
     final teams = league.teams.length;
     final mine = [
@@ -271,6 +277,11 @@ class _DraftTabState extends State<DraftTab> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 6),
+            if (draft.starting) ...[
+              const Text('The order is a snake: each club picks once a round, '
+                  'and every other round runs the other way.'),
+              const SizedBox(height: 4),
+            ],
             Text(
                 'Once it starts, you have '
                 '${_clock(league.config.draftPickSeconds * 1000)} for each '
@@ -284,7 +295,7 @@ class _DraftTabState extends State<DraftTab> {
           ],
         ),
       ),
-      for (var round = 0; round < draftRounds; round++)
+      for (var round = 0; round < draft.order.length ~/ teams; round++)
         Panel(
           title: 'Round ${round + 1}',
           child: Column(children: [
@@ -415,9 +426,9 @@ class _DraftTabState extends State<DraftTab> {
 }
 
 /// The club holding each pick, in order. Before the draft starts a pick may
-/// have changed hands. A mock draft ignores trades.
+/// have changed hands. A mock draft and the starting draft ignore trades.
 List<String> _owners(LeagueView league, Draft draft) {
-  if (draft.mock) return draft.order;
+  if (draft.mock || draft.starting) return draft.order;
   final book = league.pickBook;
   return [
     for (var i = 0; i < draft.order.length; i++)

@@ -68,6 +68,7 @@ Map<String, dynamic> publicLeague(
       'userTeam': viewerTeamId,
       'config': league.config.toJson(),
       'world': league.worldMs,
+      'launched': league.launched,
       'season': league.season,
       'phase': league.phase.name,
       'currentRound': league.currentRoundIndex,
