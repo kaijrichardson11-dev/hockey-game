@@ -154,6 +154,9 @@ class _ShellState extends State<_Shell> {
 
     return Scaffold(
       appBar: AppBar(
+        // The club's colours run under the bar as stripes.
+        shape: const Border(),
+        bottom: JerseyStripe(clubLook(game.league!.userTeam)),
         // The live score sits in the top bar, beside the section's name.
         title: Row(children: [
           Flexible(

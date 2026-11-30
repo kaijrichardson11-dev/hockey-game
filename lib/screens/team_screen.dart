@@ -36,9 +36,8 @@ class RosterView extends StatelessWidget {
   Widget build(BuildContext context) {
     final league = GameScope.of(context).league!;
     final team = league.userTeam;
-    final round = league.currentRound?.index ?? 0;
-    Widget status(Player p) => p.returnRound > round
-        ? Text('Injured (${p.returnRound - round})',
+    Widget status(Player p) => league.gamesOut(p) > 0
+        ? Text('Injured (${league.gamesOut(p)})',
             style: TextStyle(color: Theme.of(context).colorScheme.error))
         : ConditionBar(p.condition, width: 70);
     List<Player> group(bool Function(Player) test) =>

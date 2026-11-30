@@ -123,7 +123,12 @@ class DashboardScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 TeamName(team,
-                    style: Theme.of(context).textTheme.headlineSmall),
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(
+                            color: Theme.of(context).colorScheme.tertiary,
+                            fontWeight: FontWeight.w800)),
                 Text('Season ${league.season}  •  ${league.phase.label}'),
                 Text('${record.wins}-${record.losses}-${record.otLosses}, '
                     '${record.points} pts, ${ordinal(rank)} of '

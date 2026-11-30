@@ -71,7 +71,7 @@ class TrendIcon extends StatelessWidget {
         ),
       Trend.unknown => (
           Icons.more_horiz,
-          Theme.of(context).colorScheme.outline,
+          Theme.of(context).colorScheme.onSurfaceVariant,
           'Not enough looks to say which way'
         ),
     };
@@ -98,7 +98,9 @@ class CeilingTag extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.star,
             size: 15,
-            color: known ? _gold : Theme.of(context).colorScheme.outline),
+            color: known
+                ? _gold
+                : Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(width: 2),
         Text(known ? '${r.futureLow}-${r.futureHigh}' : '?',
             style: const TextStyle(fontSize: 12)),

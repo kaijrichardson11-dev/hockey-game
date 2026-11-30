@@ -1,6 +1,7 @@
 // Small pieces used all over the app: time in words, condition bars, club badges,
 // panels, page layout, sortable tables and reportOrder.
 import 'package:material_ui/material_ui.dart';
+import '../theme/club_look.dart';
 import 'team_logo.dart';
 import 'mascot_logo.dart';
 import 'package:hockey_core/hockey_core.dart';
@@ -146,27 +147,72 @@ class Panel extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Card(
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (title != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(children: [
-                    Expanded(
-                      child: Text(title!,
-                          style: Theme.of(context).textTheme.titleMedium),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (title != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(children: [
+                  // A mark in the club's fourth colour; the title in its third.
+                  Container(
+                    width: 5,
+                    height: 18,
+                    margin: const EdgeInsets.only(right: 8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.secondary,
+                      borderRadius: BorderRadius.circular(3),
                     ),
-                    ?trailing,
-                  ]),
-                ),
-              child,
-            ],
-          ),
+                  ),
+                  Expanded(
+                    child: Text(title!,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                            color: theme.colorScheme.tertiary,
+                            fontWeight: FontWeight.w800)),
+                  ),
+                  // At most half the row, so that a long name beside the
+                  // title is cut short and does not squeeze the title out.
+                  if (trailing != null)
+                    Flexible(
+                      child: Align(
+                          alignment: Alignment.centerRight, child: trailing),
+                    ),
+                ]),
+              ),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Three bands in a club's colours, like the stripes on a jersey: its main,
+/// third and fourth colours. It sits under the top bar.
+class JerseyStripe extends StatelessWidget implements PreferredSizeWidget {
+  const JerseyStripe(this.look, {super.key});
+  final ClubLook look;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(9);
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 9,
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(flex: 4, child: ColoredBox(color: look.standard)),
+            Expanded(flex: 2, child: ColoredBox(color: look.trim)),
+            Expanded(flex: 3, child: ColoredBox(color: look.spark)),
+          ],
         ),
       );
 }
@@ -288,8 +334,9 @@ class _StatTableState extends State<StatTable> {
 
   @override
   Widget build(BuildContext context) {
+    // The club's own row, in its fourth colour.
     final accent =
-        Theme.of(context).colorScheme.primary.withValues(alpha: .18);
+        Theme.of(context).colorScheme.secondary.withValues(alpha: .2);
     final order = _order();
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,

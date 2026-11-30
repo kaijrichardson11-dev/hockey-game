@@ -105,7 +105,7 @@ Add an entry to the end of `gameUpdates` in
 `packages/hockey_core/lib/src/updates.dart`, with the next number:
 
 ```dart
-GameUpdate(36, 'Update 36: a short title', [
+GameUpdate(99, 'Update 99: a short title', [
   'One short line for each change players will notice.',
 ]),
 ```

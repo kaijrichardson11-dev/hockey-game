@@ -207,7 +207,7 @@ class _TradesTabState extends State<TradesTab>
                 subtitle: 'Age ${p.age}  •  '
                     '${formatMoney(p.contract.salary)}, '
                     '${p.contract.expiring ? 'last season' : '${p.contract.years} seasons'}'
-                    '${p.injury == null ? '' : '  •  injured'}',
+                    '${league.gamesOut(p) > 0 ? '  •  injured' : ''}',
                 trailing: RatingTag(p, size: 12),
                 info: () => openPlayer(context, p.id, t.id),
               ),

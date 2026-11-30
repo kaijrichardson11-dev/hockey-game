@@ -124,13 +124,19 @@ class _RaceMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(left: 8),
+    // A solid label, so that it can be read whatever the club's colours are.
+    return Container(
+      margin: const EdgeInsets.only(left: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: clinched ? colors.tertiary : colors.error,
+        borderRadius: BorderRadius.circular(999),
+      ),
       child: Text(
         clinched ? 'Clinched' : 'Eliminated',
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: clinched ? colors.primary : colors.outline,
-            fontWeight: FontWeight.bold),
+            color: clinched ? colors.onTertiary : colors.onError,
+            fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -153,7 +159,7 @@ class _Form extends StatelessWidget {
             won ? 'W' : 'L',
             style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: won ? colors.primary : colors.error),
+                color: won ? conditionColor(100) : colors.error),
           ),
         ),
     ]);
@@ -242,7 +248,9 @@ class _LeaderCard extends StatelessWidget {
                         SizedBox(
                           width: 22,
                           child: Text('${i + 1}',
-                              style: theme.textTheme.labelLarge),
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                  color: theme.colorScheme.secondary,
+                                  fontWeight: FontWeight.w800)),
                         ),
                         Expanded(
                           child: Text(p.name,

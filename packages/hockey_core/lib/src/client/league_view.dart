@@ -1,6 +1,8 @@
 /// The app's read-only picture of the league, built from what the server sends.
 library;
 
+import 'dart:math' as math;
+
 import '../codec.dart';
 import '../models/contract.dart';
 import '../models/history.dart';
@@ -275,6 +277,14 @@ class LeagueView {
   /// Null between seasons.
   RoundView? get currentRound =>
       phase.betweenSeasons ? null : rounds[currentRoundIndex];
+
+  /// Games [p] still has to miss through injury. A player keeps the number of
+  /// the game they came back in, so ask here rather than compare it yourself.
+  /// With no games left, between seasons, nobody is missing any.
+  int gamesOut(Player p) {
+    final round = currentRound;
+    return round == null ? 0 : math.max(0, p.returnRound - round.index);
+  }
 
   (RoundView, FixtureView)? nextFixtureFor(String teamId) {
     for (var i = currentRoundIndex; i < rounds.length; i++) {

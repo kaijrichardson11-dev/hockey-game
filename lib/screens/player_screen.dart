@@ -176,7 +176,8 @@ class PlayerScreen extends StatelessWidget {
                   'They recover between games.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-                if (player.injury != null) const Text('Currently injured.'),
+                if (league.gamesOut(player) > 0)
+                  const Text('Currently injured.'),
                 Text('Morale: ${moraleLabel(player.morale)}'),
                 if (player.wantsTrade)
                   Text(

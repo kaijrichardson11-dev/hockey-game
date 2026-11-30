@@ -180,6 +180,18 @@ const gameUpdates = [
     'Players cut or released in a season join free agency when it ends.',
     'Each trade is now announced once.',
   ]),
+  GameUpdate(36, 'Update 36: your club\'s colours', [
+    'Your screens now use your mascot\'s own colours. Before, they showed the '
+        'colours of one of the old clubs.',
+    'Your third and fourth colours now show on headings, tabs, menus, links, '
+        'tables and bars.',
+    'Eliminated and Clinched are easy to read in the standings. Wins in the '
+        'Form column are green.',
+    'Fixed: in the offseason, healthy players who had been hurt during the '
+        'season showed as injured for many games.',
+    'Fixed: the salary cap and budget bars always looked full. The empty part '
+        'is now the room you have left.',
+  ]),
 ];
 
 /// Worlds saved before notices existed have not been told about any update

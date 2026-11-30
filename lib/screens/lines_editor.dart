@@ -490,11 +490,10 @@ class _DraggablePlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final league = GameScope.of(context).league!;
-    final round = league.currentRound?.index ?? 0;
     final slot = from;
     final card = PlayerCard(player,
         spot: slot?.group == SlotGroup.forwards ? lineSpots[slot!.col] : null,
-        gamesOut: math.max(0, player.returnRound - round));
+        gamesOut: league.gamesOut(player));
     return Draggable<Dragged>(
       data: Dragged(player.id, from),
       dragAnchorStrategy: pointerDragAnchorStrategy,

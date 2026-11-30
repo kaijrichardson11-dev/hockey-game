@@ -4,6 +4,9 @@ import 'club_look.dart';
 
 /// Every colour comes from the managed club's palette (see ClubLook). Only the
 /// alert red is fixed, because a warning has to read as one for every club.
+///
+/// In the colour scheme, `primary` is the club's main colour, `tertiary` its
+/// third and `secondary` its fourth, each light enough to read as text.
 const _alert = Color(0xFFFF7A6E);
 
 /// Rounded and chunky: every button has a soft-square radius and a thick edge
@@ -15,27 +18,43 @@ final _themes = <String, ThemeData>{};
 /// The app theme for [look]. Themes are cached so that a rebuild with the same
 /// club does not rebuild the whole tree.
 ThemeData hockeyTheme(ClubLook look) {
-  final key = '${look.highlight.toARGB32()}-${look.standard.toARGB32()}-'
-      '${look.shadow.toARGB32()}';
+  final key = [
+    look.highlight,
+    look.standard,
+    look.shadow,
+    look.trim,
+    look.spark,
+    look.panel,
+  ].map((c) => c.toARGB32()).join('-');
   return _themes.putIfAbsent(key, () => _build(look));
 }
 
 ThemeData _build(ClubLook look) {
   final ground = look.ground;
   final ink = look.ink;
+  // The main, third and fourth colours as text.
+  final main = readableOn(look.accent, look.panel);
+  final trim = readableOn(look.trim, look.panel);
+  final spark = readableOn(look.spark, look.panel);
+  // Quieter words in the third colour: unchosen tabs and menu items.
+  final quiet = readableOn(
+      Color.lerp(look.trim, ground, .3)!, Color.lerp(look.rail, ground, .5)!);
+  final quietOnRail = readableOn(quiet, look.rail);
   final scheme = ColorScheme.dark(
-    primary: look.accent,
-    onPrimary: look.on(look.accent),
-    primaryContainer: look.standard,
-    onPrimaryContainer: look.on(look.standard),
-    secondary: ink,
-    onSecondary: ground,
-    secondaryContainer: look.accent,
-    onSecondaryContainer: look.on(look.accent),
-    tertiary: look.highlight,
-    onTertiary: look.on(look.highlight),
+    primary: main,
+    onPrimary: look.on(main),
+    primaryContainer: look.wash(look.standard),
+    onPrimaryContainer: ink,
+    secondary: spark,
+    onSecondary: look.on(spark),
+    secondaryContainer: look.wash(look.spark),
+    onSecondaryContainer: ink,
+    tertiary: trim,
+    onTertiary: look.on(trim),
     error: _alert,
     onError: ground,
+    errorContainer: Color.lerp(ground, _alert, .28),
+    onErrorContainer: ink,
     surface: ground,
     onSurface: ink,
     onSurfaceVariant: look.inkMuted,
@@ -45,7 +64,7 @@ ThemeData _build(ClubLook look) {
     surfaceContainerHigh: look.panel,
     surfaceContainerHighest: look.panelHigh,
     outline: look.outline,
-    outlineVariant: look.outline,
+    outlineVariant: look.rim,
     inverseSurface: ink,
     onInverseSurface: ground,
   );
@@ -78,8 +97,9 @@ ThemeData _build(ClubLook look) {
             TextStyle(fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: .2)),
         shape: const WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: _radius)),
-        foregroundColor: WidgetStatePropertyAll(look.accent),
-        side: WidgetStatePropertyAll(BorderSide(color: look.accent, width: 2)),
+        foregroundColor: WidgetStatePropertyAll(trim),
+        side: WidgetStatePropertyAll(BorderSide(
+            color: Color.lerp(look.trim, look.panel, .35)!, width: 2)),
       );
 
   return ThemeData(
@@ -92,7 +112,64 @@ ThemeData _build(ClubLook look) {
       elevation: 0,
       scrolledUnderElevation: 0,
       titleTextStyle:
-          TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w800),
+          TextStyle(color: trim, fontSize: 20, fontWeight: FontWeight.w800),
+      shape: Border(bottom: BorderSide(color: look.spark, width: 2)),
+    ),
+    tabBarTheme: TabBarThemeData(
+      labelColor: spark,
+      unselectedLabelColor: quiet,
+      indicatorColor: look.spark,
+      indicator: UnderlineTabIndicator(
+          borderSide: BorderSide(color: look.spark, width: 4)),
+      dividerColor: look.rim,
+      labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+      unselectedLabelStyle:
+          const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: look.rail,
+      indicatorColor: look.spark,
+      selectedIconTheme: IconThemeData(color: look.on(look.spark)),
+      unselectedIconTheme: IconThemeData(color: quietOnRail),
+      selectedLabelTextStyle: TextStyle(
+          color: readableOn(look.spark, look.rail),
+          fontSize: 12,
+          fontWeight: FontWeight.w800),
+      unselectedLabelTextStyle: TextStyle(
+          color: quietOnRail, fontSize: 12, fontWeight: FontWeight.w600),
+    ),
+    navigationDrawerTheme: NavigationDrawerThemeData(
+      backgroundColor: look.rail,
+      indicatorColor: look.spark,
+      iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? look.on(look.spark)
+              : quietOnRail)),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+          color: states.contains(WidgetState.selected)
+              ? look.on(look.spark)
+              : quietOnRail,
+          fontWeight: FontWeight.w700)),
+    ),
+    dividerTheme: DividerThemeData(color: look.rim),
+    chipTheme: ChipThemeData(
+      selectedColor: look.wash(look.spark),
+      checkmarkColor: ink,
+      side: WidgetStateBorderSide.resolveWith((states) => BorderSide(
+          color: states.contains(WidgetState.selected) ? look.spark : look.rim,
+          width: states.contains(WidgetState.selected) ? 2 : 1)),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: spark,
+      linearTrackColor: look.panelHigh,
+    ),
+    sliderTheme: SliderThemeData(
+        activeTrackColor: look.spark, thumbColor: look.spark),
+    dataTableTheme: DataTableThemeData(
+      headingRowColor:
+          WidgetStatePropertyAll(Color.lerp(look.panel, look.spark, .12)),
+      headingTextStyle:
+          TextStyle(color: trim, fontSize: 13, fontWeight: FontWeight.w800),
     ),
     cardTheme: CardThemeData(
       color: look.panel,
@@ -100,7 +177,7 @@ ThemeData _build(ClubLook look) {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: look.outline),
+        side: BorderSide(color: look.rim),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(style: filled()),
@@ -110,7 +187,7 @@ ThemeData _build(ClubLook look) {
       style: ButtonStyle(
         shape: const WidgetStatePropertyAll(
             RoundedRectangleBorder(borderRadius: _radius)),
-        foregroundColor: WidgetStatePropertyAll(look.accent),
+        foregroundColor: WidgetStatePropertyAll(spark),
         textStyle: const WidgetStatePropertyAll(
             TextStyle(fontWeight: FontWeight.w800)),
       ),
@@ -128,7 +205,7 @@ ThemeData _build(ClubLook look) {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: look.accent, width: 2),
+        borderSide: BorderSide(color: look.spark, width: 2),
       ),
     ),
     dialogTheme: DialogThemeData(

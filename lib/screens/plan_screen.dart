@@ -237,7 +237,6 @@ class _LinesSummary extends StatelessWidget {
     // What plays the next game: lines set for it alone, or else the usual ones.
     final shown = team.tonight ?? plan;
     final theme = Theme.of(context);
-    final round = league.currentRound?.index ?? 0;
 
     Widget row(String name, List<String> ids, LineSlot slot) {
       final players = [for (final id in ids) team.player(id)];
@@ -278,7 +277,7 @@ class _LinesSummary extends StatelessWidget {
     final rest = plan.automation.restBelowCondition;
     final warnings = <String>[
       for (final p in dressed)
-        if (p.returnRound > round)
+        if (league.gamesOut(p) > 0)
           '${p.name} is injured. A replacement will play.'
         else if (p.position != Position.g && rest > 0 && p.condition < rest)
           '${p.name} is tired and will be rested.'

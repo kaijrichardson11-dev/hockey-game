@@ -60,8 +60,6 @@ class TeamPage extends StatelessWidget {
         b.season.points != a.season.points
             ? b.season.points.compareTo(a.season.points)
             : a.lastName.compareTo(b.lastName));
-    final round = league.currentRound?.index ?? 0;
-
     return Scaffold(
       appBar: AppBar(title: Text(team.name)),
       body: PageList(children: [
@@ -137,8 +135,8 @@ class TeamPage extends StatelessWidget {
                   p.season.pim,
                   p.season.toiPerGame,
                   mine
-                      ? (p.returnRound > round
-                          ? Text('Injured (${p.returnRound - round})',
+                      ? (league.gamesOut(p) > 0
+                          ? Text('Injured (${league.gamesOut(p)})',
                               style: TextStyle(
                                   color: theme.colorScheme.error))
                           : ConditionBar(p.condition, width: 70))

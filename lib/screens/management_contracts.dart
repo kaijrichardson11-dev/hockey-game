@@ -215,31 +215,51 @@ String _room(int room) => room >= 0
     ? '${formatMoney(room)} unused.'
     : '${formatMoney(-room)} over the cap.';
 
+/// A bar of the salary cap. What is filled is spoken for, and what is empty is
+/// the room left, matching the figure in [note].
 class _CapBar extends StatelessWidget {
-  const _CapBar(this.label, this.used, this.cap, this.note);
+  const _CapBar(this.label, this.used, this.cap, this.note, {this.held = 0});
   final String label;
   final int used;
   final int cap;
   final String note;
 
+  /// Money not signed yet but needed, such as the minimum salary for each open
+  /// spot. It shows paler than what is signed.
+  final int held;
+
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('$label: ${formatMoney(used)} of ${formatMoney(cap)}'),
-            const SizedBox(height: 4),
-            LinearProgressIndicator(
-              value: math.min(1, used / cap),
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            const SizedBox(height: 4),
-            Text(note, style: Theme.of(context).textTheme.bodySmall),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final color = used + held > cap ? colors.error : colors.secondary;
+    Widget bar(int amount, Color fill, [Color? track]) =>
+        LinearProgressIndicator(
+          value: math.min(1, amount / cap),
+          minHeight: 10,
+          borderRadius: BorderRadius.circular(5),
+          color: fill,
+          backgroundColor: track,
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('$label: ${formatMoney(used)} of ${formatMoney(cap)}'),
+          const SizedBox(height: 4),
+          Stack(children: [
+            if (held > 0) ...[
+              bar(used + held, color.withValues(alpha: .45)),
+              bar(used, color, Colors.transparent),
+            ] else
+              bar(used, color),
+          ]),
+          const SizedBox(height: 4),
+          Text(note, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+    );
+  }
 }
 
 class _CapPanel extends StatelessWidget {
@@ -269,7 +289,9 @@ class _CapPanel extends StatelessWidget {
             open == 0
                 ? _room(room)
                 : '$open spot${open == 1 ? '' : 's'} still open. Counting each '
-                    'at the ${formatMoney(minSalary)} minimum: ${_room(room)}',
+                    'at the ${formatMoney(minSalary)} minimum (the pale part): '
+                    '${_room(room)}',
+            held: nextSeasonMinimum(team) - committed,
           ),
           Text(
             'Between seasons you may commit up to '

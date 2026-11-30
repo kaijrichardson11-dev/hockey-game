@@ -1,6 +1,6 @@
 # Runs the tests, the way that works reliably on this PC.
 #
-#   powershell -File tool\test.ps1                 everything (about 15 minutes)
+#   powershell -File tool\test.ps1                 everything (about 12 minutes)
 #   powershell -File tool\test.ps1 -Suite rules    the game rules only (fastest to
 #   powershell -File tool\test.ps1 -Suite server   check a rules change)
 #   powershell -File tool\test.ps1 -Suite app
@@ -40,7 +40,7 @@ foreach ($set in $sets) {
         Pop-Location
     }
     # The reporter redraws one line, so split on its carriage returns.
-    $lines = (Get-Content $log -Raw) -split "`r`n|`n|`r" | Where-Object { $_.Trim() }
+    $lines = (Get-Content $log -Raw -Encoding UTF8) -split "`r`n|`n|`r" | Where-Object { $_.Trim() }
     $summary = $lines | Where-Object { $_ -match 'All tests passed|Some tests failed' } | Select-Object -Last 1
     if (-not $summary) { $summary = $lines | Select-Object -Last 1 }
     $took = [int]((Get-Date) - $started).TotalSeconds

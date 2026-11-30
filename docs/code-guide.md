@@ -168,8 +168,16 @@ one method for each order. `api_client.dart` does the web requests.
 | Elsewhere | `player_screen`, `inbox_screen`, `settings_screen`, `debug_screen`, `roadmap_screen` |
 
 Shared pieces are in `lib/widgets/` (`common.dart` has the panels, tables and
-badges; `estimate.dart` shows scouts' ranges). Colours are in `lib/theme/`:
-`club_look.dart` works out the whole look from the club's three colours.
+badges; `estimate.dart` shows scouts' ranges).
+
+Colours are in `lib/theme/`. `club_look.dart` turns a club into its palette: a
+built club uses its mascot's four colours (`paletteOf` in
+`models/identity.dart`). `hockey_theme.dart` says where each one shows. In
+screens, use the theme's colours, not fixed ones: `primary` is the club's main
+colour, `tertiary` its third and `secondary` its fourth, all light enough to
+read as text. Do not use `outline` for text or icons; it is for thin borders
+and too faint. `test/theme_test.dart` checks that every club's text can be
+read.
 
 ## Where to change common things
 

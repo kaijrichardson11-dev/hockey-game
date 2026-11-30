@@ -1,45 +1,77 @@
+// Each club's colours, and the checks that keep text readable in them. The app
+// theme is built from these in hockey_theme.dart.
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:hockey_core/hockey_core.dart';
 
-/// A club's palette. Three colours come from the club itself: a bright
-/// highlight, the standard, and a deep shadow. Every other colour in the app
-/// is worked out from those three, so the club's palette is the whole look.
+/// A club's palette, which is the whole look of the app for its manager.
 ///
-/// - The ground is the shadow.
-/// - Panels lift from the shadow toward the standard.
-/// - Ink is a tint of the highlight, so text belongs to the club too.
-/// - The accent is the standard when it stands out from the ground, otherwise
-///   the highlight.
+/// A club built from a mascot uses the four colours the Team Builder shows:
+///
+/// - The **main** colour ([standard]) fills the main buttons.
+/// - The **deep** shade of it tints the side menu ([rail]).
+/// - The third, a pale **[trim]**, is for headings, table headings, card edges
+///   and quieter buttons.
+/// - The fourth, a contrasting **[spark]**, picks things out: the chosen tab and
+///   menu item, links, progress bars, the club's own table row and the mark
+///   beside each panel title.
+///
+/// The page itself stays dark, with only a hint of the main colour, so that the
+/// colours stand out. The old league clubs have set colours of their own, and
+/// their other colours are worked out from those.
 class ClubLook {
   const ClubLook({
     required this.highlight,
     required this.standard,
     required this.shadow,
+    this.deepColor,
+    this.trimColor,
+    this.sparkColor,
+    this.panelColor,
+    this.raisedColor,
   });
 
   final Color highlight;
   final Color standard;
   final Color shadow;
 
+  /// Colours a mascot's look sets for itself. When null they are worked out.
+  final Color? deepColor, trimColor, sparkColor, panelColor, raisedColor;
+
+  Color get deep => deepColor ?? Color.lerp(standard, shadow, .5)!;
+
+  /// The third colour.
+  Color get trim => trimColor ?? Color.lerp(highlight, Colors.white, .72)!;
+
+  /// The fourth colour.
+  Color get spark => sparkColor ?? _turned(standard);
+
   /// The page and the scaffold.
   Color get ground => shadow;
 
   /// Cards, panels and inputs.
-  Color get panel => Color.lerp(shadow, standard, .35)!;
+  Color get panel => panelColor ?? Color.lerp(shadow, standard, .35)!;
 
   /// The highest raised surface, such as snackbars and selected rows.
-  Color get panelHigh => Color.lerp(shadow, standard, .55)!;
+  Color get panelHigh => raisedColor ?? Color.lerp(shadow, standard, .55)!;
+
+  /// The side menu.
+  Color get rail => Color.lerp(ground, deep, .4)!;
 
   /// Main text.
   Color get ink => Color.lerp(highlight, Colors.white, .88)!;
 
   /// Secondary text.
-  Color get inkMuted => Color.lerp(ink, ground, .35)!;
+  Color get inkMuted => Color.lerp(ink, ground, .3)!;
 
   /// Hairline borders.
   Color get outline => Color.lerp(standard, ground, .45)!;
 
-  /// Buttons, selections and focus.
+  /// The edges of cards and boxes, in the third colour.
+  Color get rim => Color.lerp(trim, panel, .72)!;
+
+  /// Main buttons.
   Color get accent =>
       contrastRatio(standard, ground) >= 2 ? standard : highlight;
 
@@ -50,9 +82,39 @@ class ClubLook {
   Color get placeholder => Color.lerp(ground, standard, .5)!;
   Color get placeholderInk => Color.lerp(ink, ground, .4)!;
 
-  /// Text on [fill]: the ink or the ground, whichever reads better.
-  Color on(Color fill) =>
-      contrastRatio(ink, fill) >= contrastRatio(ground, fill) ? ink : ground;
+  /// A soft fill of [color] that ordinary text can still be read on.
+  Color wash(Color color) => Color.lerp(panel, color, .28)!;
+
+  /// Text on [fill]: the ink or the ground, whichever reads better, or else
+  /// plain white or black.
+  Color on(Color fill) {
+    Color better(Color a, Color b) =>
+        contrastRatio(a, fill) >= contrastRatio(b, fill) ? a : b;
+    final own = better(ink, ground);
+    return contrastRatio(own, fill) >= 4.5
+        ? own
+        : better(Colors.white, Colors.black);
+  }
+
+  /// The four colours of [mascot], on a dark page.
+  factory ClubLook.mascot(Mascot mascot) {
+    final [main, deep, trim, spark] = [
+      for (final c in paletteOf(mascot)) Color(c)
+    ];
+    final hue = HSLColor.fromColor(main).hue;
+    Color tone(double saturation, double lightness) =>
+        HSLColor.fromAHSL(1, hue, saturation, lightness).toColor();
+    return ClubLook(
+      highlight: tone(.9, .68),
+      standard: main,
+      shadow: tone(.3, .07),
+      deepColor: deep,
+      trimColor: trim,
+      sparkColor: spark,
+      panelColor: tone(.22, .12),
+      raisedColor: tone(.2, .18),
+    );
+  }
 
   /// A look for a club with no preset, built from its base colour.
   factory ClubLook.fromBase(Color base) {
@@ -75,6 +137,25 @@ class ClubLook {
 
 double _clamp(double value, double low, double high) =>
     value < low ? low : (value > high ? high : value);
+
+/// A colour a third of the way round the wheel from [color], and bright.
+Color _turned(Color color) {
+  final hsl = HSLColor.fromColor(color);
+  return HSLColor.fromAHSL(
+          1, (hsl.hue + 120) % 360, _clamp(hsl.saturation, .6, .9), .62)
+      .toColor();
+}
+
+/// [color], lightened only as far as it must be to be read on [background].
+Color readableOn(Color color, Color background, [double ratio = 4.5]) {
+  var hsl = HSLColor.fromColor(color);
+  var result = color;
+  while (contrastRatio(result, background) < ratio && hsl.lightness < 1) {
+    hsl = hsl.withLightness(math.min(1, hsl.lightness + .02));
+    result = hsl.toColor();
+  }
+  return result;
+}
 
 /// WCAG contrast ratio between two colours, from 1 to 21.
 double contrastRatio(Color a, Color b) {
@@ -107,8 +188,20 @@ const _presets = <String, ClubLook>{
   't15': ClubLook(highlight: Color(0xFF735AE1), standard: Color(0xFF311B92), shadow: Color(0xFF150C4A)),
 };
 
-/// The look for [team]. With no team (signed out), the first club's look.
+/// Signing in and building a club happen before there is a club to take
+/// colours from, so those screens are plain blue.
+const _noClub = ClubLook(
+    highlight: Color(0xFF2170D5),
+    standard: Color(0xFF0D2B52),
+    shadow: Color(0xFF06142A),
+    sparkColor: Color(0xFF2170D5));
+
+/// The look for [team]: its mascot's colours if it was built from one. The old
+/// league clubs have their own, by team id.
 ClubLook clubLook(Team? team) {
-  if (team == null) return _presets['t0']!;
+  if (team == null) return _noClub;
+  // Every league's clubs are numbered t0 to t15, so the mascot comes first.
+  final mascot = team.mascot == null ? null : mascotNamed(team.mascot!);
+  if (mascot != null) return ClubLook.mascot(mascot);
   return _presets[team.id] ?? ClubLook.fromBase(Color(team.color));
 }
