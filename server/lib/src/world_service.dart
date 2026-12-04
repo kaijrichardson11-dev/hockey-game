@@ -211,6 +211,19 @@ class WorldService {
     _advance(_clock);
   }
 
+  /// Removes an account from the game for good. A club it runs is run by the
+  /// computer from now on. Returns that club's id, or null if it had none.
+  String? removeAccount(int accountId) {
+    final teamId = db.accountById(accountId)?.teamId;
+    if (teamId == null || !league.managed.contains(teamId)) {
+      tick();
+      db.deleteAccount(accountId);
+      return null;
+    }
+    _order(() => league.leave(teamId), () => db.deleteAccount(accountId));
+    return teamId;
+  }
+
   /// A manager builds the first free club as [city] and [mascot], first come
   /// first served. The club is chosen inside the same order that names it.
   void claimBuilt(int accountId, String city, String mascot) {

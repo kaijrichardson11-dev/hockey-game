@@ -228,6 +228,57 @@ void main() {
     });
   });
 
+  group('removing an account', () {
+    late Database db;
+    late WorldService world;
+    setUp(() {
+      db = Database.memory();
+      world = WorldService.open(db, secret: 'remove', startingDraft: false);
+    });
+    tearDown(() => db.close());
+
+    int account(String name) => db.createAccount(name, 'salt', 'hash', 1)!;
+
+    test('signs them out, and the computer runs their club, also after a '
+        'restart', () {
+      final ben = account('ben'), amy = account('amy');
+      final club = world.offerFor(ben).first;
+      world.claim(ben, club);
+      world.claim(amy, world.offerFor(amy).first);
+      db.createSession('token', ben, 1 << 50);
+
+      expect(world.removeAccount(ben), club);
+      expect(db.accountById(ben), isNull);
+      expect(db.accountForSession('token', 0), isNull);
+      expect(db.managers().keys, isNot(contains(club)));
+      expect(world.league.managed, isNot(contains(club)));
+      expect(world.league.managed, hasLength(1));
+      // The club can be offered to somebody new.
+      expect(
+          [for (var i = 0; i < 40; i++) ...world.offerFor(account('new$i'))],
+          contains(club));
+
+      final again = WorldService.open(db);
+      expect(again.league.managed, world.league.managed);
+      expect(again.league.team(club).operations.staff, isNotEmpty);
+    });
+
+    test('an account without a club just goes', () {
+      final ben = account('ben');
+      expect(world.removeAccount(ben), isNull);
+      expect(db.accountById(ben), isNull);
+      expect(db.accountsContaining('BEN'), isEmpty);
+    });
+
+    test('accounts are found by part of their name, in any case', () {
+      account('IceSkater1');
+      account('iceskater12');
+      account('amy');
+      expect(db.accountsContaining('iceskater'), hasLength(2));
+      expect(db.accountsContaining('%'), isEmpty);
+    });
+  });
+
   group('franchise offers', () {
     late Database db;
     late WorldService world;

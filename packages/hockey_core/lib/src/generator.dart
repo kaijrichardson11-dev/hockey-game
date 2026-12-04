@@ -11,53 +11,9 @@ import 'models/player.dart';
 import 'models/ratings.dart';
 import 'models/scouting.dart';
 import 'models/team.dart';
+import 'names.dart';
 import 'rng.dart';
 import 'rules.dart' show rosterDefense, rosterForwards, rosterGoalies;
-
-const _firstNames = [
-  'Aaron', 'Adam', 'Adrian', 'Aidan', 'Alek', 'Alexei', 'Anders', 'Andrei',
-  'Anton', 'Arvid', 'Austin', 'Ben', 'Blake', 'Brady', 'Brandon', 'Brennan',
-  'Brock', 'Brody', 'Caleb', 'Cam', 'Carl', 'Carter', 'Casey', 'Cedric',
-  'Chase', 'Cole', 'Connor', 'Dane', 'Dmitri', 'Dylan', 'Eetu', 'Eli', 'Elias',
-  'Emil', 'Emmett', 'Erik', 'Ethan', 'Evan', 'Fabian', 'Felix', 'Filip', 'Gabe',
-  'Gavin', 'Gordon', 'Graham', 'Grant', 'Hayden', 'Henrik', 'Hugo', 'Hunter',
-  'Ilya', 'Isaac', 'Ivan', 'Jace', 'Jack', 'Jaden', 'Jakob', 'Jakub', 'Jared',
-  'Jesse', 'Jonas', 'Jordan', 'Jules', 'Karl', 'Kasper', 'Kieran', 'Kristian',
-  'Kyle', 'Landon', 'Lars', 'Leo', 'Liam', 'Logan', 'Luca', 'Lucas', 'Lukas',
-  'Maksim', 'Marcus', 'Mason', 'Mats', 'Matthias', 'Max', 'Micah', 'Mikael',
-  'Milan', 'Miles', 'Mitchell', 'Nate', 'Nico', 'Niklas', 'Noah', 'Nolan',
-  'Olli', 'Oskar', 'Owen', 'Parker', 'Patrik', 'Pavel', 'Quinn', 'Rasmus',
-  'Reid', 'Riley', 'Robbie', 'Roman', 'Ryan', 'Sami', 'Sean', 'Sebastian',
-  'Shane', 'Simon', 'Stefan', 'Tanner', 'Taylor', 'Teemu', 'Thomas', 'Tobias',
-  'Travis', 'Trevor', 'Tyler', 'Viktor', 'Vincent', 'Wade', 'Waylon', 'Wyatt',
-  'Xavier', 'Yannick', 'Zach', 'Zane',
-];
-
-const _lastNames = [
-  'Abbott', 'Abernathy', 'Ahlgren', 'Aldana', 'Allard', 'Auclair', 'Babineau',
-  'Bannister', 'Barrow', 'Beaulieu', 'Belanger', 'Berglund', 'Bishop',
-  'Blackwood', 'Bolduc', 'Bouchard', 'Boucher', 'Brandt', 'Brekke', 'Brisebois',
-  'Brodeaux', 'Burke', 'Calloway', 'Carlsson', 'Castellan', 'Cermak',
-  'Chartrand', 'Chisholm', 'Corrigan', 'Cote', 'Crane', 'Dahl', 'Delorme',
-  'Desrosiers', 'Dostal', 'Drummond', 'Dufresne', 'Dvorak', 'Ekberg', 'Estrada',
-  'Fairbanks', 'Ferraro', 'Fiala', 'Fontaine', 'Forsman', 'Fortin', 'Gagnon',
-  'Gallant', 'Gaudet', 'Gilmore', 'Gorski', 'Granlund', 'Hakala', 'Hallberg',
-  'Halvorsen', 'Hanley', 'Hartley', 'Hebert', 'Hollis', 'Holm', 'Hradek',
-  'Hutchings', 'Ivanov', 'Jankowski', 'Jensen', 'Kallio', 'Keller', 'Kerrigan',
-  'Kilian', 'Kinnunen', 'Kohler', 'Kowalczyk', 'Kraus', 'Kuznetsov', 'Kvist',
-  'Lachance', 'Lagace', 'Laine', 'Lamarche', 'Larkin', 'Lassen', 'Leclair',
-  'Lehtonen', 'Lemieux', 'Levesque', 'Lindgren', 'Lindqvist', 'MacAllister',
-  'Macek', 'Maki', 'Malone', 'Marchetti', 'Mattsson', 'Melnik', 'Mercer',
-  'Mikkelsen', 'Moravec', 'Morin', 'Nadeau', 'Nilsen', 'Novak', 'Nyberg',
-  'Okafor', 'Olander', 'Ostrowski', 'Ouellet', 'Paquette', 'Pelletier',
-  'Pemberton', 'Perreault', 'Petrov', 'Pietila', 'Pilon', 'Prokop', 'Quesnel',
-  'Rautio', 'Reinholt', 'Renaud', 'Riopel', 'Rosen', 'Rousseau', 'Sabourin',
-  'Salonen', 'Sandberg', 'Schaefer', 'Shaw', 'Sorokin', 'Stahl', 'Stanhope',
-  'Strand', 'Sutherland', 'Svoboda', 'Tanaka', 'Thibault', 'Thorsen', 'Tomasek',
-  'Torres', 'Tremblay', 'Ulmer', 'Vachon', 'Vance', 'Varga', 'Vesely', 'Vinter',
-  'Voigt', 'Wahlstrom', 'Wendel', 'Westlund', 'Whitlock', 'Wilde', 'Winther',
-  'Wolfe', 'Yakovlev', 'Yates', 'Zelinka', 'Zeman',
-];
 
 const _franchises = [
   ('Aurora Bay', 'Wardens', 'ABW', 0xFF1565C0),
@@ -321,7 +277,7 @@ List<Scout> scoutCandidates(String secret, int year, String teamId) {
   final used = <String>{};
   String name() {
     while (true) {
-      final full = '${rng.pick(_firstNames)} ${rng.pick(_lastNames)}';
+      final full = '${rng.pick(firstNames)} ${rng.pick(lastNames)}';
       if (used.add(full)) return full;
     }
   }
@@ -341,7 +297,7 @@ List<StaffMember> staffCandidates(String secret, int year, String teamId) {
   final used = <String>{};
   String name() {
     while (true) {
-      final full = '${rng.pick(_firstNames)} ${rng.pick(_lastNames)}';
+      final full = '${rng.pick(firstNames)} ${rng.pick(lastNames)}';
       if (used.add(full)) return full;
     }
   }
@@ -462,8 +418,8 @@ Player _createPlayer({
 }) {
   String first, last;
   do {
-    first = identity.pick(_firstNames);
-    last = identity.pick(_lastNames);
+    first = identity.pick(firstNames);
+    last = identity.pick(lastNames);
   } while (!nameIsFree(first, last));
   String id;
   do {

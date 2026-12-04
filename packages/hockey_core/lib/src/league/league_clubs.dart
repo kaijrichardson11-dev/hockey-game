@@ -168,6 +168,62 @@ extension LeagueClubs on League {
     return _order({'type': 'play', 'team': teamId});
   }
 
+  /// Once every manager who must ask has asked, what comes next starts at the
+  /// next [advanceTo], even at this same instant.
+  void _startIfAllReady() {
+    if (ready.isEmpty || !ready.containsAll(playingManagers())) return;
+    final round = currentRound;
+    if (round == null) {
+      _nextSeasonStart = worldMs;
+    } else {
+      round.startMs = worldMs;
+    }
+  }
+
+  /// A manager leaves the game, and the computer runs their club from now on,
+  /// the way it runs every club nobody manages. Only the server's owner can
+  /// order this (server/bin/remove_account.dart).
+  Map<String, dynamic> leave(String teamId) {
+    if (!managed.contains(teamId)) {
+      throw ArgumentError('Nobody manages that club.');
+    }
+    return _order({'type': 'leave', 'team': teamId});
+  }
+
+  /// The work of [leave], as it is replayed from a stored command.
+  void _handToComputer(Team t) {
+    managed.remove(t.id);
+    ready.remove(t.id);
+    // Trade talks with the club are off, and a manager who was in them hears so.
+    for (final o in [...tradeOffers]) {
+      if (o.fromId != t.id && o.toId != t.id) continue;
+      tradeOffers.remove(o);
+      final other = o.fromId == t.id ? o.toId : o.fromId;
+      if (managed.contains(other)) {
+        _post(
+            worldMs,
+            'The ${t.name} have no manager now, so your trade talks with them '
+            'are off.',
+            other,
+            'trades');
+      }
+    }
+    // What only a manager uses goes: the computer decides for itself.
+    bids.remove(t.id);
+    reviews.remove(t.id);
+    t.tonight = null;
+    t.operations
+      ..focus.clear()
+      ..priorities.clear();
+    // Empty jobs are filled, and the lines picked, as computer clubs do.
+    _computerHires(t);
+    _reline(t);
+    _post(worldMs,
+        'The ${t.name} have no manager now. The computer runs them from here on.');
+    // Anything that was only waiting for this manager can go ahead.
+    _startIfAllReady();
+  }
+
   /// The managers who must all ask before what comes next starts: those with a
   /// game in the coming round, or, between seasons, all of them.
   Set<String> playingManagers() => phase.betweenSeasons

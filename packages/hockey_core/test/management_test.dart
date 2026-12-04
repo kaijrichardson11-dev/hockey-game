@@ -120,6 +120,10 @@ void main() {
       double judged(Player p) => league.reportOn('t1', p)?.mid.toDouble() ??
           salaryGuess(p);
       final start = lineupStrength(club.roster, judged);
+      // Its own scout and its league scout see a player differently, so its view
+      // of a player can change once he arrives. Each trade is judged by what it
+      // knew when it said yes.
+      var trades = 0;
       for (var i = 0; i < 6; i++) {
         late final (String, String) trade;
         try {
@@ -127,9 +131,20 @@ void main() {
         } on StateError {
           break;
         }
+        final known = {
+          for (final p in [...club.roster, ...league.team('t0').roster])
+            p.id: judged(p)
+        };
+        double then(Player p) => known[p.id]!;
+        final before = lineupStrength(club.roster, then);
         league.proposeTrade('t0', 't1', [trade.$1], [trade.$2]);
-        expect(lineupStrength(club.roster, judged),
-            greaterThanOrEqualTo(start));
+        expect(lineupStrength(club.roster, then), greaterThanOrEqualTo(before));
+        trades++;
+      }
+      // Swapping back and forth gets nothing out of it: after an even number of
+      // trades it is no weaker than it started.
+      if (trades.isEven) {
+        expect(lineupStrength(club.roster, judged), greaterThanOrEqualTo(start));
       }
       checkLegal(league);
     });
@@ -276,13 +291,17 @@ void main() {
       checkLegal(league);
     });
 
-    test('a season with trades throughout stays legal and keeps box scores',
-        () {
+    test('a season with trades up to the deadline stays legal and keeps box '
+        'scores', () {
       final league = newLeague('busyseason');
       var made = 0;
       for (var step = 0; step < 8; step++) {
         league.advanceTo(league.worldMs + 4 * 18 * hour);
         if (league.currentRound?.opened ?? false) continue;
+        if (tradingClosed(league.phase, league.currentRoundIndex,
+            league.config.regularGames)) {
+          continue;
+        }
         final other = 't${1 + step % 15}';
         try {
           final (give, get) = findTrade(league, other, TradeOutcome.done);

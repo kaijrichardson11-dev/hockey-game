@@ -50,6 +50,7 @@ rounds, with or without `--dev`. It changes the league for everyone.
 | `powershell -File tool\deploy.ps1 -Name update-36` | Deploys. Asks before restarting |
 | `dart run bin/status.dart` (in `server`) | Where the game is, and whether it is safe to restart |
 | `dart run bin/reset_password.dart <user name>` (in `server`) | Gives an account a new password. The server can keep running |
+| `dart run bin/remove_account.dart --yes <user name>` (in `server`) | Removes an account; the computer runs its club. Stop the server first, or use the deploy switch below |
 
 If Windows refuses to run a script, add `-ExecutionPolicy Bypass` before
 `-File`.
@@ -88,6 +89,8 @@ starts the server again. Check the public address yourself afterwards.
 | --- | --- |
 | `-SkipBuild` | The app has not changed, or only to start the server again |
 | `-ResetLeague` | **Erases the league** and keeps the accounts, after the backup |
+| `-RemoveAccounts <name>,<name>` | Removes those accounts after the backup (see [Remove a player](#remove-a-player)) |
+| `-RemoveAccountsContaining <text> -ExpectAccounts <n>` | The same for every account whose name contains the text, if there are exactly that many |
 | `-SkipNoticeCheck` | Nothing players can see has changed |
 | `-Force` | Restart although a game may be on. That game is played again |
 | `-Yes` | Do not ask before restarting |
@@ -138,6 +141,25 @@ update live and start over at once.
 Try it on a spare copy of the data first (see
 [Trying the script safely](#deploy-an-update)). To remove the accounts as well,
 stop the server and delete the whole `server\data` folder instead.
+
+### Remove a player
+
+```powershell
+powershell -File tool\deploy.ps1 -RemoveAccounts <user name> -SkipBuild -SkipNoticeCheck -Name before-removing
+```
+
+It stops the server, backs up `server\data`, removes the account for good (which
+signs it out) and starts the server again. A club the account ran is run by the
+computer from then on: its empty staff jobs and scout places are filled the way
+computer clubs fill them, its lines are picked again, and trade offers with it
+lapse. Every manager sees a news line saying so. A new manager can later take
+the club over and rebuild it. The person could still sign up again under a new
+name.
+
+The account names are in the database, which only counts may be printed from.
+If you only know part of a name, use `-RemoveAccountsContaining <text>
+-ExpectAccounts <how many you expect>`: it stops without changing anything if
+the count is different.
 
 ## What is saved
 

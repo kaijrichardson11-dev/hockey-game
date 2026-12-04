@@ -156,7 +156,21 @@ class _TradesTabState extends State<TradesTab>
     ];
     final ready = (give.isNotEmpty || cashGive > 0) &&
         (take.isNotEmpty || cashGet > 0);
-    final problem = playing.isNotEmpty
+    final games = league.config.regularGames;
+    final closed =
+        tradingClosed(league.phase, league.currentRoundIndex, games);
+    final deadline = tradeDeadline(games);
+    final toGo = deadline - league.currentRoundIndex;
+    final deadlineNote = closed
+        ? tradingClosedMessage
+        : league.phase == SeasonPhase.regular
+            ? 'Trading closes after game $deadline of $games, until the '
+                'playoffs are over. '
+                '${toGo == 1 ? 'That is the next game.' : '$toGo games to go.'}'
+            : null;
+    final problem = closed
+        ? tradingClosedMessage
+        : playing.isNotEmpty
         ? 'The ${playing.first.name} are playing. Trade after the game.'
         : ready
             ? validateTrade(team, partner, [...give], [...take],
@@ -255,6 +269,15 @@ class _TradesTabState extends State<TradesTab>
     );
 
     return PageList(children: [
+      if (deadlineNote != null)
+        Panel(
+          key: const ValueKey('trade-deadline'),
+          title: 'Trade deadline',
+          child: Text(deadlineNote,
+              style: closed
+                  ? TextStyle(color: theme.colorScheme.error)
+                  : theme.textTheme.bodyMedium),
+        ),
       if (league.tradeOffers.isNotEmpty) const _OffersPanel(),
       Panel(
         title: 'Trade with',

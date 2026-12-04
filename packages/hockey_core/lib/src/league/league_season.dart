@@ -26,6 +26,7 @@ extension LeagueSeason on League {
       }
     }
     currentRoundIndex++;
+    if (phase == SeasonPhase.regular) _tradeDeadlineNews(closedAt);
     final nextStart = closedAt + config.roundInterval;
     if (currentRoundIndex < rounds.length) {
       rounds[currentRoundIndex].startMs = nextStart;

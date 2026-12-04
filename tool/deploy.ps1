@@ -10,6 +10,10 @@
 #   powershell -File tool\deploy.ps1 -Name update-36      deploy (asks first)
 #   powershell -File tool\deploy.ps1 -ResetLeague         deploy and start the
 #       league over, keeping the accounts. Erases the league for everyone.
+#   powershell -File tool\deploy.ps1 -RemoveAccounts <name>,<name>
+#   powershell -File tool\deploy.ps1 -RemoveAccountsContaining <text> -ExpectAccounts <n>
+#       deploy and remove those accounts for good. The computer runs their
+#       clubs from then on (server\bin\remove_account.dart).
 #
 # Run the tests first (tool\test.ps1). See docs\running-the-game.md.
 [CmdletBinding()]
@@ -29,6 +33,12 @@ param(
     [switch]$Force,
     # After the backup, erase the league (accounts are kept) before restarting.
     [switch]$ResetLeague,
+    # After the backup, remove these accounts for good. The computer runs their
+    # clubs from then on.
+    [string[]]$RemoveAccounts,
+    # Or every account whose name contains this, if there are -ExpectAccounts.
+    [string]$RemoveAccountsContaining,
+    [int]$ExpectAccounts = -1,
     [switch]$CheckOnly,
     # Do not ask before restarting.
     [switch]$Yes
@@ -58,6 +68,13 @@ $dart = Join-Path $flutterHome 'bin\cache\dart-sdk\bin\dart.exe'
 if (-not (Test-Path $flutter) -or -not (Test-Path $dart)) { Write-Host "Flutter was not found at $flutterHome"; exit 1 }
 $backup = "$DataDir-backup-before-$Name"
 $hasGame = Test-Path (Join-Path $DataDir 'hockey.db')
+$removing = @()
+if ($RemoveAccounts) { $removing = @($RemoveAccounts) }
+if ($RemoveAccountsContaining) {
+    if ($removing.Count -or $ExpectAccounts -lt 1) { Write-Host 'Use -RemoveAccounts, or -RemoveAccountsContaining with -ExpectAccounts.'; exit 1 }
+    $removing = @('--containing', $RemoveAccountsContaining, '--expect', "$ExpectAccounts")
+}
+if ($removing.Count -and $ResetLeague) { Write-Host 'Remove accounts or reset the league, not both at once.'; exit 1 }
 
 function Stop-With([string]$why) {
     Write-Host "STOPPED: $why" -ForegroundColor Red
@@ -141,7 +158,8 @@ if ($hasGame) {
 }
 if (Test-Path $backup) { Stop-With "the backup folder $backup already exists. Choose another -Name." }
 if (-not $Yes) {
-    $erase = if ($ResetLeague) { ' THIS ERASES THE LEAGUE (accounts are kept).' } else { '' }
+    $erase = if ($ResetLeague) { ' THIS ERASES THE LEAGUE (accounts are kept).' }
+    elseif ($removing.Count) { ' THIS REMOVES ACCOUNTS for good; the computer runs their clubs.' } else { '' }
     $answer = Read-Host "Restart the game on port $Port?$erase It is offline for a short while. Type yes to go on"
     if ($answer -ne 'yes') { Stop-With 'not confirmed. Nothing was changed.' }
 }
@@ -203,6 +221,13 @@ try {
         try { $said = & $dart run bin/reset_league.dart --yes --data $DataDir }
         finally { Pop-Location }
         if ($LASTEXITCODE -ne 0) { throw "the league was not reset: $said" }
+        Write-Host ($said | Select-Object -Last 1)
+    }
+    if ($removing.Count) {
+        Push-Location $server
+        try { $said = & $dart run bin/remove_account.dart --yes --data $DataDir @removing }
+        finally { Pop-Location }
+        if ($LASTEXITCODE -ne 0) { throw 'no account was removed (the reason is just above).' }
         Write-Host ($said | Select-Object -Last 1)
     }
 } catch {

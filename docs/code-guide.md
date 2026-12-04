@@ -50,7 +50,7 @@ method between them changes nothing.
 | `league_offseason.dart` | Retirement, awards, contracts running out, free agency | `_openFreeAgency`, `_closeFreeAgency` |
 | `league_draft.dart` | The draft and the new-league starting draft | `_runDraft` |
 | `league_prospects.dart` | Draft classes, junior games, call-ups | `_followProspects` |
-| `league_clubs.dart` | Joining, Team Builder, naming bot clubs, Start buttons | `claimBuilt`, `play` |
+| `league_clubs.dart` | Joining, Team Builder, naming bot clubs, Start buttons, a manager leaving | `claimBuilt`, `play`, `leave` |
 | `league_commands.dart` | Carries out every order, live or replayed | `applyCommand` |
 | `league_orders.dart` | Plans, one-game lines, contract offers, bids | `submitPlan` |
 | `league_trading.dart` | Trades, including the ones computer clubs propose | `proposeTrade`, `_swap` |
@@ -87,7 +87,8 @@ server calls it every second. `League.phase` says where the season is.
    deadline, or when its managers press Start. Managed clubs' games are played
    live one after another; computer games finish with them. Then `_closeRound`:
    juniors play, scouts watch, players develop, computer clubs trade, and every
-   fifth round has a newsletter.
+   fifth round has a newsletter. Trading closes after round 17, the trade
+   deadline (`_tradeDeadlineNews`), until the playoffs are over.
 4. **Playoffs**: the top three of each division and the two best of the rest,
    best-of-three. `_closeRound` also builds each next playoff round.
 5. **Draft**: computer clubs pick at once, managers have two minutes.
@@ -126,6 +127,7 @@ Older saves are upgraded in `_restoreLeague` (`league_saving.dart`).
 | `rules_salary_cap.dart`, `rules_trades.dart`, `rules_free_agency.dart` | Cap and cutting, trades and call-ups, bidding and roster sizes. All part of `rules.dart` |
 | `sim/match.dart`, `sim/events.dart` | The match simulation and what it records |
 | `generator.dart` | Creates players, clubs and draft classes, and holds the hidden ratings |
+| `names.dart` | The first and last names new players, staff and scouts are given (server only) |
 | `lineup.dart` | Automatic lines and replacing whoever cannot play |
 | `synergy.dart`, `line_jobs.dart`, `role_pairs.dart` | Line fit: role pairings and what each line is for |
 | `role_guide.dart` | The words in the app's role guide |
@@ -144,6 +146,7 @@ Older saves are upgraded in `_restoreLeague` (`league_saving.dart`).
 | `bin/status.dart` | Read-only: where the game is, and whether it is safe to restart |
 | `bin/reset_password.dart` | Gives an account a temporary password |
 | `bin/reset_league.dart` | Starts the league over, keeping accounts (used by `tool/deploy.ps1 -ResetLeague`) |
+| `bin/remove_account.dart` | Removes accounts; the computer runs their clubs (used by `tool/deploy.ps1 -RemoveAccounts`) |
 | `lib/src/api.dart` | Every web address, sign-in, rate limits, input checks |
 | `lib/src/world_service.dart` | The clock; stores each order before acting on it |
 | `lib/src/database.dart` | The tables |
@@ -191,6 +194,7 @@ read.
 | Contract lengths, minimum salary | `models/contract.dart` |
 | What players ask for and accept | `league/contracts.dart` |
 | Trade sizes and money; open offers | `maxTradePlayers`, `maxOpenOffers` in `rules_trades.dart`; `maxTradeCash` in `models/trade.dart` |
+| The trade deadline | `tradeDeadline`, `tradingClosed` in `rules_trades.dart` |
 | How often computer clubs trade, and how they judge | `minBotTrades`, `computerRefusal`, `tradeValue` in `league/trades.dart` |
 | Budgets, staff wages and effects, scouts, upgrade prices | `models/operations.dart` |
 | Draft rounds, prospect age limit, minor leagues | `models/scouting.dart` |

@@ -49,7 +49,7 @@ part 'league_news.dart';
 
 /// Bump when the generator, simulation or league rules change. Stored results
 /// are unaffected; only a round that was in progress would play out differently.
-const engineVersion = 34;
+const engineVersion = 35;
 
 /// Condition everyone gets back between one game and the next, before staff
 /// and facilities add to it.

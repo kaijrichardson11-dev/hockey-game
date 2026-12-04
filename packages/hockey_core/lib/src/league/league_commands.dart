@@ -55,15 +55,9 @@ extension LeagueCommands on League {
         _runMockDraft();
       case 'play':
         ready.add(teamId);
-        if (ready.containsAll(playingManagers())) {
-          // The next [advanceTo] starts it, even at this same instant.
-          final round = currentRound;
-          if (round == null) {
-            _nextSeasonStart = worldMs;
-          } else {
-            round.startMs = worldMs;
-          }
-        }
+        _startIfAllReady();
+      case 'leave':
+        _handToComputer(team(teamId));
       case 'plan':
         // A game under way keeps the plan it started with.
         team(teamId).plan =

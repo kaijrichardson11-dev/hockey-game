@@ -9,6 +9,19 @@ const maxTradePlayers = 5;
 /// How many unanswered offers a manager may have out at once.
 const maxOpenOffers = 5;
 
+/// How many regular-season games are played before trading closes: about three
+/// quarters of the season, so 17 of 22.
+int tradeDeadline(int regularGames) => (regularGames * 3 / 4).round();
+
+/// Whether trading is closed: from the trade deadline until the playoffs are
+/// over. [roundIndex] is the round being played, or the next one to be played.
+bool tradingClosed(SeasonPhase phase, int roundIndex, int regularGames) =>
+    phase == SeasonPhase.playoffs ||
+    (phase == SeasonPhase.regular && roundIndex >= tradeDeadline(regularGames));
+
+const tradingClosedMessage =
+    'The trade deadline has passed. Trading opens again after the playoffs.';
+
 /// The fewest and most players a roster may hold in each group, so that a full
 /// lineup with a spare can always be dressed.
 const rosterLimits = {

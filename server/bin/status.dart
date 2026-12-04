@@ -71,12 +71,17 @@ void main(List<String> args) {
   final overdue = !phase.betweenSeasons && nextMs != null && nextMs <= now;
   final safe = !justStarted && !overdue;
 
-  // A club built since the last save is only in the orders so far.
-  final managers = <Object?>{
-    ...(state['managed'] as List),
-    for (final o in since)
-      if (o.body['type'] == 'claim') o.body['team'],
-  }.length;
+  // A club built, or given up, since the last save is only in the orders so far.
+  final managed = <Object?>{...(state['managed'] as List)};
+  for (final o in since) {
+    switch (o.body['type']) {
+      case 'claim':
+        managed.add(o.body['team']);
+      case 'leave':
+        managed.remove(o.body['team']);
+    }
+  }
+  final managers = managed.length;
 
   final report = {
     'savedEngine': world['engine'],

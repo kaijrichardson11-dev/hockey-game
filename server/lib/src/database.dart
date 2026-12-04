@@ -236,6 +236,19 @@ class Database {
             'DELETE FROM sessions WHERE account_id = ?', [accountId]);
       });
 
+  /// Every account whose name contains [text], in any case.
+  List<Account> accountsContaining(String text) => [
+        for (final r in _db.select(
+            'SELECT * FROM accounts WHERE instr(lower(username), lower(?)) > 0 '
+            'ORDER BY id',
+            [text]))
+          _account(r)
+      ];
+
+  /// Removes an account for good, which also signs it out everywhere.
+  void deleteAccount(int accountId) =>
+      _db.execute('DELETE FROM accounts WHERE id = ?', [accountId]);
+
   void assignTeam(int accountId, String teamId) => _db.execute(
       'UPDATE accounts SET team_id = ? WHERE id = ?', [teamId, accountId]);
 

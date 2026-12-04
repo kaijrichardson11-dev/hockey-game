@@ -135,14 +135,18 @@ choose from. That still works for them.)
 
 ## Trades
 
-- Trade at almost any time, as long as neither club is in a game.
+- Trade at almost any time, as long as neither club is in a game, except
+  after the **trade deadline**. Trading closes after game 17 of 22 (three
+  quarters of the season, `tradeDeadline`) and opens again once the playoffs
+  are over. Every club is told the game before, and offers still waiting at the
+  deadline are called off.
 - Each side can send up to **5 players or picks**, plus up to **$20M** of its
   yearly budget. Picks in rounds 1 to 3 of the next 3 drafts can be traded.
 - Rosters stay at 24, by releasing cheap depth players or bringing up fill-ins,
   and must keep 11 to 15 forwards, 8 to 11 defensemen and 2 to 3 goalies.
 - **Computer clubs** answer at once. They judge players by their own scouts and
   want to come out ahead. Each also **proposes** one to three trades a season, to
-  other computer clubs or to managers.
+  other computer clubs or to managers, all before the deadline game.
 - A manager has to accept an offer. Only the two clubs see it. A club can have 5
   offers waiting, and all end when free agency opens.
 

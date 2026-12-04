@@ -204,6 +204,16 @@ const gameUpdates = [
     'Each season one or two players at every club decide to move on. You are '
         'told as it starts, so you can trade them.',
   ]),
+  GameUpdate(38, 'Update 38: a trade deadline, and many more names', [
+    'Trading now closes after game 17 of 22, about three quarters of the way '
+        'through the season, and opens again when the playoffs are over. The '
+        'trades screen shows how many games are left.',
+    'Offers still waiting at the deadline are called off. Computer clubs make '
+        'their trades before it.',
+    'New players, staff and scouts are named from over 1,200 first names and '
+        'over 1,300 last names, so the same names come up far less often. '
+        'Everyone already in the league keeps their name.',
+  ]),
 ];
 
 /// Worlds saved before notices existed have not been told about any update

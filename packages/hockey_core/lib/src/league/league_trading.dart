@@ -10,6 +10,9 @@ extension LeagueTrading on League {
   /// Why [from] and [to] cannot make this trade right now, or null.
   String? _tradeProblem(Team from, Team to, List<String> give, List<String> get,
       {int cashGive = 0, int cashGet = 0}) {
+    if (tradingClosed(phase, currentRoundIndex, _regularRounds)) {
+      return tradingClosedMessage;
+    }
     for (final club in [from, to]) {
       if (liveFixtureFor(club.id) != null) {
         return 'The ${club.name} are playing. Try again after the game.';
@@ -155,10 +158,14 @@ extension LeagueTrading on League {
   /// takes it, and is reported in the league news. A manager's club gets it as
   /// an offer to accept or decline. A club only asks for a better player in
   /// return for a weaker one, going by its scouts' view of them.
+  ///
+  /// They do it in the rounds before the deadline round, so that a manager
+  /// always has a game's time to answer.
   void _botTrades(Round round, int closedAt) {
+    final rounds = math.max(1, tradeDeadline(_regularRounds) - 1);
     for (final club in teams) {
       if (managed.contains(club.id)) continue;
-      final due = botTradeRounds(secret, season, club.id, _regularRounds);
+      final due = botTradeRounds(secret, season, club.id, rounds);
       if (due.contains(round.index)) _proposeTrade(club, round.index, closedAt);
     }
   }
@@ -326,6 +333,36 @@ extension LeagueTrading on League {
     for (final club in [from, to]) {
       _dropBidsThatNoLongerFit(club, timeMs);
     }
+  }
+
+  /// Before the game that is the trade deadline, every club is told. After it,
+  /// offers still waiting are off, and trading stays closed until the playoffs
+  /// are over. [currentRoundIndex] has just moved on.
+  void _tradeDeadlineNews(int timeMs) {
+    final deadline = tradeDeadline(_regularRounds);
+    if (currentRoundIndex == deadline - 1) {
+      _post(
+          timeMs,
+          'The trade deadline is after the next game. Trading then closes '
+          'until the playoffs are over.',
+          null,
+          'trades');
+    }
+    if (currentRoundIndex != deadline) return;
+    for (final o in tradeOffers) {
+      for (final (id, other) in [(o.fromId, o.toId), (o.toId, o.fromId)]) {
+        if (managed.contains(id)) {
+          _post(
+              timeMs,
+              'The trade deadline has passed, so your trade talks with the '
+              '${team(other).name} are off.',
+              id,
+              'trades');
+        }
+      }
+    }
+    tradeOffers.clear();
+    _post(timeMs, tradingClosedMessage, null, 'trades');
   }
 
   /// Offers naming someone or something that has moved can never be accepted.
