@@ -43,10 +43,11 @@ void main(List<String> args) {
         'SELECT world_ms, body FROM commands WHERE seq > ? ORDER BY seq',
         [world['checkpoint_seq']]))
       (
-        type: (jsonDecode(row['body'] as String) as Map)['type'] as String,
+        body: jsonDecode(row['body'] as String) as Map,
         ageMs: now - (row['world_ms'] as int),
       )
   ];
+  final orders = [for (final o in since) o.body['type'] as String];
   int count(String table) =>
       db.select('SELECT COUNT(*) AS n FROM $table').first['n'] as int;
   final accounts = count('accounts');
@@ -65,10 +66,17 @@ void main(List<String> args) {
 
   // A game may be on if someone pressed Start a moment ago, or a round's
   // deadline has passed since the last save.
-  final justStarted =
-      since.any((o) => o.type == 'play' && o.ageMs < _gameOverAfterMs);
+  final justStarted = since
+      .any((o) => o.body['type'] == 'play' && o.ageMs < _gameOverAfterMs);
   final overdue = !phase.betweenSeasons && nextMs != null && nextMs <= now;
   final safe = !justStarted && !overdue;
+
+  // A club built since the last save is only in the orders so far.
+  final managers = <Object?>{
+    ...(state['managed'] as List),
+    for (final o in since)
+      if (o.body['type'] == 'claim') o.body['team'],
+  }.length;
 
   final report = {
     'savedEngine': world['engine'],
@@ -80,7 +88,7 @@ void main(List<String> args) {
     'launched': launched,
     'game': phase.betweenSeasons ? null : index + 1,
     'games': phase.betweenSeasons ? null : rounds.length,
-    'managers': (state['managed'] as List).length,
+    'managers': managers,
     'accounts': accounts,
     'results': results,
     'nextStartHours': nextMs == null
@@ -103,7 +111,7 @@ Rules version:    saved ${report['savedEngine']}, code ${report['codeEngine']}
 Update notices:   sent up to ${report['noticesSent']}, code has up to ${report['newestNotice']}
 Managers:         ${report['managers']}   Accounts: $accounts   Stored results: $results
 Next start:       ${report['nextStartHours'] == null ? 'nothing is counting down' : 'by itself in ${report['nextStartHours']} hours'}
-Orders since save: ${since.isEmpty ? 'none' : since.map((o) => o.type).join(', ')}
+Orders since save: ${orders.isEmpty ? 'none' : orders.join(', ')}
 Safe to restart:  ${safe ? 'yes' : 'NO, a game may be on. Wait a few minutes.'}''');
   }
 }
